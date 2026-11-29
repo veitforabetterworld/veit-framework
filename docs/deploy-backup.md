@@ -1,14 +1,18 @@
 # Sicherung vor der Migration
 
-Jeder Host ruft im Runtime-Reload `scripts/deploy/backup-before-migrate.sh` auf, direkt bevor seine Migrationen laufen. Schlägt die Sicherung fehl oder ist der Dump nicht lesbar, bricht der Deploy ab, bevor etwas migriert wird.
+Jeder Host ruft im Runtime-Reload (bzw. `release.sh`, siehe [deploy-release.md](deploy-release.md)) `scripts/deploy/backup-before-migrate.sh` auf, direkt bevor seine Migrationen laufen. Schlägt die Sicherung fehl oder ist der Dump nicht lesbar, bricht der Deploy ab, bevor etwas migriert wird.
 
 Ablage: `/var/backups/veit/<name>/<name>-<zeitstempel>/` (nur root lesbar, außerhalb des Repos, damit `rsync --delete` sie nicht löscht). Die neuesten 10 bleiben liegen.
 
 | Datei | Inhalt |
 |---|---|
 | `db.dump` | ganze Datenbank, `pg_dump -Fc --no-owner` |
-| `state.tar.gz` | `.env`- und Config-Dateien mit den Schlüsseln. Ohne sie sind die `enc1:`-Werte im Dump nicht lesbar. |
+| `state.tar.gz` | `.env`- und Config-Dateien mit den Schlüsseln. Ohne sie sind die `enc1:`-Werte im Dump nicht lesbar. Mit `--state-dir` auch `STATE_DIR/env`; `release.sh` legt die Instanz-Datei dazu. |
+| `keys.tar.gz` | `STATE_DIR/keys` (`--state-dir`), eigene Datei, damit eine Kopie außer Haus Dump und Schlüssel getrennt ablegen kann |
+| `storage/` | `STATE_DIR/storage` (`--state-dir`): Uploads, WhatsApp-Sitzungen. Unveränderte Dateien sind Hardlinks auf die vorige Sicherung (`rsync --link-dest`) und kosten keinen Platz. |
 | `MANIFEST` | Commit, Zeit, Größen, sha256 |
+
+Weitere Optionen: `--no-database` (Instanz ohne Datenbank), `--dry-run` (zeigt, was gesichert würde).
 
 | Host | Name | Datenbank aus | Dateien |
 |---|---|---|---|
@@ -17,7 +21,7 @@ Ablage: `/var/backups/veit/<name>/<name>-<zeitstempel>/` (nur root lesbar, auße
 | hochwasserdienst | `hochwasserdienst` | `.env` `DATABASE_URL` | `.env` |
 | ScanGut | `scangut` | `config` `database.url` | `config/scangut.local.json`, `config/gmail-kaufland-imap.json`, `.env` |
 
-Datei-Ablagen (z. B. plenivo `apps/api/storage`) fasst die Migration nicht an; sie sind nicht Teil dieser Sicherung.
+Hosts mit Instanz-Datei und `release.sh` sichern zusätzlich `STATE_DIR/storage` und `STATE_DIR/keys`. Ältere Runtime-Reloads ohne `--state-dir` sichern Datei-Ablagen (z. B. plenivo `apps/api/storage`) nicht.
 
 ## Wiederherstellen
 
@@ -31,3 +35,14 @@ pg_restore --clean --if-exists --no-owner --single-transaction --dbname="$DATABA
 ```
 
 Danach den alten Stand des Codes deployen (der neue liest nur das migrierte Format) und die App starten.
+
+Mit `release.sh` (Instanz-Datei, `STATE_DIR`):
+
+```bash
+B=/var/backups/veit/plenivo-prod/plenivo-prod-20261201-120000
+pm2 stop plenivo-prod-api plenivo-prod-worker
+pg_restore --clean --if-exists --no-owner --single-transaction --dbname="$DATABASE_URL" "$B/db.dump"
+tar -xzf "$B/keys.tar.gz" -C /srv/veit/plenivo-prod                       # nur wenn die Schlüssel zurück sollen
+rsync -a --delete "$B/storage/" /srv/veit/plenivo-prod/storage/             # nur wenn die Dateien zurück sollen
+bash veit-framework/scripts/deploy/release.sh --instance plenivo-prod --rollback --to <commit vor der Migration>
+```

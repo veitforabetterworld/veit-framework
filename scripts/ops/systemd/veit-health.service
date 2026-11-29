@@ -1,0 +1,7 @@
+[Unit]
+Description=veit Host-Check (Platte, pm2, Health)
+
+[Service]
+Type=oneshot
+Environment=PM2_HOME=/root/.pm2
+ExecStart=/usr/local/bin/veit-host-health-check

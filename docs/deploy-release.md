@@ -49,7 +49,9 @@ Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich j
    laufenden Stand. Dann `deploy/release.conf` lesen und prüfen: `REQUIRED_VARS`, `REQUIRED_STATE_FILES`,
    `BUILD_ARTIFACTS`, Ökosystem-Datei.
 4. **Abhängigkeiten:** `.npmrc` bekommt `supportedArchitectures` dieses Hosts (x64 bzw. arm64, glibc/musl), andere
-   Einträge bleiben. `pnpm install --frozen-lockfile` (mit `--prod`, außer `INSTALL_PROD=0`). `STATE_LINKS` verlinken.
+   Einträge bleiben. `pnpm install --frozen-lockfile` (mit `--prod`, außer `INSTALL_PROD=0`; mit `--filter` je
+   Eintrag in `INSTALL_FILTER`, z. B. `@plenivo/api...`, damit nicht der ganze Workspace samt Web-App installiert
+   wird). `STATE_LINKS` verlinken.
 5. **Sicherung** mit `backup-before-migrate.sh`: Datenbank, `STATE_DIR/env`, Instanz-Datei, `keys/`, `storage/`.
    Scheitert sie, bricht der Deploy ab.
 6. **Migration** (`MIGRATE_CMD`) im Release-Ordner, mit Instanz-Datei und `STATE_DIR/env` in der Umgebung. Scheitert
@@ -62,6 +64,10 @@ Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich j
    Meldung). Migrationen deshalb abwärtskompatibel schreiben (erst Spalte dazu, später alte weg).
 9. **Aufräumen:** `pm2 save`, die letzten `KEEP_RELEASES` (3) aktivierten Releases bleiben, dazu immer das aktuelle und
    das vorige; `pnpm store prune`.
+
+Jeder Schritt ab `install` wird an `hook_on_step SCHRITT running|success|failed [MELDUNG]` aus `release.conf`
+gemeldet (install, backup, migrate, switch, reload, health, cleanup), am Ende `finish success|failed`. Ein Abbruch
+meldet den laufenden Schritt als `failed`. Fehler im Hook brechen den Deploy nicht ab.
 
 ```bash
 release.sh --instance plenivo-prod --archive /tmp/plenivo.tar.gz --commit <sha>   # normal (aus der CI)
@@ -96,6 +102,38 @@ release.sh --self-test                                                          
    Ein vorhandener echter Ordner `WEB_ROOT` muss einmal weg (wird Symlink), oder `WEB_MODE=copy`.
 5. `.github/workflows/deploy.yml` ruft `reusable-deploy.yml` auf (Beispiel im Kopf der Datei). Secrets `SSH_HOST`,
    `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` im GitHub-Environment.
+
+Eingaben von `reusable-deploy.yml` für Projektschritte:
+
+| Eingabe | |
+|---|---|
+| `pre-build-command` | nach dem Checkout, vor `pnpm install`; darf Werte nach `$GITHUB_ENV` schreiben |
+| `post-build-command` | nach dem Build, vor dem Packen (Dateien landen noch im Archiv) |
+| `forward-env` | Namen von Variablen, die an `release.sh` auf dem Host gehen (Werte nur `[A-Za-z0-9._:/@+-]`) |
+| `post-deploy-command` | immer am Ende, `DEPLOY_OUTCOME` = `success`, `failure` oder `skipped` |
+| `force`, `dry-run` | `release.sh --force` bzw. `--dry-run`, z. B. aus `workflow_dispatch`-Eingaben |
+| `release-args` | weitere Argumente für `release.sh` |
+
+Beispiel plenivo (Pipeline-Report wie früher):
+
+```yaml
+    uses: veitforabetterworld/veit-framework/.github/workflows/reusable-deploy.yml@development
+    with:
+      instance: plenivo-dev
+      environment: pi
+      build-command: pnpm run build:deploy
+      pre-build-command: |
+        RUN_ID="$(node apps/api/scripts/pipeline-report.mjs start --commit "$GITHUB_SHA" --trigger github-actions)"
+        echo "PIPELINE_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+        node apps/api/scripts/pipeline-report.mjs step --run "$RUN_ID" --step checkout --state success
+      post-build-command: node apps/api/scripts/pipeline-report.mjs step --run "$PIPELINE_RUN_ID" --step build --state success
+      forward-env: PIPELINE_RUN_ID
+      force: ${{ inputs.force || false }}
+```
+
+Auf dem Host meldet dann `hook_on_step` in `deploy/release.conf` die übrigen Schritte. Weil jedes Release ein eigener
+Ordner ist, gehört das Verzeichnis der Reports per `STATE_LINKS` nach `STATE_DIR` (z. B.
+`"apps/api/deploy-meta/pipelines=deploy-meta/pipelines/"`), sonst sieht die App nur die Läufe des aktuellen Releases.
 
 Beispiel `deploy/release.conf` für plenivo:
 
@@ -134,8 +172,13 @@ await runMigrationsWithPool(pool, {
   Indizes, die drizzle nicht abbildet) kommt als eigene Datei in denselben Ordner (`drizzle-kit generate --custom`).
 - **Code:** nach den SQL-Migrationen, in Listenreihenfolge, je eine Transaktion (außer `transaction: false`), verbucht
   in `veit_code_migrations (id, applied_at)`. Die Tabelle ist wählbar (`codeMigrationsTable`), scangut kann seine
-  `scangut_data_migrations` weiterführen.
-- CLI: `veit-db-migrate --migrations DIR [--code MODUL] [--baseline-table T] [--dry-run]`.
+  `scangut_data_migrations` weiterführen. Jede Migration bekommt `{ client, pool, log }`: `client` ist die Sitzung des
+  Runners (in der Transaktion), `pool` dessen Pool für Code, der eigene Verbindungen braucht (z. B.
+  `reencryptRows({ pool })`); was über `pool` läuft, gehört nicht zur Transaktion, also `transaction: false`.
+- CLI: `veit-db-migrate --migrations DIR [--code MODUL] [--code-table T] [--migrations-schema S]
+  [--baseline-table T] [--env-file DATEI]... [--env-file-if-exists DATEI]... [--dry-run]`. Reihenfolge: Env-Dateien
+  (gesetzte Variablen bleiben), dann das Code-Modul (darf beim Laden selbst `.env` lesen), erst dann `DATABASE_URL`.
+  Der Befehl beendet sich nach dem Lauf selbst; App-Pools im Code-Modul brauchen kein `allowExitOnIdle`.
 
 ## Grenzen
 

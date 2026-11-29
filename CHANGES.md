@@ -1,5 +1,16 @@
 # Änderungen
 
+## Nachbesserungen aus der Umstellung von plenivo
+
+Stand 2026-11-29. Hosts brauchen ein `pnpm install` (geänderte Abhängigkeiten).
+
+- Laufzeit-Abhängigkeiten sind jetzt `dependencies`, damit `pnpm install --prod` reicht: `nodemailer` und `express` in `@veit/auth-server`, `express` in `@veit/app-settings`, `@veit/api-keys`, `@veit/web-push` (vorher optionale peer-/devDependencies, fehlten in Release-Ordnern).
+- `@veit/app-settings/fastify` (`registerFastifyAppSettings`), `@veit/api-keys/fastify` (`registerFastifyApiKeys`, `getApiKey`), `@veit/web-push/fastify` (`registerFastifyWebPush`): gleiche Routen und gleiches JSON wie die Express-Adapter, die als veraltet markiert sind.
+- `release.sh`: `INSTALL_FILTER` (je Eintrag `pnpm install --filter`) und `INSTALL_EXTRA_ARGS` in `release.conf`; Schritt-Meldungen an `hook_on_step SCHRITT running|success|failed [MELDUNG]` und `finish`.
+- `reusable-deploy.yml`: Eingaben `pre-build-command`, `post-build-command`, `post-deploy-command` (mit `DEPLOY_OUTCOME`), `forward-env` (Variablen an `release.sh` auf dem Host), `force`, `dry-run`.
+- `@veit/db/migrate`: Code-Migrationen bekommen `{ client, pool, log }` (`runMigrations({ pool })`, `runMigrationsWithPool` reicht den Pool durch). Nur für Typen brechend: `runMigrationsWithPool` erwartet einen Pool mit `query` und `connect` (wie `pg.Pool`).
+- `veit-db-migrate`: `--env-file`/`--env-file-if-exists` (mehrfach), `--migrations-schema`; liest `DATABASE_URL` erst nach dem Code-Modul und beendet sich nach dem Lauf selbst.
+
 ## Einheitlicher Deploy (release.sh), Migrations-Runner, Fastify-Bausteine
 
 Stand 2026-11-29. Additiv bis auf `listen` (siehe unten). Hosts brauchen ein `pnpm install` (neue devDependencies `tsx` in `@veit/db` und `@veit/node-server`, `fastify` in `@veit/auth-server`).

@@ -31,21 +31,19 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "@veit/secret-box": "workspace:*"
+    "@veit/secret-box": "workspace:*",
+    "express": "^4.21.2"
   },
   "peerDependencies": {
-    "express": ">=4.21",
     "pg": ">=8"
   },
   "peerDependenciesMeta": {
-    "express": { "optional": true },
     "pg": { "optional": true }
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@types/pg": "^8.11.10",
-    "express": "^4.21.2",
     "pg": "^8.13.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"

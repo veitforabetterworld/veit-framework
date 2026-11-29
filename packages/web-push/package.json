@@ -27,14 +27,13 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
+    "express": "^4.21.2",
     "web-push": "^3.6.7"
   },
   "peerDependencies": {
-    "express": ">=4.21",
     "pg": ">=8"
   },
   "peerDependenciesMeta": {
-    "express": { "optional": true },
     "pg": { "optional": true }
   },
   "devDependencies": {
@@ -42,7 +41,6 @@
     "@types/node": "^22.10.5",
     "@types/pg": "^8.11.10",
     "@types/web-push": "^3.6.4",
-    "express": "^4.21.2",
     "pg": "^8.13.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"

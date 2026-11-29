@@ -27,19 +27,13 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "@veit/secret-box": "workspace:*"
-  },
-  "peerDependencies": {
-    "express": ">=4.21"
-  },
-  "peerDependenciesMeta": {
-    "express": { "optional": true }
+    "@veit/secret-box": "workspace:*",
+    "express": "^4.21.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@veit/auth-server": "workspace:*",
-    "express": "^4.21.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

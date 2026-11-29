@@ -151,7 +151,9 @@ HEALTH_URLS=("http://127.0.0.1:${PORT_API}/health")
 HEALTH_TIMEOUT=2
 HEALTH_SETTLE_SEC=0
 KEEP_RELEASES=3
+INSTALL_FILTER=("@demo/api...")
 hook_after_install() { touch "$STATE_DIR/hook-$DEPLOY_COMMIT"; }
+hook_on_step() { echo "$DEPLOY_COMMIT $*" >>"$STATE_DIR/steps.log"; }
 EOF
   echo "$dir"
 }
@@ -247,7 +249,8 @@ check "current -> A" test "$(current)" = aaaaaaa1
 check "node_modules der Quelle nicht kopiert" test ! -e "$STATE/releases/aaaaaaa1/node_modules/soll-nicht-mit"
 check ".npmrc für die Host-Architektur" grep -q "supportedArchitectures.cpu=$(case "$(uname -m)" in x86_64) echo x64 ;; aarch64) echo arm64 ;; *) uname -m ;; esac)" "$FAKE/last-npmrc"
 check "  andere .npmrc-Einträge bleiben" grep -q 'auto-install-peers=true' "$FAKE/last-npmrc"
-check "pnpm install --frozen-lockfile --prod" grep -q 'pnpm install --frozen-lockfile --prod' "$FAKE/calls"
+check "pnpm install --frozen-lockfile --prod --filter (INSTALL_FILTER)" grep -q 'pnpm install --frozen-lockfile --prod --filter @demo/api\.\.\.' "$FAKE/calls"
+check "Schritte gemeldet: install bis finish" bash -c "grep -q '^aaaaaaa1 install running' '$STATE/steps.log' && grep -q '^aaaaaaa1 health success' '$STATE/steps.log' && grep -q '^aaaaaaa1 finish success' '$STATE/steps.log'"
 check "storage verlinkt" test "$(readlink "$STATE/releases/aaaaaaa1/apps/api/storage")" = "$STATE/storage"
 check ".env verlinkt" test "$(readlink "$STATE/releases/aaaaaaa1/apps/api/.env")" = "$STATE/env"
 check "Hook lief" test -e "$STATE/hook-aaaaaaa1"
@@ -274,6 +277,7 @@ check "  automatisch zurück auf B" test "$(current)" = bbbbbbb2
 check "  Meldung nennt die Sicherung" grep -q 'Sicherung: .*demo-prod-' "$ROOT/out.log"
 check "  C ist als fehlgeschlagen markiert" test -e "$STATE/releases/ccccccc3/.veit-failed"
 check "  Web-Root zeigt wieder B" grep -q bbbbbbb2 "$WEB/index.html"
+check "  Schritt health und finish als fehlgeschlagen gemeldet" bash -c "grep -q '^ccccccc3 health failed' '$STATE/steps.log' && grep -q '^ccccccc3 finish failed' '$STATE/steps.log'"
 
 section "release.sh: Port-Konflikt, fehlende Artefakte, Plattenplatz"
 

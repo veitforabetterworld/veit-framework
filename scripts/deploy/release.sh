@@ -177,6 +177,8 @@ load_conf() {
   STATE_LINKS=()
   HEALTH_URLS=()
   INSTALL_PROD=1
+  INSTALL_FILTER=()
+  INSTALL_EXTRA_ARGS=()
   # shellcheck disable=SC1090
   source "$conf"
   if [ "${#HEALTH_URLS[@]}" -eq 0 ] && [ -n "${PORT_API:-}" ]; then HEALTH_URLS=("http://127.0.0.1:$PORT_API/health"); fi
@@ -188,6 +190,33 @@ call_hook() {
     veit_log "Hook $name"
     with_app_env "$name"
   fi
+}
+
+# Schritt-Meldungen an das Projekt: hook_on_step <schritt> running|success|failed [meldung]. Schritte: install, backup,
+# migrate, switch, reload, health, cleanup, am Ende finish success|failed. Fehler im Hook brechen den Deploy nicht ab.
+CURRENT_STEP=""
+report_step() {
+  declare -F hook_on_step >/dev/null || return 0
+  [ "$DRY_RUN" = 0 ] || return 0
+  local dir="${RELEASE_DIR:-}"
+  [ -d "$dir" ] || dir="$STATE_DIR"
+  (
+    [ ! -f "$STATE_DIR/env" ] || veit_load_env_file --keep "$STATE_DIR/env"
+    cd "$dir" && hook_on_step "$@"
+  ) || veit_warn "hook_on_step $* fehlgeschlagen (ignoriert)"
+}
+begin_step() {
+  [ -z "$CURRENT_STEP" ] || report_step "$CURRENT_STEP" success
+  CURRENT_STEP="$1"
+  report_step "$1" running
+}
+finish_steps() {
+  local state="$1" message="${2:-}"
+  if [ -n "$CURRENT_STEP" ]; then
+    if [ "$state" = success ]; then report_step "$CURRENT_STEP" success; else report_step "$CURRENT_STEP" failed "$message"; fi
+  fi
+  CURRENT_STEP=""
+  report_step finish "$state" "$message"
 }
 
 # Architektur des Hosts für pnpm (supportedArchitectures), statt einer fest verdrahteten x64-.npmrc.
@@ -379,6 +408,11 @@ if [ -n "${WEB_DIST:-}" ] && [ -n "${WEB_ROOT:-}" ] && [ "${WEB_MODE:-link}" = "
 fi
 veit_log "Konfiguration ok: $(basename "$CONF_REL"), ${#BUILD_ARTIFACTS[@]} Artefakte, Health: ${HEALTH_URLS[*]}"
 
+INSTALL_ARGS=(install --frozen-lockfile)
+[ "${INSTALL_PROD:-1}" != 1 ] || INSTALL_ARGS+=(--prod)
+for f in "${INSTALL_FILTER[@]}"; do INSTALL_ARGS+=(--filter "$f"); done
+INSTALL_ARGS+=("${INSTALL_EXTRA_ARGS[@]}")
+
 DO_BACKUP=0
 if [ "$SKIP_BACKUP" = 0 ] && [ "${BACKUP:-1}" = 1 ]; then DO_BACKUP=1; fi
 BACKUP_ARGS=(--name "$INSTANCE" --state-dir "$STATE_DIR" --include "$VEIT_INSTANCE_FILE" --keep "${BACKUP_KEEP:-10}")
@@ -388,7 +422,7 @@ if [ -n "${DATABASE_URL:-}" ]; then BACKUP_ARGS+=(--database-url "$DATABASE_URL"
 if [ "$DRY_RUN" = 1 ]; then
   step "Trockenlauf: würde ausführen"
   echo "  Code -> $RELEASE_DIR"
-  echo "  .npmrc für $(uname -m), pnpm install --frozen-lockfile$([ "${INSTALL_PROD:-1}" = 1 ] && echo ' --prod')"
+  echo "  .npmrc für $(uname -m), pnpm ${INSTALL_ARGS[*]}"
   for spec in "${STATE_LINKS[@]}"; do echo "  verlinken: $spec"; done
   if [ "$DO_BACKUP" = 1 ] && [ -d "$STATE_DIR" ]; then
     bash "$HERE/backup-before-migrate.sh" "${BACKUP_ARGS[@]}" --dry-run | sed 's/^/  /'
@@ -402,11 +436,13 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
+# Ab hier meldet ein Abbruch den laufenden Schritt als fehlgeschlagen (hook_on_step).
+trap 'rc=$?; if [ "$rc" -ne 0 ] && [ -n "$CURRENT_STEP" ]; then finish_steps failed "Abbruch in $CURRENT_STEP (Exit $rc)"; fi' EXIT
+
 step "Abhängigkeiten (Architektur des Hosts)"
+begin_step install
 write_npmrc "$RELEASE_DIR"
 check_pnpm_version "$RELEASE_DIR"
-INSTALL_ARGS=(install --frozen-lockfile)
-[ "${INSTALL_PROD:-1}" = 1 ] && INSTALL_ARGS+=(--prod)
 (cd "$RELEASE_DIR" && unset NODE_ENV && CI=1 pnpm "${INSTALL_ARGS[@]}")
 link_state
 call_hook hook_after_install
@@ -414,6 +450,7 @@ call_hook hook_after_install
 BACKUP_PATH=""
 if [ "$DO_BACKUP" = 1 ]; then
   step "Sicherung"
+  begin_step backup
   PATH_FILE="$(mktemp)"
   VEIT_BACKUP_PATH_FILE="$PATH_FILE" bash "$HERE/backup-before-migrate.sh" "${BACKUP_ARGS[@]}"
   BACKUP_PATH="$(cat "$PATH_FILE")"
@@ -425,21 +462,26 @@ fi
 call_hook hook_before_migrate
 if [ -n "${MIGRATE_CMD:-}" ]; then
   step "Migration"
+  begin_step migrate
   with_app_env bash -c "$MIGRATE_CMD" || {
     log_release "$COMMIT" migration-fehlgeschlagen
+    finish_steps failed "Migration fehlgeschlagen"
     veit_die "Migration fehlgeschlagen; current zeigt weiter auf ${PREV:-nichts}. Teilweise ausgeführte Code-Migrationen ohne Transaktion prüfen. Sicherung: ${BACKUP_PATH:-keine}"
   }
 fi
 call_hook hook_after_migrate
 
 step "Umschalten"
+begin_step switch
 rm -f "$RELEASE_DIR/.veit-incomplete"
 switch_current "$COMMIT"
 publish_web "$RELEASE_DIR"
 call_hook hook_after_switch
+begin_step reload
 reload_pm2 "$COMMIT" || true
 
 step "Health-Check"
+begin_step health
 HEALTH_LAST=""
 if health_check; then
   pm2 save >/dev/null
@@ -447,6 +489,7 @@ if health_check; then
   veit_log "Health ok"
 else
   veit_warn "Health-Check gescheitert: $HEALTH_LAST"
+  finish_steps failed "Health-Check gescheitert: $HEALTH_LAST"
   { pm2 logs "$INSTANCE-api" --lines 40 --nostream 2>/dev/null || true; } | tail -n 60 >&2
   log_release "$COMMIT" fehlgeschlagen
   touch "$RELEASE_DIR/.veit-failed"
@@ -472,5 +515,7 @@ fi
 
 call_hook hook_after_deploy
 step "Aufräumen"
+begin_step cleanup
 cleanup_releases
+finish_steps success
 veit_log "fertig: $INSTANCE läuft mit $COMMIT"

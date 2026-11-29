@@ -24,6 +24,11 @@ WEB_DIST=apps/web/dist
 
 # Standard 1: pnpm install --prod (Runner und drizzle-Migrationen brauchen kein drizzle-kit)
 INSTALL_PROD=1
+# Nur diese Workspace-Pakete samt Abhängigkeiten installieren (pnpm --filter), z. B. ohne die Web-App, die schon
+# gebaut im Archiv liegt. Leer = ganzer Workspace.
+INSTALL_FILTER=("@plenivo/api...")
+# Weitere Argumente für pnpm install
+#INSTALL_EXTRA_ARGS=(--reporter=append-only)
 
 # Migration im Release-Ordner, mit Instanz-Datei und STATE_DIR/env in der Umgebung
 MIGRATE_CMD='node veit-framework/packages/db/dist/cli-migrate.js --migrations apps/api/drizzle --code apps/api/dist/code-migrations.js --baseline-table public.users'
@@ -43,7 +48,18 @@ BACKUP_KEEP=10
 #   hook_before_migrate / hook_after_migrate
 #   hook_after_switch   nach dem Umschalten von current, vor pm2
 #   hook_after_deploy   nach erfolgreichem Health-Check
+#   hook_on_step SCHRITT running|success|failed [MELDUNG]
+#                       Schritte install, backup, migrate, switch, reload, health, cleanup, am Ende
+#                       `finish success|failed`; Fehler im Hook werden ignoriert. Variablen aus der CI kommen über
+#                       forward-env von reusable-deploy.yml (z. B. PIPELINE_RUN_ID).
 hook_after_install() {
   # z. B. Python-Venv (hochwasserdienst) oder Playwright (scangut)
+  :
+}
+
+hook_on_step() {
+  [ -n "${PIPELINE_RUN_ID:-}" ] || return 0
+  # z. B. plenivos Pipeline-Report:
+  # node apps/api/scripts/pipeline-report.mjs step --run "$PIPELINE_RUN_ID" --step "$1" --state "$2" ${3:+--error "$3"}
   :
 }

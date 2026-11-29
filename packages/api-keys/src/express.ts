@@ -1,7 +1,8 @@
-// Veraltet: Express-Anbindung. Ziel ist Fastify überall (`@veit/node-server`); die Fastify-Variante dieses Moduls
-// kommt mit der Umstellung von tracker, sprachassistent und hochwasserdienst. Bis dahin bleibt es unverändert.
+// Veraltet: Express-Anbindung. Neue und umgestellte Hosts nutzen `@veit/api-keys/fastify` (gleiche Routen, gleiches
+// JSON). Bleibt, bis tracker, sprachassistent und hochwasserdienst auf Fastify umgestellt sind.
 import { Router, type Request, type RequestHandler, type Response } from 'express';
-import { ApiKeyError, apiKeyJson, type ApiKeyInput, type ApiKeyRecord, type ApiKeyService, type UserId } from './index.js';
+import { ApiKeyError, apiKeyJson, type ApiKeyRecord, type ApiKeyService, type UserId } from './index.js';
+import { parseApiKeyInput } from './wire.js';
 
 export type ExpressApiKeysOptions = {
   service: ApiKeyService;
@@ -34,32 +35,7 @@ function fail(res: Response, error: unknown): void {
   res.status(500).json({ error: 'internal', code: 'internal' });
 }
 
-/** Body fields of create and update (snake_case wire format). */
-function parseInput(body: unknown, partial: boolean): Partial<ApiKeyInput> | null {
-  if (typeof body !== 'object' || body === null) return null;
-  const b = body as Record<string, unknown>;
-  const out: Partial<ApiKeyInput> = {};
-  if (b.label !== undefined) {
-    if (typeof b.label !== 'string') return null;
-    out.label = b.label;
-  }
-  if (b.permissions !== undefined) {
-    if (!Array.isArray(b.permissions) || !b.permissions.every((p) => typeof p === 'string')) return null;
-    out.permissions = b.permissions as string[];
-  }
-  if (b.all_resources !== undefined) {
-    if (typeof b.all_resources !== 'boolean') return null;
-    out.allResources = b.all_resources;
-  }
-  if (b.resources !== undefined) {
-    if (!Array.isArray(b.resources) || !b.resources.every((r) => typeof r === 'string')) return null;
-    out.resources = b.resources as string[];
-  }
-  if (!partial && (out.label === undefined || out.permissions === undefined || out.allResources === undefined)) return null;
-  return out;
-}
-
-/** @deprecated Express; Fastify-Variante folgt mit der Umstellung der Hosts. */
+/** @deprecated Fastify: `registerFastifyApiKeys` aus `@veit/api-keys/fastify`. */
 export function createExpressApiKeys(options: ExpressApiKeysOptions): ExpressApiKeys {
   const { service } = options;
   const header = options.header ?? 'X-API-Key';
@@ -100,7 +76,7 @@ export function createExpressApiKeys(options: ExpressApiKeysOptions): ExpressApi
   router.post(
     '/me/api-keys',
     withUser(async (userId, req, res) => {
-      const input = parseInput(req.body, false);
+      const input = parseApiKeyInput(req.body, false);
       if (!input) throw new ApiKeyError('api_keys.body_invalid', 400);
       const { key, record } = await service.create(userId, {
         label: input.label!,
@@ -115,7 +91,7 @@ export function createExpressApiKeys(options: ExpressApiKeysOptions): ExpressApi
   router.patch(
     '/me/api-keys/:id',
     withUser(async (userId, req, res) => {
-      const input = parseInput(req.body, true);
+      const input = parseApiKeyInput(req.body, true);
       if (!input) throw new ApiKeyError('api_keys.body_invalid', 400);
       res.json(apiKeyJson(await service.update(userId, String(req.params.id), input)));
     }),

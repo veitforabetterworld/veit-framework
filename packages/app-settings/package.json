@@ -16,6 +16,10 @@
       "types": "./dist/express.d.ts",
       "import": "./dist/express.js"
     },
+    "./fastify": {
+      "types": "./dist/fastify.d.ts",
+      "import": "./dist/fastify.js"
+    },
     "./smtp": {
       "types": "./dist/smtp.d.ts",
       "import": "./dist/smtp.js"
@@ -34,7 +38,14 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@veit/auth-server": "workspace:*",
+    "fastify": "^5.2.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "fastify": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "fastify": { "optional": true }
   }
 }

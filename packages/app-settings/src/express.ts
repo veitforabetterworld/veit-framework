@@ -1,7 +1,8 @@
-// Veraltet: Express-Anbindung. Ziel ist Fastify überall (`@veit/node-server`); die Fastify-Variante dieses Moduls
-// kommt mit der Umstellung von tracker, sprachassistent und hochwasserdienst. Bis dahin bleibt es unverändert.
+// Veraltet: Express-Anbindung. Neue und umgestellte Hosts nutzen `@veit/app-settings/fastify` (gleiche Routen, gleiches
+// JSON). Bleibt, bis tracker, sprachassistent und hochwasserdienst auf Fastify umgestellt sind.
 import { Router, type RequestHandler, type Response } from 'express';
 import { AppSettingsError, type AppSettings } from './index.js';
+import { appSettingsErrorBody, listSettings, saveSettings } from './routes.js';
 
 export type AppSettingsRouterOptions = {
   settings: AppSettings;
@@ -23,27 +24,13 @@ export type AppSettingsRouterOptions = {
 };
 
 function fail(res: Response, error: unknown): void {
-  if (error instanceof AppSettingsError) {
-    // `fields` is what veitFetchJson of '@veit/react-auth' reads (VeitApiError.fieldErrors); `key` stays for older clients.
-    const body: Record<string, unknown> = { error: error.code, code: error.code };
-    if (error.key !== undefined) {
-      body.key = error.key;
-      body.fields = { [error.key]: error.code };
-    }
-    res.status(error.status).json(body);
+  const known = appSettingsErrorBody(error);
+  if (known) {
+    res.status(known.status).json(known.body);
     return;
   }
   console.error('[app-settings]', error);
   res.status(500).json({ error: 'internal', code: 'internal' });
-}
-
-/** Strings as they are; booleans as '1'/'0'; numbers as text; null clears. Anything else is refused (undefined). */
-function wireValue(value: unknown): string | null | undefined {
-  if (value === null) return null;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'boolean') return value ? '1' : '0';
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  return undefined;
 }
 
 /**
@@ -53,14 +40,14 @@ function wireValue(value: unknown): string | null | undefined {
  *                      too (sent as ''). Answers like GET. Errors: 400 { code, key, fields: { [key]: code } }.
  * - GET  /:key/secret  { value } of a secret, not cached.
  */
-/** @deprecated Express; Fastify-Variante folgt mit der Umstellung der Hosts. */
+/** @deprecated Fastify: `registerFastifyAppSettings` aus `@veit/app-settings/fastify`. */
 export function createAppSettingsRouter(options: AppSettingsRouterOptions): Router {
   const { settings } = options;
   const keys = new Set(options.keys);
   const router = Router();
   router.use(options.guard);
 
-  const list = async () => ({ settings: await settings.listMasked([...keys]) });
+  const list = () => listSettings(settings, keys);
 
   router.get('/', (_req, res) => {
     list().then((body) => res.json(body), (error: unknown) => fail(res, error));
@@ -68,22 +55,8 @@ export function createAppSettingsRouter(options: AppSettingsRouterOptions): Rout
 
   router.put('/', (req, res) => {
     (async () => {
-      const body: unknown = req.body;
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new AppSettingsError('settings.body_invalid', 400);
-      const values: Record<string, string | null> = {};
-      for (const [key, raw] of Object.entries(body as Record<string, unknown>)) {
-        if (!keys.has(key)) throw new AppSettingsError('settings.unknown_key', 400, key);
-        const value = wireValue(raw);
-        if (value === undefined) throw new AppSettingsError('settings.value_invalid', 400, key);
-        // null reaches validate and set only for secrets (delete); a plain key is cleared with ''.
-        values[key] = settings.isSecret(key) ? value : (value ?? '').trim();
-      }
-      if (options.validate) {
-        const problem = await options.validate(values, await settings.getMany([...keys]));
-        if (problem) throw new AppSettingsError(problem.code, 400, problem.key);
-      }
-      await settings.setMany(values);
-      await options.onSaved?.(Object.keys(values));
+      const saved = await saveSettings(settings, keys, req.body, options.validate?.bind(options));
+      await options.onSaved?.(saved);
       res.json(await list());
     })().catch((error: unknown) => fail(res, error));
   });

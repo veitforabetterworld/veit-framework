@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { describe, it } from 'node:test';
 import express from 'express';
+import Fastify from 'fastify';
 import type { SmtpSettings } from '@veit/auth-server/smtp';
 import { createSecretBox } from '@veit/secret-box';
 import { createAppSettingsRouter } from './express.js';
+import { registerFastifyAppSettings } from './fastify.js';
 import { createAppSettings, type SqlQuery } from './index.js';
 import { PLENIVO_SMTP_SETTING_KEYS, smtpSettingsFromAppSettings, smtpSettingsFromValues } from './smtp.js';
 
@@ -170,6 +172,55 @@ describe('express router', () => {
       assert.equal((await call('/smtp_password/secret')).status, 403);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});
+
+describe('fastify routes', () => {
+  it('same routes and JSON as the express router', async () => {
+    const db = fakeTable({ smtp_host: 'h' });
+    const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
+    let admin = true;
+    const saved: string[][] = [];
+    const app = Fastify({ logger: false });
+    registerFastifyAppSettings(app, {
+      settings,
+      prefix: '/settings',
+      keys: ['smtp_host', 'smtp_secure', 'smtp_password'],
+      guard: async (_req, reply) => {
+        if (!admin) return reply.status(403).send({ code: 'admin.required' });
+      },
+      validate: (values) => (values.smtp_host === 'bad' ? { code: 'settings.host_invalid', key: 'smtp_host' } : null),
+      onSaved: (keys) => {
+        saved.push(keys);
+      },
+    });
+    const call = async (path: string, method: 'GET' | 'PUT' = 'GET', payload?: unknown) => {
+      const res = await app.inject({ url: '/settings' + path, method, payload: payload as Record<string, unknown> });
+      return { status: res.statusCode, body: res.json() as Record<string, unknown>, headers: res.headers };
+    };
+    try {
+      assert.deepEqual((await call('')).body, { settings: { smtp_host: 'h', smtp_secure: '', smtp_password: { stored: false } } });
+      const put = await call('', 'PUT', { smtp_host: ' mail ', smtp_secure: true, smtp_password: 'pw' });
+      assert.deepEqual(put.body, { settings: { smtp_host: 'mail', smtp_secure: '1', smtp_password: { stored: true } } });
+      assert.deepEqual(saved, [['smtp_host', 'smtp_secure', 'smtp_password']]);
+      const secret = await call('/smtp_password/secret');
+      assert.deepEqual(secret.body, { value: 'pw' });
+      assert.equal(secret.headers['cache-control'], 'no-store');
+      assert.equal((await call('/smtp_host/secret')).status, 404);
+      assert.equal((await call('', 'PUT', { other: 'x' })).body.code, 'settings.unknown_key');
+      const invalid = await call('', 'PUT', { smtp_host: 'bad' });
+      assert.equal(invalid.status, 400);
+      assert.deepEqual(invalid.body, {
+        error: 'settings.host_invalid',
+        code: 'settings.host_invalid',
+        key: 'smtp_host',
+        fields: { smtp_host: 'settings.host_invalid' },
+      });
+      admin = false;
+      assert.equal((await call('/smtp_password/secret')).status, 403);
+    } finally {
+      await app.close();
     }
   });
 });

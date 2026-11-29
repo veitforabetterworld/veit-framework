@@ -1,0 +1,101 @@
+# Wiederverwendbare CI für alle Host-Projekte: Toolchain prüfen, Check, Build. Aufruf im Projekt:
+#
+#   jobs:
+#     ci:
+#       uses: veitforabetterworld/veit-framework/.github/workflows/reusable-ci.yml@development
+#       with:
+#         postgres: true
+#         check-command: pnpm check
+#         build-command: pnpm build
+#
+# Mit `postgres: true` läuft ein PostgreSQL-17-Dienst; DATABASE_URL zeigt darauf. Geheimnisse braucht die CI keine.
+name: Reusable CI
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        default: '22'
+      install-command:
+        type: string
+        default: pnpm install --frozen-lockfile
+      check-command:
+        type: string
+        default: pnpm check
+      build-command:
+        type: string
+        default: pnpm build
+      toolchain-check:
+        description: 'veit-framework/scripts/check-toolchain.mjs ausführen (pnpm 10, Node 22, Vite 8, TypeScript 5.9)'
+        type: boolean
+        default: true
+      toolchain-warn-only:
+        description: 'Abweichungen nur melden, nicht scheitern (für Projekte mitten in der Umstellung)'
+        type: boolean
+        default: false
+      audit:
+        type: boolean
+        default: true
+      postgres:
+        type: boolean
+        default: false
+      framework-path:
+        type: string
+        default: veit-framework
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # Leeres Image = kein Dienst
+        image: ${{ inputs.postgres && 'postgres:17-alpine' || '' }}
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: ${{ inputs.postgres && 'postgresql://app:app@localhost:5432/app' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+      - name: Toolchain
+        if: inputs.toolchain-check
+        run: node "${{ inputs.framework-path }}/scripts/check-toolchain.mjs" ${{ inputs.toolchain-warn-only && '--warn-only' || '' }}
+      - name: Install
+        run: ${{ inputs.install-command }}
+      - name: Check
+        run: ${{ inputs.check-command }}
+      - name: Audit
+        if: inputs.audit
+        run: pnpm audit --audit-level high --prod
+
+  build:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+      - run: ${{ inputs.install-command }}
+      - name: Build
+        run: ${{ inputs.build-command }}

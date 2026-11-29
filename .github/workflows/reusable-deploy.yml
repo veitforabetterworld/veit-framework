@@ -1,0 +1,147 @@
+# Wiederverwendbarer Deploy: in der CI bauen, als Archiv per SSH auf den Host, dort release.sh (atomar, mit Rollback).
+# Aufruf im Projekt (.github/workflows/deploy.yml):
+#
+#   on:
+#     push:
+#       branches: [deploy]
+#     workflow_dispatch:
+#   jobs:
+#     deploy:
+#       uses: veitforabetterworld/veit-framework/.github/workflows/reusable-deploy.yml@development
+#       with:
+#         instance: plenivo-prod
+#         environment: production
+#         build-command: pnpm build:deploy
+#       secrets:
+#         SSH_HOST: ${{ secrets.SSH_HOST }}
+#         SSH_USER: ${{ secrets.SSH_USER }}
+#         SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+#         SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+#
+# Auf dem Host muss /etc/veit/<instance>/instance.env existieren; alles Projektspezifische steht in
+# deploy/release.conf im Repo. Doku: veit-framework/docs/deploy-release.md
+name: Reusable Deploy
+
+on:
+  workflow_call:
+    inputs:
+      instance:
+        description: 'Instanzname auf dem Host (/etc/veit/<instance>/instance.env)'
+        type: string
+        required: true
+      environment:
+        description: 'GitHub-Environment mit den SSH-Secrets'
+        type: string
+        default: production
+      node-version:
+        type: string
+        default: '22'
+      install-command:
+        type: string
+        default: pnpm install --frozen-lockfile
+      build-command:
+        type: string
+        default: pnpm build
+      archive-exclude:
+        description: 'Zusätzliche tar-Ausschlüsse, eins je Zeile (node_modules, .git und Env-Dateien sind immer ausgeschlossen)'
+        type: string
+        default: ''
+      framework-path:
+        type: string
+        default: veit-framework
+      release-args:
+        description: 'Weitere Argumente für release.sh, z. B. --force'
+        type: string
+        default: ''
+      ssh-port:
+        type: string
+        default: '22'
+    secrets:
+      SSH_HOST:
+        required: true
+      SSH_USER:
+        required: true
+      SSH_PRIVATE_KEY:
+        required: true
+      SSH_KNOWN_HOSTS:
+        description: 'Zeile(n) für known_hosts (ssh-keyscan -H host). Ohne: ssh-keyscan beim Lauf, schwächer.'
+        required: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.instance }}
+      cancel-in-progress: false
+    steps:
+      - name: Eingaben prüfen
+        env:
+          INSTANCE: ${{ inputs.instance }}
+          FRAMEWORK: ${{ inputs.framework-path }}
+          SSH_PORT: ${{ inputs.ssh-port }}
+        run: |
+          [[ "$INSTANCE" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "instance ungültig: $INSTANCE"; exit 1; }
+          [[ "$FRAMEWORK" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "framework-path ungültig"; exit 1; }
+          [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || { echo "ssh-port ungültig"; exit 1; }
+
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+
+      - name: Bauen
+        run: |
+          ${{ inputs.install-command }}
+          ${{ inputs.build-command }}
+
+      - name: Archiv
+        env:
+          EXTRA_EXCLUDES: ${{ inputs.archive-exclude }}
+        run: |
+          echo "$GITHUB_SHA" > .deploy-commit
+          {
+            printf '%s\n' node_modules .git .github '.env' '.env.*' '*.keystore' '*.jks' '*.pem' release.tar.gz
+            printf '%s\n' "$EXTRA_EXCLUDES" | sed '/^[[:space:]]*$/d'
+          } > "$RUNNER_TEMP/exclude.txt"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" --exclude-from="$RUNNER_TEMP/exclude.txt" .
+          ls -lh "$RUNNER_TEMP/release.tar.gz"
+
+      - name: Auf den Host und release.sh
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ inputs.ssh-port }}
+          INSTANCE: ${{ inputs.instance }}
+          FRAMEWORK: ${{ inputs.framework-path }}
+          RELEASE_ARGS: ${{ inputs.release-args }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS fehlt, Host-Schlüssel per ssh-keyscan geholt"
+            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          SSH=(ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          REMOTE_ARCHIVE="/tmp/veit-release-$INSTANCE-$GITHUB_SHA.tar.gz"
+          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$RUNNER_TEMP/release.tar.gz" "$SSH_USER@$SSH_HOST:$REMOTE_ARCHIVE"
+          # release.sh aus dem neuen Stand holen (nur scripts/deploy) und mit dem Archiv aufrufen.
+          "${SSH[@]}" "$SSH_USER@$SSH_HOST" bash -s -- "$INSTANCE" "$GITHUB_SHA" "$REMOTE_ARCHIVE" "$FRAMEWORK" $RELEASE_ARGS <<'REMOTE'
+          set -euo pipefail
+          instance="$1"; commit="$2"; archive="$3"; framework="$4"; shift 4
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp" "$archive"' EXIT
+          tar -xzf "$archive" -C "$tmp" "./$framework/scripts/deploy" 2>/dev/null || tar -xzf "$archive" -C "$tmp" "$framework/scripts/deploy"
+          bash "$tmp/$framework/scripts/deploy/release.sh" --instance "$instance" --archive "$archive" --commit "$commit" "$@"
+          REMOTE

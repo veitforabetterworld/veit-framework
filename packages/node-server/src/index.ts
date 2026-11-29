@@ -14,6 +14,20 @@ export {
   toRouteError,
 } from './http-error.js';
 export {
+  apiErrorBody,
+  registerErrorHandler,
+  toApiError,
+  type ApiErrorBody,
+  type ErrorHandlerOptions,
+} from './errors.js';
+export {
+  createRateLimiter,
+  rateLimit,
+  registerRateLimit,
+  type RateLimiter,
+  type RateLimitOptions,
+} from './rate-limit.js';
+export {
   publicAppOrigin,
   publicOriginFromHost,
   type PublicAppOriginOptions,
@@ -77,21 +91,73 @@ export async function createApp(options?: CreateAppOptions): Promise<FastifyInst
   return app;
 }
 
+export type HealthCheck = () => Promise<unknown> | unknown;
+
 export type HealthRoutesMeta = {
   /** Anzeigename in GET / (JSON) */
   serviceName?: string;
+  /** Präfix der Routen, z. B. `/v1` (dann `/v1/health`, `/v1/health/ready`). GET / gibt es nur ohne Präfix. */
+  prefix?: string;
+  /**
+   * Bereitschafts-Prüfungen für `GET /health/ready`, z. B. `{ db: () => checkDatabase(pool) }`. Wirft eine, antwortet
+   * die Route mit 503. `release.sh` prüft nach dem Umschalten diese Route; `/health` bleibt die reine Lebendprüfung.
+   */
+  checks?: Record<string, HealthCheck>;
+  /** Zeitlimit je Prüfung in ms (Standard 3000). */
+  checkTimeoutMs?: number;
+  /** Version/Commit für die Antwort, Standard `DEPLOY_COMMIT` aus der Umgebung. */
+  version?: string;
 };
 
+function withTimeout(check: HealthCheck, ms: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timeout after ${ms} ms`)), ms);
+    Promise.resolve()
+      .then(check)
+      .then(
+        (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        (e: unknown) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      );
+  });
+}
+
 /**
- * Root- und Health-Routen (GET /, GET /health).
+ * Root- und Health-Routen: GET / (ohne Präfix), GET {prefix}/health (lebt), GET {prefix}/health/ready (Prüfungen).
  */
 export function registerHealthRoutes(app: FastifyInstance, meta?: HealthRoutesMeta): void {
   const service = meta?.serviceName ?? 'api';
-  app.get('/', async () => ({
-    service,
-    docs: 'GET /health',
-  }));
-  app.get('/health', async () => ({ ok: true as const }));
+  const prefix = (meta?.prefix ?? '').replace(/\/$/, '');
+  const version = meta?.version ?? process.env.DEPLOY_COMMIT;
+  const checks = meta?.checks ?? {};
+  const timeoutMs = meta?.checkTimeoutMs ?? 3000;
+  if (prefix === '') {
+    app.get('/', async () => ({
+      service,
+      docs: 'GET /health',
+    }));
+  }
+  app.get(`${prefix}/health`, async () => ({ ok: true as const }));
+  app.get(`${prefix}/health/ready`, async (_req, reply) => {
+    const results: Record<string, { ok: boolean; error?: string }> = {};
+    await Promise.all(
+      Object.entries(checks).map(async ([name, check]) => {
+        try {
+          await withTimeout(check, timeoutMs);
+          results[name] = { ok: true };
+        } catch (err) {
+          results[name] = { ok: false, error: err instanceof Error ? err.message : String(err) };
+        }
+      }),
+    );
+    const ok = Object.values(results).every((r) => r.ok);
+    return reply.status(ok ? 200 : 503).send({ ok, service, ...(version ? { version } : {}), checks: results });
+  });
 }
 
 export type ListenOptions = {
@@ -100,11 +166,12 @@ export type ListenOptions = {
 };
 
 /**
- * `listen` mit PORT/HOST aus der Umgebung (Standard: 3000, 0.0.0.0).
+ * `listen` mit PORT/HOST aus der Umgebung (Standard: 3000, 127.0.0.1). Öffentlich lauscht nur nginx; die
+ * pm2-Konfiguration aus `scripts/deploy/ecosystem.cjs` setzt `HOST=127.0.0.1`.
  */
 export async function listen(app: FastifyInstance, opts?: ListenOptions): Promise<void> {
   const port = Number(opts?.port ?? process.env.PORT ?? 3000);
-  const host = opts?.host ?? '0.0.0.0';
+  const host = opts?.host ?? process.env.HOST ?? '127.0.0.1';
   try {
     await app.listen({ port, host });
   } catch (err) {

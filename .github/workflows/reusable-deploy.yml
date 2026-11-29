@@ -197,7 +197,7 @@ jobs:
           for _ in $(seq 1 "$n"); do export "$1"; shift; done
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp" "$archive"' EXIT
-          tar -xzf "$archive" -C "$tmp" "./$framework/scripts/deploy" 2>/dev/null || tar -xzf "$archive" -C "$tmp" "$framework/scripts/deploy"
+          tar -xzf "$archive" -C "$tmp" "./$framework/scripts/deploy" "./$framework/docs/hosts.md" 2>/dev/null             || tar -xzf "$archive" -C "$tmp" "$framework/scripts/deploy" "$framework/docs/hosts.md"
           bash "$tmp/$framework/scripts/deploy/release.sh" --instance "$instance" --archive "$archive" --commit "$commit" "$@"
           REMOTE
 

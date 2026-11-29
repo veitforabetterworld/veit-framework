@@ -222,6 +222,7 @@ check "Scan warnt bei öffentlichem Port außer 22/80/443" \
 sed 's/^APP=tracker/APP=plenivo/' "$INST" >"$ROOT/range.env"
 bash "$DEPLOY/check-ports.sh" --instance-file "$ROOT/range.env" --hosts-md "$VEIT_HOSTS_MD" >"$ROOT/ports.log" 2>&1 || true
 check "Port außerhalb des Bereichs der APP wird gewarnt" grep -q 'außerhalb des Bereichs von plenivo' "$ROOT/ports.log"
+check "Ohne hosts.md läuft check-ports durch (kein stiller Abbruch unter set -e)"   bash "$DEPLOY/check-ports.sh" --instance-file "$ROOT/range.env" --hosts-md "$ROOT/gibt-es-nicht.md"
 : >"$VEIT_SS_OUTPUT_FILE"
 
 # ---------------------------------------------------------------------------------------------------------------------

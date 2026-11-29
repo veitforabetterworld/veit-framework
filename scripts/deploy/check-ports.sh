@@ -129,11 +129,14 @@ check_range() {
     found=1
     if { [ "$port" -ge "$lo" ] && [ "$port" -le "$hi" ]; } || { [ "$((port - 100))" -ge "$lo" ] && [ "$((port - 100))" -le "$hi" ]; }; then ok=1; fi
   done < <(ranges)
+  # Ohne hosts.md (z. B. wenn nur scripts/deploy auf dem Host liegt) keine Bereichsprüfung, aber auch kein Abbruch:
+  # unter set -e darf die Funktion nicht mit dem Status eines fehlgeschlagenen Tests enden.
   if [ "$found" = 0 ]; then
-    [ -f "$HOSTS_MD" ] && warn "kein Port-Bereich für APP=$APP in $(basename "$HOSTS_MD") — erst dort eintragen"
+    if [ -f "$HOSTS_MD" ]; then warn "kein Port-Bereich für APP=$APP in $(basename "$HOSTS_MD") — erst dort eintragen"; fi
   elif [ "$ok" = 0 ]; then
     warn "$var=$port liegt außerhalb des Bereichs von $APP laut $(basename "$HOSTS_MD")"
   fi
+  return 0
 }
 
 check_instance() {

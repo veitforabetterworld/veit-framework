@@ -20,6 +20,12 @@
 #
 # Auf dem Host muss /etc/veit/<instance>/instance.env existieren; alles Projektspezifische steht in
 # deploy/release.conf im Repo. Doku: veit-framework/docs/deploy-release.md
+#
+# Projektschritte (z. B. ein Pipeline-Report): pre-build-command läuft vor der Installation und darf Werte nach
+# $GITHUB_ENV schreiben; forward-env reicht solche Variablen an release.sh auf dem Host weiter (dort meldet
+# hook_on_step in deploy/release.conf die Schritte auf dem Host); post-build-command läuft vor dem Packen,
+# post-deploy-command immer am Ende mit DEPLOY_OUTCOME=success, failure oder skipped (Build gescheitert).
+# Per workflow_dispatch: with: { force: ${{ inputs.force }}, dry-run: ${{ inputs.dry-run }} } durchreichen.
 name: Reusable Deploy
 
 on:
@@ -50,7 +56,31 @@ on:
         type: string
         default: veit-framework
       release-args:
-        description: 'Weitere Argumente für release.sh, z. B. --force'
+        description: 'Weitere Argumente für release.sh'
+        type: string
+        default: ''
+      force:
+        description: 'release.sh --force (denselben Commit neu ausrollen)'
+        type: boolean
+        default: false
+      dry-run:
+        description: 'release.sh --dry-run (nur prüfen, nichts ändern)'
+        type: boolean
+        default: false
+      pre-build-command:
+        description: 'Läuft nach dem Checkout vor der Installation (z. B. Pipeline-Report starten, Werte nach $GITHUB_ENV)'
+        type: string
+        default: ''
+      post-build-command:
+        description: 'Läuft nach dem Build, vor dem Packen des Archivs'
+        type: string
+        default: ''
+      post-deploy-command:
+        description: 'Läuft immer am Ende, mit DEPLOY_OUTCOME=success, failure oder skipped'
+        type: string
+        default: ''
+      forward-env:
+        description: 'Namen von Variablen (Leerzeichen-getrennt), die an release.sh auf dem Host gehen, z. B. PIPELINE_RUN_ID. Werte nur [A-Za-z0-9._:/@+-]'
         type: string
         default: ''
       ssh-port:
@@ -94,10 +124,18 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: pnpm
 
+      - name: Vor dem Build (Projekt)
+        if: inputs.pre-build-command != ''
+        run: ${{ inputs.pre-build-command }}
+
       - name: Bauen
         run: |
           ${{ inputs.install-command }}
           ${{ inputs.build-command }}
+
+      - name: Nach dem Build (Projekt)
+        if: inputs.post-build-command != ''
+        run: ${{ inputs.post-build-command }}
 
       - name: Archiv
         env:
@@ -112,6 +150,7 @@ jobs:
           ls -lh "$RUNNER_TEMP/release.tar.gz"
 
       - name: Auf den Host und release.sh
+        id: release
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
@@ -121,8 +160,22 @@ jobs:
           INSTANCE: ${{ inputs.instance }}
           FRAMEWORK: ${{ inputs.framework-path }}
           RELEASE_ARGS: ${{ inputs.release-args }}
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          FORWARD_ENV: ${{ inputs.forward-env }}
         run: |
           set -euo pipefail
+          # Weiterzureichende Variablen als NAME=WERT, nur harmlose Zeichen (landen in der SSH-Kommandozeile).
+          FORWARD=()
+          for name in $FORWARD_ENV; do
+            [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] || { echo "forward-env: ungültiger Name $name"; exit 1; }
+            value="${!name:-}"
+            [[ "$value" =~ ^[A-Za-z0-9._:/@+-]*$ ]] || { echo "forward-env: $name enthält unerlaubte Zeichen"; exit 1; }
+            FORWARD+=("$name=$value")
+          done
+          EXTRA=()
+          [ "$FORCE" != true ] || EXTRA+=(--force)
+          [ "$DRY_RUN" != true ] || EXTRA+=(--dry-run)
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
@@ -137,11 +190,19 @@ jobs:
           scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$RUNNER_TEMP/release.tar.gz" "$SSH_USER@$SSH_HOST:$REMOTE_ARCHIVE"
           # release.sh aus dem neuen Stand holen (nur scripts/deploy) und mit dem Archiv aufrufen.
-          "${SSH[@]}" "$SSH_USER@$SSH_HOST" bash -s -- "$INSTANCE" "$GITHUB_SHA" "$REMOTE_ARCHIVE" "$FRAMEWORK" $RELEASE_ARGS <<'REMOTE'
+          # shellcheck disable=SC2086
+          "${SSH[@]}" "$SSH_USER@$SSH_HOST" bash -s -- "$INSTANCE" "$GITHUB_SHA" "$REMOTE_ARCHIVE" "$FRAMEWORK" "${#FORWARD[@]}" "${FORWARD[@]}" "${EXTRA[@]}" $RELEASE_ARGS <<'REMOTE'
           set -euo pipefail
-          instance="$1"; commit="$2"; archive="$3"; framework="$4"; shift 4
+          instance="$1"; commit="$2"; archive="$3"; framework="$4"; n="$5"; shift 5
+          for _ in $(seq 1 "$n"); do export "$1"; shift; done
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp" "$archive"' EXIT
           tar -xzf "$archive" -C "$tmp" "./$framework/scripts/deploy" 2>/dev/null || tar -xzf "$archive" -C "$tmp" "$framework/scripts/deploy"
           bash "$tmp/$framework/scripts/deploy/release.sh" --instance "$instance" --archive "$archive" --commit "$commit" "$@"
           REMOTE
+
+      - name: Nach dem Deploy (Projekt)
+        if: always() && inputs.post-deploy-command != ''
+        env:
+          DEPLOY_OUTCOME: ${{ steps.release.outcome }}
+        run: ${{ inputs.post-deploy-command }}

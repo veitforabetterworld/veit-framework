@@ -36,6 +36,8 @@ echo '[]' >"$FAKE/pm2.json"
 cat >"$BIN/pm2" <<'EOF'
 #!/bin/bash
 # pm2-Attrappe: merkt sich Prozesse in $FAKE/pm2.json, protokolliert Aufrufe und die Umgebung.
+# release.sh ruft pm2 mit leerer Umgebung auf; der Pfad steht deshalb fest in der Attrappe.
+export FAKE="__FAKE__"
 echo "pm2 $*" >>"$FAKE/calls"
 case "$1" in
   jlist) cat "$FAKE/pm2.json" ;;
@@ -82,6 +84,7 @@ if [ "$1" = "--version" ]; then echo "pg_dump (PostgreSQL) 17.0"; exit 0; fi
 while [ $# -gt 0 ]; do [ "$1" = "-f" ] && { echo "dump" >"$2"; }; shift; done
 EOF
 printf '#!/bin/bash\nexit 0\n' >"$BIN/pg_restore"
+sed -i "s|__FAKE__|$FAKE|" "$BIN/pm2"
 chmod +x "$BIN"/*
 export PATH="$BIN:$PATH"
 

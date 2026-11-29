@@ -1,3 +1,5 @@
+// Veraltet: Express-Anbindung. Ziel ist Fastify überall (`@veit/node-server`); die Fastify-Variante dieses Moduls
+// kommt mit der Umstellung von tracker, sprachassistent und hochwasserdienst. Bis dahin bleibt es unverändert.
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { WebPushError, type UserId, type WebPushPayload, type WebPushService } from './index.js';
 
@@ -26,6 +28,7 @@ function fail(res: Response, error: unknown): void {
  *   DELETE /me/push/subscriptions   { endpoint } → { ok }
  *   POST   /me/push/test            { endpoint? } → { sent, failed, removed }
  */
+/** @deprecated Express; Fastify-Variante folgt mit der Umstellung der Hosts. */
 export function createExpressWebPush(options: ExpressWebPushOptions): Router {
   const { service } = options;
   const router = Router();

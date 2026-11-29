@@ -1,7 +1,10 @@
+// Veraltet: Express-Anbindung. Neue und umgestellte Hosts nutzen `@veit/auth-server/fastify` (gleiche Routen,
+// gleiches JSON). Bleibt, bis tracker, sprachassistent und hochwasserdienst auf Fastify umgestellt sind.
 import { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { isAuthError } from './errors.js';
 import type { AuthService, LoginResult } from './service.js';
 import type { AuthUserRecord, RequestInfo } from './types.js';
+import { userJson } from './json.js';
 import { describeUserAgent, sessionClientFromUserAgent } from './userAgent.js';
 
 export type ExpressAuthOptions = {
@@ -16,24 +19,14 @@ export type ExpressAuthOptions = {
   appDeviceNames?: readonly string[];
 };
 
-/** Wire format of a user (snake_case, like Plenivo's API). */
-export function userJson(user: AuthUserRecord) {
-  return {
-    id: user.id,
-    email: user.email,
-    first_name: user.firstName,
-    last_name: user.lastName,
-    display_name: `${user.firstName} ${user.lastName}`.trim() || user.email,
-    email_verified_at: user.emailVerifiedAt?.toISOString() ?? null,
-    mfa_enabled: user.mfaEnabled,
-    mfa_method: user.mfaMethod,
-    created_at: user.createdAt.toISOString(),
-  };
-}
+export { userJson } from './json.js';
 
 const users = new WeakMap<Request, AuthUserRecord | null>();
 
-/** The signed-in user of a request after attachUser ran, or null. */
+/**
+ * The signed-in user of a request after attachUser ran, or null.
+ * @deprecated Fastify: `getAuthUser` aus `@veit/auth-server/fastify`.
+ */
 export function getAuthUser(req: Request): AuthUserRecord | null {
   return users.get(req) ?? null;
 }
@@ -87,6 +80,7 @@ function str(value: unknown): string {
  */
 export type ExpressAuth = { router: Router; attachUser: RequestHandler; requireUser: RequestHandler };
 
+/** @deprecated Fastify: `registerFastifyAuth` aus `@veit/auth-server/fastify`. */
 export function createExpressAuth(options: ExpressAuthOptions): ExpressAuth {
   const { service, cookieName } = options;
   const origin = options.origin ?? defaultOrigin;

@@ -16,6 +16,10 @@
       "types": "./dist/express.d.ts",
       "import": "./dist/express.js"
     },
+    "./fastify": {
+      "types": "./dist/fastify.d.ts",
+      "import": "./dist/fastify.js"
+    },
     "./pg": {
       "types": "./dist/pg.d.ts",
       "import": "./dist/pg.js"
@@ -39,11 +43,13 @@
   },
   "peerDependencies": {
     "express": ">=4.21",
+    "fastify": ">=5",
     "nodemailer": ">=10.0.6",
     "pg": ">=8"
   },
   "peerDependenciesMeta": {
     "express": { "optional": true },
+    "fastify": { "optional": true },
     "nodemailer": { "optional": true },
     "pg": { "optional": true }
   },
@@ -53,6 +59,7 @@
     "@types/nodemailer": "^8.0.0",
     "@types/pg": "^8.11.10",
     "express": "^4.21.2",
+    "fastify": "^5.2.1",
     "nodemailer": "^10.3.1",
     "pg": "^8.13.1",
     "tsx": "^4.19.2",

@@ -1,3 +1,5 @@
+// Veraltet: Express-Anbindung. Ziel ist Fastify überall (`@veit/node-server`); die Fastify-Variante dieses Moduls
+// kommt mit der Umstellung von tracker, sprachassistent und hochwasserdienst. Bis dahin bleibt es unverändert.
 import { Router, type RequestHandler, type Response } from 'express';
 import { AppSettingsError, type AppSettings } from './index.js';
 
@@ -51,6 +53,7 @@ function wireValue(value: unknown): string | null | undefined {
  *                      too (sent as ''). Answers like GET. Errors: 400 { code, key, fields: { [key]: code } }.
  * - GET  /:key/secret  { value } of a secret, not cached.
  */
+/** @deprecated Express; Fastify-Variante folgt mit der Umstellung der Hosts. */
 export function createAppSettingsRouter(options: AppSettingsRouterOptions): Router {
   const { settings } = options;
   const keys = new Set(options.keys);

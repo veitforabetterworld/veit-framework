@@ -1,5 +1,12 @@
 # Änderungen
 
+## Ergänzungen aus der Umstellung von tracker (Phase D)
+
+Stand 2026-11-29. Additiv, keine neuen Abhängigkeiten.
+
+- `@veit/db/migrate`: `prepare` (`PrepareStep[]`), idempotente Schritte bei jedem Lauf vor Baseline und SQL-Migrationen, z. B. das Schema-SQL der Framework-Pakete, auf das die eigenen Tabellen verweisen. `veit-db-migrate` nimmt sie aus dem Code-Modul (`export const prepareSteps`).
+- `@veit/api-keys/fastify`: `routes: false` registriert nur den Hook, der den Key auflöst (`getApiKey`), ohne `/me/api-keys`; für Hosts, die Keys selbst verwalten (wie bisher `createExpressApiKeys` ohne eingehängten `router`).
+
 ## Nachbesserungen aus der Umstellung von plenivo
 
 Stand 2026-11-29. Hosts brauchen ein `pnpm install` (geänderte Abhängigkeiten).

@@ -10,13 +10,15 @@
  * Reihenfolge: erst die Env-Dateien (mehrfach möglich; schon gesetzte Variablen bleiben), dann das Code-Modul (es darf
  * beim Laden selbst eine .env lesen), erst danach wird `DATABASE_URL` gelesen. `--code` ist ein ES-Modul mit
  * `export const codeMigrations = [...]` (oder `export default [...]`); jede Migration bekommt `{ client, pool, log }`.
+ * Exportiert es zusätzlich `prepareSteps` (`PrepareStep[]`), laufen diese idempotenten Schritte bei jedem Lauf vor den
+ * SQL-Migrationen (z. B. das Schema-SQL der Framework-Pakete, auf das die eigenen Tabellen verweisen).
  * Der Befehl beendet sich nach dem Lauf selbst, auch wenn das Code-Modul eigene Pools offen hält.
  */
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { runMigrations, type CodeMigration } from './migrate.js';
+import { runMigrations, type CodeMigration, type PrepareStep } from './migrate.js';
 
 type Args = {
   migrations?: string;
@@ -75,21 +77,26 @@ export function loadEnvFiles(files: Args['envFiles']): void {
   }
 }
 
-async function loadCodeMigrations(file: string): Promise<CodeMigration[]> {
+async function loadCodeModule(file: string): Promise<{ codeMigrations: CodeMigration[]; prepareSteps: PrepareStep[] }> {
   const mod = (await import(pathToFileURL(path.resolve(file)).href)) as {
     codeMigrations?: CodeMigration[];
     default?: CodeMigration[];
+    prepareSteps?: PrepareStep[];
   };
-  const list = mod.codeMigrations ?? mod.default;
+  const prepareSteps = mod.prepareSteps ?? [];
+  if (!Array.isArray(prepareSteps)) throw new Error(`veit-db-migrate: prepareSteps in ${file} ist kein Array`);
+  const list = mod.codeMigrations ?? mod.default ?? (mod.prepareSteps ? [] : undefined);
   if (!Array.isArray(list)) throw new Error(`veit-db-migrate: ${file} exportiert kein codeMigrations-Array`);
-  return list;
+  return { codeMigrations: list, prepareSteps };
 }
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (!args.migrations && !args.code) throw new Error('veit-db-migrate: --migrations oder --code angeben');
   loadEnvFiles(args.envFiles);
-  const codeMigrations = args.code ? await loadCodeMigrations(args.code) : [];
+  const { codeMigrations, prepareSteps } = args.code
+    ? await loadCodeModule(args.code)
+    : { codeMigrations: [], prepareSteps: [] };
   const connectionString = args.databaseUrl ?? process.env.DATABASE_URL;
   if (!connectionString) throw new Error('veit-db-migrate: DATABASE_URL fehlt (Umgebung, --env-file oder --database-url)');
   const pool = new pg.Pool({ connectionString, application_name: 'veit-db-migrate', max: 4 });
@@ -100,6 +107,7 @@ async function main(): Promise<void> {
       pool,
       migrationsFolder: args.migrations ? path.resolve(args.migrations) : undefined,
       codeMigrations,
+      prepare: prepareSteps,
       codeMigrationsTable: args.codeTable,
       migrationsSchema: args.migrationsSchema,
       baseline: args.baselineTable ? { ifTableExists: args.baselineTable, tag: args.baselineTag } : undefined,

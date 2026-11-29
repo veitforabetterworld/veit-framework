@@ -52,10 +52,16 @@ case "$1" in
       for (const app of eco.apps) {
         const old = state.find((p) => p.name === app.name);
         const restarts = old ? old.pm2_env.restart_time + 1 : 0;
-        const entry = { name: app.name, pid: pid++, pm2_env: { status, restart_time: restarts, env: app.env, cwd: app.cwd, node_args: app.node_args } };
+        const entry = { name: app.name, pid: pid++, pm2_env: { status, restart_time: restarts, env: app.env, cwd: app.cwd, pm_cwd: app.cwd, node_args: app.node_args } };
         if (old) Object.assign(old, entry); else state.push(entry);
       }
       fs.writeFileSync(process.env.FAKE + "/pm2.json", JSON.stringify(state));
+    ' "$2" ;;
+  delete)
+    node -e '
+      const fs = require("fs");
+      const f = process.env.FAKE + "/pm2.json";
+      fs.writeFileSync(f, JSON.stringify(JSON.parse(fs.readFileSync(f, "utf8")).filter((p) => p.name !== process.argv[1])));
     ' "$2" ;;
   save|logs) ;;
   *) echo "pm2-Attrappe: $*" >&2 ;;
@@ -245,7 +251,13 @@ check "  zeigt die Sicherung" grep -q 'keys.tar.gz' "$ROOT/out.log"
 
 section "release.sh: erstes Release"
 
+# Altbestand: gleichnamiger Prozess aus der Zeit vor release.sh (anderes Arbeitsverzeichnis)
+echo '[{"name":"demo-prod-api","pid":4000,"pm2_env":{"status":"online","restart_time":7,"pm_cwd":"/root/demo-alt"}}]' >"$FAKE/pm2.json"
 check "Deploy A" release --source "$SRC_A" --commit aaaaaaa1
+check "Altbestand demo-prod-api (/root/demo-alt) gelöscht" grep -q '^pm2 delete demo-prod-api$' "$FAKE/calls"
+check "  und aus dem Release neu gestartet" node -e '
+  const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).find((x) => x.name === "demo-prod-api");
+  process.exit(p && p.pm2_env.restart_time === 0 && p.pm2_env.pm_cwd.startsWith(process.argv[2]) ? 0 : 1);' "$FAKE/pm2.json" "$STATE/"
 check "current -> A" test "$(current)" = aaaaaaa1
 check "node_modules der Quelle nicht kopiert" test ! -e "$STATE/releases/aaaaaaa1/node_modules/soll-nicht-mit"
 check ".npmrc für die Host-Architektur" grep -q "supportedArchitectures.cpu=$(case "$(uname -m)" in x86_64) echo x64 ;; aarch64) echo arm64 ;; *) uname -m ;; esac)" "$FAKE/last-npmrc"
@@ -270,6 +282,7 @@ section "release.sh: zweites Release, dann eines mit kaputtem Health-Check"
 sleep 1
 check "Deploy B" release --source "$(make_source bbbbbbb2)" --commit bbbbbbb2
 check "current -> B" test "$(current)" = bbbbbbb2
+check "  Prozesse aus STATE_DIR werden nicht gelöscht" test "$(grep -c '^pm2 delete' "$FAKE/calls")" = 1
 check "derselbe Commit noch mal: nichts zu tun" release --source "$(make_source bbbbbbb2)" --commit bbbbbbb2
 check "  Meldung" grep -q 'schon aktiv' "$ROOT/out.log"
 sleep 1

@@ -175,6 +175,10 @@ await runMigrationsWithPool(pool, {
   `scangut_data_migrations` weiterführen. Jede Migration bekommt `{ client, pool, log }`: `client` ist die Sitzung des
   Runners (in der Transaktion), `pool` dessen Pool für Code, der eigene Verbindungen braucht (z. B.
   `reencryptRows({ pool })`); was über `pool` läuft, gehört nicht zur Transaktion, also `transaction: false`.
+- **Vorbereitung (`prepare`):** idempotente Schritte, die bei jedem Lauf vor Baseline und SQL laufen (je eine
+  Transaktion, nicht verbucht, nicht im Trockenlauf). Für Schema, das ein Framework-Paket besitzt und selbst idempotent
+  hält (`AUTH_SCHEMA_SQL`, `API_KEYS_SCHEMA_SQL`, `WEB_PUSH_SCHEMA_SQL`), wenn die eigenen Tabellen darauf verweisen
+  (tracker, sprachassistent, hochwasserdienst). Im Code-Modul der CLI als `export const prepareSteps = [{ name, run }]`.
 - CLI: `veit-db-migrate --migrations DIR [--code MODUL] [--code-table T] [--migrations-schema S]
   [--baseline-table T] [--env-file DATEI]... [--env-file-if-exists DATEI]... [--dry-run]`. Reihenfolge: Env-Dateien
   (gesetzte Variablen bleiben), dann das Code-Modul (darf beim Laden selbst `.env` lesen), erst dann `DATABASE_URL`.

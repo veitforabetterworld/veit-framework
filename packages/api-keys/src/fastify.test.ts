@@ -86,4 +86,17 @@ describe('fastify routes', () => {
       await app.close();
     }
   });
+
+  it('without routes only resolves the key (host manages keys itself)', async () => {
+    const app = Fastify({ logger: false });
+    registerFastifyApiKeys(app, { service: fakeService(), prefix: '/v1', routes: false, userId: () => '1' });
+    app.get('/v1/data', async (req) => ({ key: getApiKey(req)?.label ?? null }));
+    try {
+      assert.deepEqual((await app.inject({ url: '/v1/data', headers: { 'x-api-key': 'tk_gut' } })).json(), { key: 'eins' });
+      assert.equal((await app.inject({ url: '/v1/me/api-keys' })).statusCode, 404);
+      assert.equal((await app.inject({ method: 'POST', url: '/v1/me/api-keys', payload: {} })).statusCode, 404);
+    } finally {
+      await app.close();
+    }
+  });
 });

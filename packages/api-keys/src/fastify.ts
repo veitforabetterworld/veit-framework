@@ -23,6 +23,11 @@ export type FastifyApiKeysOptions = {
   userId: (req: FastifyRequest) => UserId | null;
   /** Standard true: den Key bei jeder Anfrage auflösen (onRequest-Hook). false: `attachApiKey` selbst einhängen. */
   attachEverywhere?: boolean;
+  /**
+   * Standard true: die Routen `/me/api-keys` registrieren. false: nur den Key der Anfragen auflösen, wenn der Host
+   * Keys selbst verwaltet (wie `createExpressApiKeys`, dessen `router` der Host nicht einhängt).
+   */
+  routes?: boolean;
 };
 
 export type FastifyApiKeys = {
@@ -48,6 +53,7 @@ export function registerFastifyApiKeys(app: FastifyInstance, options: FastifyApi
     keys.set(req, await service.authenticate(Array.isArray(raw) ? raw[0] : raw));
   };
   if (options.attachEverywhere !== false) app.addHook('onRequest', attachApiKey);
+  if (options.routes === false) return { attachApiKey };
 
   type Handler = (userId: UserId, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   const withUser = (fn: Handler) => async (req: FastifyRequest, reply: FastifyReply) => {

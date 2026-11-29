@@ -132,10 +132,32 @@ publish_web() {
   fi
 }
 
+# Gleichnamige pm2-Prozesse aus der Zeit vor release.sh (Arbeitsverzeichnis außerhalb von STATE_DIR, z. B.
+# /root/<app>) ersetzt `pm2 startOrReload` nicht: pm2 lädt sie nur neu, mit altem Skript und altem Pfad. Sie werden
+# vor dem ersten Start aus dem Release gelöscht (kurze Lücke, nur beim ersten Release einer umgestellten Instanz).
+remove_legacy_processes() {
+  local name cwd
+  while read -r name cwd; do
+    [ -n "$name" ] || continue
+    veit_warn "pm2: $name läuft aus $cwd (Altbestand vor release.sh), wird gelöscht und aus dem Release neu gestartet"
+    pm2 delete "$name" >/dev/null 2>&1 || true
+  done < <({ pm2 jlist 2>/dev/null || echo '[]'; } | node -e '
+    const prefix = process.argv[1] + "-";
+    const state = process.argv[2].replace(/\/+$/, "") + "/";
+    let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+      let a = []; try { a = JSON.parse(s.slice(s.indexOf("["))); } catch {}
+      for (const p of a) {
+        const cwd = String(p.pm2_env?.pm_cwd ?? p.pm2_env?.cwd ?? "");
+        if (p.name.startsWith(prefix) && cwd && !cwd.startsWith(state)) console.log(p.name, cwd);
+      }
+    });' "$INSTANCE" "$STATE_DIR")
+}
+
 reload_pm2() {
   local commit="$1"
   local eco="$STATE_DIR/current/${ECOSYSTEM:-deploy/ecosystem.config.cjs}"
   [ -f "$eco" ] || veit_die "pm2-Ökosystem fehlt: $eco"
+  remove_legacy_processes
   pm2_cmd "$commit" startOrReload "$eco" --update-env
 }
 

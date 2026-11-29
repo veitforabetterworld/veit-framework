@@ -159,7 +159,8 @@ describe('auth flows over fastify and postgres', { skip: databaseUrl ? false : '
     assert.equal((await c('/me')).status, 401);
     const login = await c('/auth/login', 'POST', { email: 'ada@example.org', password });
     assert.equal(login.body.mfa_required, false);
-    assert.equal(((await c('/me/sessions')).body.sessions as unknown[]).length, 2);
+    // Die Sitzung der Registrierung endete mit dem Logout.
+    assert.equal(((await c('/me/sessions')).body.sessions as unknown[]).length, 1);
   });
 
   it('TOTP an, Login mit zweitem Faktor', async () => {

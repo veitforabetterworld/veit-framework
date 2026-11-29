@@ -160,7 +160,7 @@ check_instance() {
       IFS=',' read -r -a pid_list <<<"$pids"
       for pid in "${pid_list[@]}"; do
         owner="$(pm2_owner "$pid")"
-        if [[ "$owner" != "$INSTANCE"-* ]]; then foreign+="${foreign:+, }${names%%,*} (pid $pid${owner:+, pm2 $owner})"; fi
+        if ! veit_pm2_name_of_instance "$INSTANCE" "$owner"; then foreign+="${foreign:+, }${names%%,*} (pid $pid${owner:+, pm2 $owner})"; fi
       done
       if [ -n "$foreign" ]; then
         fail "$var=$port ist von einem fremden Prozess belegt: $foreign"

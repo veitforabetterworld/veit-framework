@@ -318,6 +318,31 @@ check "Deploy, dessen Prozesse abstürzen, scheitert" bash -c "! bash '$DEPLOY/r
 rm "$FAKE/crash"
 check "  current bleibt 2222222b" test "$(current)" = 2222222b
 
+section "Instanz neben einer längeren Instanz mit demselben Anfang (plenivo neben plenivo-dev)"
+
+mkdir -p "$VEIT_ETC/demo-prod-dev"
+sed -e 's/^INSTANCE=.*/INSTANCE=demo-prod-dev/' -e 's/^PORT_API=.*/PORT_API=3130/' -e 's/^PORT_WORKER=.*/PORT_WORKER=3131/' \
+  "$INST" >"$VEIT_ETC/demo-prod-dev/instance.env"
+cp "$FAKE/pm2.json" "$ROOT/pm2-vorher.json"
+node -e '
+  const fs = require("fs"); const f = process.argv[1];
+  const a = JSON.parse(fs.readFileSync(f, "utf8"));
+  a.push({ name: "demo-prod-dev-api", pid: 6100, pm2_env: { status: "errored", restart_time: 7 } });
+  fs.writeFileSync(f, JSON.stringify(a));' "$FAKE/pm2.json"
+sleep 1
+check "abgestürzter Prozess der anderen Instanz stört den Deploy nicht" release --source "$(make_source 5555555e)" --commit 5555555e
+check "  current -> 5555555e" test "$(current)" = 5555555e
+check "--status zeigt nur eigene Prozesse" bash -c "! bash '$DEPLOY/release.sh' --instance demo-prod --status | grep -q 'demo-prod-dev-api'"
+echo 'LISTEN 0 511 127.0.0.1:3031 0.0.0.0:* users:(("node",pid=6100,fd=3))' >"$VEIT_SS_OUTPUT_FILE"
+check "Port der anderen Instanz gilt als fremd" \
+  bash -c "! VEIT_PM2_JLIST_FILE='$FAKE/pm2.json' bash '$DEPLOY/check-ports.sh' --instance demo-prod >'$ROOT/ports.log' 2>&1"
+check "  Meldung nennt demo-prod-dev-api" grep -q 'demo-prod-dev-api' "$ROOT/ports.log"
+: >"$VEIT_SS_OUTPUT_FILE"
+rm -r "$VEIT_ETC/demo-prod-dev"
+check "ohne Instanz-Datei demo-prod-dev zählt der Prozess wieder mit (Gegenprobe)" \
+  bash -c "bash '$DEPLOY/release.sh' --instance demo-prod --status | grep -q 'demo-prod-dev-api'"
+cp "$ROOT/pm2-vorher.json" "$FAKE/pm2.json"
+
 section "backup-before-migrate.sh: Storage mit Hardlinks"
 
 B1="$(find "$BACKUP_DIR_TEST" -mindepth 1 -maxdepth 1 -type d -name 'demo-prod-*' | sort | tail -n 2 | head -n 1)"

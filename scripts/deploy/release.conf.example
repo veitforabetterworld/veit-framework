@@ -1,0 +1,49 @@
+# deploy/release.conf im Projekt: alles Projektspezifische für veit-framework/scripts/deploy/release.sh.
+# Bash, wird nach der Instanz-Datei eingelesen: ${PORT_API}, ${STATE_DIR}, ${INSTANCE} usw. sind schon gesetzt.
+# Alles außer BUILD_ARTIFACTS ist optional.
+
+# Muss im Archiv bzw. Quellordner liegen (in der CI gebaut, der Host baut nicht)
+BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/web/dist/index.html)
+
+# Variablen, die die Instanz-Datei setzen muss (INSTANCE, APP, STATE_DIR, PORT_* prüft release.sh immer)
+REQUIRED_VARS=(DATABASE_URL DOMAIN WEB_ROOT)
+
+# Dateien unter STATE_DIR, ohne die nichts geht
+REQUIRED_STATE_FILES=(env keys/master.key)
+
+# Zustand in den Release-Ordner verlinken: "pfad/im/release=pfad/unter/STATE_DIR". Endet das Ziel auf /, ist es ein
+# Ordner und wird bei Bedarf angelegt; sonst muss die Datei existieren. Für Code, der noch feste Pfade erwartet.
+STATE_LINKS=("apps/api/storage=storage/" "apps/api/.env=env")
+
+# pm2-Ökosystem (siehe veit-framework/scripts/deploy/ecosystem.cjs), Standard deploy/ecosystem.config.cjs
+ECOSYSTEM=deploy/ecosystem.config.cjs
+
+# Web-App: WEB_ROOT der Instanz wird ein Symlink auf current/<WEB_DIST> (WEB_MODE=copy: per rsync kopieren)
+WEB_DIST=apps/web/dist
+#WEB_MODE=copy
+
+# Standard 1: pnpm install --prod (Runner und drizzle-Migrationen brauchen kein drizzle-kit)
+INSTALL_PROD=1
+
+# Migration im Release-Ordner, mit Instanz-Datei und STATE_DIR/env in der Umgebung
+MIGRATE_CMD='node veit-framework/packages/db/dist/cli-migrate.js --migrations apps/api/drizzle --code apps/api/dist/code-migrations.js --baseline-table public.users'
+
+# Health-Check nach dem Umschalten: alle URLs 2xx/3xx und alle pm2-Prozesse <INSTANCE>-* online, sonst Rollback.
+# Standard: http://127.0.0.1:${PORT_API}/health
+HEALTH_URLS=("http://127.0.0.1:${PORT_API}/health/ready" "http://127.0.0.1:${PORT_WORKER}/health")
+HEALTH_TIMEOUT=60
+
+# Aufbewahrung: Releases (Standard 3) und Sicherungen vor der Migration (Standard 10)
+KEEP_RELEASES=3
+BACKUP_KEEP=10
+# BACKUP=0 schaltet die Sicherung ab (nur für Instanzen ohne Zustand)
+
+# Hooks (optional), laufen im Release-Ordner mit der App-Umgebung:
+#   hook_after_install  nach pnpm install und dem Verlinken
+#   hook_before_migrate / hook_after_migrate
+#   hook_after_switch   nach dem Umschalten von current, vor pm2
+#   hook_after_deploy   nach erfolgreichem Health-Check
+hook_after_install() {
+  # z. B. Python-Venv (hochwasserdienst) oder Playwright (scangut)
+  :
+}

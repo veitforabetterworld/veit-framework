@@ -1,0 +1,145 @@
+# Deploy mit Release-Ordnern (`release.sh`)
+
+Ein gemeinsamer, atomarer Deploy für alle Projekte: pm2 + Release-Ordner, kein Docker. Jede Instanz (z. B.
+`plenivo-prod`, `plenivo-dev`) hat eine Instanz-Datei auf dem Host, ihren eigenen Zustand in `STATE_DIR` und eigene
+Ports. Produktion und Entwicklung können so auf demselben Host laufen; ein Umzug ist das Kopieren von `STATE_DIR` und
+einem Datenbank-Dump.
+
+## Aufbau auf dem Host
+
+```
+/etc/veit/<instanz>/instance.env      Instanz-Datei (root, 600), nicht im Git
+/srv/veit/<instanz>/                  STATE_DIR
+  env                                 übrige Geheimnisse (bisher .env), 600
+  keys/master.key                     Hauptschlüssel, 600, Ordner 700 (@veit/secret-box: loadMasterKey)
+  storage/                            Uploads, WhatsApp-Sitzungen, sonstige Dateien
+  releases/<commit>/                  Code, je Deploy ein neuer Ordner
+  current -> releases/<commit>
+  releases.log                        Zeit, Commit, Ergebnis je Deploy
+/var/www/<instanz> -> /srv/veit/<instanz>/current/apps/web/dist     (WEB_ROOT)
+/var/backups/veit/<instanz>/<instanz>-<zeit>/                      Sicherung vor jeder Migration
+```
+
+Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich jederzeit neu ausrollen.
+
+## Die Teile
+
+| Datei | Zweck |
+|---|---|
+| `scripts/deploy/release.sh` | der Deploy (siehe Ablauf), `--rollback`, `--status`, `--dry-run`, `--self-test` |
+| `scripts/deploy/instance.env.example` | Vorlage der Instanz-Datei |
+| `scripts/deploy/release.conf.example` | Vorlage der Projekt-Konfiguration `deploy/release.conf` |
+| `scripts/deploy/ecosystem.cjs` | `instanceEcosystem()`: pm2-Prozesse `<INSTANCE>-<role>` mit Ports und Env aus der Instanz-Datei |
+| `scripts/deploy/ecosystem.config.example.cjs` | Vorlage für `deploy/ecosystem.config.cjs` im Projekt |
+| `scripts/deploy/check-ports.sh` | Port-Prüfung einer Instanz (`--instance`) oder eines Hosts (`--scan`) gegen `ss -ltnp` und [hosts.md](hosts.md) |
+| `scripts/deploy/render-nginx.sh` + `templates/nginx-instance.conf` | nginx-Site einer Instanz (Upstream 127.0.0.1, WebSocket-Header, TLS) |
+| `scripts/deploy/backup-before-migrate.sh` | Sicherung: Datenbank, `env`, Instanz-Datei, `keys/`, `storage/` ([deploy-backup.md](deploy-backup.md)) |
+| `scripts/deploy/lib/instance.sh` | Instanz-Datei lesen und prüfen (ohne `eval`) |
+| `packages/db` `veit-db-migrate` | gemeinsamer Migrations-Runner (drizzle-Ordner, Baseline, Code-Migrationen) |
+| `.github/workflows/reusable-deploy.yml` | CI baut, schickt das Archiv per SSH, ruft `release.sh` |
+
+## Ablauf von `release.sh`
+
+1. **Instanz-Datei** lesen und prüfen: `INSTANCE`, `APP` (a-z, 0-9, -), `STATE_DIR` absolut, alle `PORT_*` gültig und
+   verschieden, keine Kommentare hinter Werten. Eine Sperre (`flock`) verhindert zwei Deploys derselben Instanz.
+2. **Vorabprüfung:** freier Platz auf dem Laufwerk von `STATE_DIR` (`MIN_FREE_MB`, Standard 1536), Ports frei oder von
+   pm2-Prozessen dieser Instanz belegt (`check-ports.sh`; ein fremder Prozess bricht ab, 0.0.0.0 wird gewarnt),
+   node, pnpm, pm2, curl vorhanden.
+3. **Code** nach `releases/<commit>` (aus `--archive` oder `--source`, ohne `node_modules` und `.git`), nie über den
+   laufenden Stand. Dann `deploy/release.conf` lesen und prüfen: `REQUIRED_VARS`, `REQUIRED_STATE_FILES`,
+   `BUILD_ARTIFACTS`, Ökosystem-Datei.
+4. **Abhängigkeiten:** `.npmrc` bekommt `supportedArchitectures` dieses Hosts (x64 bzw. arm64, glibc/musl), andere
+   Einträge bleiben. `pnpm install --frozen-lockfile` (mit `--prod`, außer `INSTALL_PROD=0`). `STATE_LINKS` verlinken.
+5. **Sicherung** mit `backup-before-migrate.sh`: Datenbank, `STATE_DIR/env`, Instanz-Datei, `keys/`, `storage/`.
+   Scheitert sie, bricht der Deploy ab.
+6. **Migration** (`MIGRATE_CMD`) im Release-Ordner, mit Instanz-Datei und `STATE_DIR/env` in der Umgebung. Scheitert
+   sie, zeigt `current` weiter auf das alte Release.
+7. **Umschalten:** `current` per atomarem `mv -T` auf das neue Release, `WEB_ROOT` (Symlink auf `current/<WEB_DIST>`),
+   `pm2 startOrReload deploy/ecosystem.config.cjs --update-env` mit leerer Umgebung (keine Geheimnisse in pm2).
+8. **Health-Check:** bis `HEALTH_TIMEOUT` (60 s) alle `HEALTH_URLS` 2xx/3xx und alle pm2-Prozesse `<INSTANCE>-*`
+   online, danach kurz nachprüfen. Scheitert er: `current` zurück auf das vorige Release, pm2 neu laden, Exit 1.
+   **Die Migration wird dabei nicht zurückgedreht**; dafür gibt es die Sicherung aus Schritt 5 (Pfad steht in der
+   Meldung). Migrationen deshalb abwärtskompatibel schreiben (erst Spalte dazu, später alte weg).
+9. **Aufräumen:** `pm2 save`, die letzten `KEEP_RELEASES` (3) aktivierten Releases bleiben, dazu immer das aktuelle und
+   das vorige; `pnpm store prune`.
+
+```bash
+release.sh --instance plenivo-prod --archive /tmp/plenivo.tar.gz --commit <sha>   # normal (aus der CI)
+release.sh --instance plenivo-prod --source ~/plenivo --commit <sha> --dry-run   # nur prüfen und anzeigen
+release.sh --instance plenivo-prod --status
+release.sh --instance plenivo-prod --rollback [--to <commit>]                     # Code zurück, DB bleibt
+release.sh --self-test                                                            # Test mit Attrappen (Linux)
+```
+
+## Ein Projekt umstellen
+
+1. Ports in [hosts.md](hosts.md) eintragen (Bereich der `APP`, Entwicklungs-Instanzen +100).
+2. Im Repo `deploy/release.conf` (aus `release.conf.example`) und `deploy/ecosystem.config.cjs` (aus
+   `ecosystem.config.example.cjs`) anlegen. Die App liest Port aus `PORT` bzw. dem `portEnv`, bindet an `HOST`
+   (`@veit/node-server` `listen` macht das) und lädt Geheimnisse aus der Umgebung; `STATE_DIR/env` und die
+   Instanz-Datei kommen per `node --env-file`. Hauptschlüssel mit `loadMasterKey()` aus `@veit/secret-box`.
+3. Migrationen auf `veit-db-migrate` bzw. `runMigrations` aus `@veit/db/migrate` stellen (siehe unten).
+4. Auf dem Host einmalig (als root):
+   ```bash
+   install -d -m 700 /etc/veit/plenivo-prod
+   install -m 600 veit-framework/scripts/deploy/instance.env.example /etc/veit/plenivo-prod/instance.env   # anpassen
+   install -d -m 755 /srv/veit/plenivo-prod
+   install -d -m 700 /srv/veit/plenivo-prod/keys
+   install -m 600 /dev/null /srv/veit/plenivo-prod/env                                                     # füllen
+   # Datenbank und Rolle je Instanz (Postgres 17), nicht postgres:
+   sudo -u postgres createuser --pwprompt plenivo_prod
+   sudo -u postgres createdb -O plenivo_prod plenivo_prod
+   bash veit-framework/scripts/deploy/check-ports.sh --instance plenivo-prod
+   bash veit-framework/scripts/deploy/render-nginx.sh --instance plenivo-prod --strip-prefix \
+     --server-names "plenivo.de www.plenivo.de" > /etc/nginx/sites-available/plenivo-prod.conf
+   ```
+   Ein vorhandener echter Ordner `WEB_ROOT` muss einmal weg (wird Symlink), oder `WEB_MODE=copy`.
+5. `.github/workflows/deploy.yml` ruft `reusable-deploy.yml` auf (Beispiel im Kopf der Datei). Secrets `SSH_HOST`,
+   `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` im GitHub-Environment.
+
+Beispiel `deploy/release.conf` für plenivo:
+
+```bash
+BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/web/dist/index.html)
+REQUIRED_VARS=(DATABASE_URL DOMAIN WEB_ROOT)
+REQUIRED_STATE_FILES=(env keys/master.key)
+STATE_LINKS=("apps/api/storage=storage/")
+WEB_DIST=apps/web/dist
+MIGRATE_CMD='node veit-framework/packages/db/dist/cli-migrate.js --migrations apps/api/drizzle --code apps/api/dist/code-migrations.js'
+HEALTH_URLS=("http://127.0.0.1:${PORT_API}/health/ready" "http://127.0.0.1:${PORT_WORKER}/health")
+```
+
+## Migrationen (`@veit/db/migrate`)
+
+```ts
+import { runMigrationsWithPool, type CodeMigration } from '@veit/db/migrate';
+
+export const codeMigrations: CodeMigration[] = [
+  { name: '0001_vault_key_to_file', run: async ({ client, log }) => { /* … */ } },
+];
+
+await runMigrationsWithPool(pool, {
+  migrationsFolder: 'apps/api/drizzle',                // drizzle-kit generate
+  baseline: { ifTableExists: 'public.wallets' },        // nur für Datenbanken aus der Zeit vor den Migrationen
+  codeMigrations,
+});
+```
+
+- Unter `pg_advisory_lock`: nie zwei Läufe gleichzeitig.
+- **Baseline:** Existiert die Tabelle `ifTableExists` schon, wird die erste Journal-Migration (oder `tag`) nur
+  verbucht, nicht ausgeführt; auf einer leeren Datenbank legt die normale Migration das Schema an (wie scangut
+  `db:baseline`).
+- **SQL:** Journal `drizzle.__drizzle_migrations` wie bei `drizzle-kit migrate` (gleicher Hash, gleiches
+  `created_at`); alle offenen SQL-Migrationen eines Laufs in einer Transaktion. Handgeschriebenes SQL (Partitionen,
+  Indizes, die drizzle nicht abbildet) kommt als eigene Datei in denselben Ordner (`drizzle-kit generate --custom`).
+- **Code:** nach den SQL-Migrationen, in Listenreihenfolge, je eine Transaktion (außer `transaction: false`), verbucht
+  in `veit_code_migrations (id, applied_at)`. Die Tabelle ist wählbar (`codeMigrationsTable`), scangut kann seine
+  `scangut_data_migrations` weiterführen.
+- CLI: `veit-db-migrate --migrations DIR [--code MODUL] [--baseline-table T] [--dry-run]`.
+
+## Grenzen
+
+- Migrationen werden beim Rollback nicht zurückgedreht (siehe Schritt 8).
+- Zwischen Umschalten und Health-Check laufen kurz neue Prozesse mit dem neuen Code; pm2 im fork-Modus hat beim
+  Reload eine kurze Lücke (keine Zero-Downtime).
+- Geprüft wird nur der Health-Check; fachliche Fehler, die erst später auffallen, brauchen `--rollback`.

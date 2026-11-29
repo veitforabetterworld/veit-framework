@@ -31,7 +31,18 @@ export type MigrationLog = (line: string) => void;
 export type CodeMigrationContext = {
   /** Dieselbe Sitzung wie der Runner; bei `transaction: true` (Standard) innerhalb der Transaktion. */
   client: SqlSession;
+  /**
+   * Pool des Runners (CLI `veit-db-migrate`, `runMigrationsWithPool`), für Code, der eigene Verbindungen braucht, z. B.
+   * `reencryptRows({ pool })`. Was über den Pool läuft, ist nicht Teil der Transaktion von `client`; solche Schritte
+   * mit `transaction: false` markieren. `undefined`, wenn der Aufrufer nur eine Sitzung übergibt.
+   */
+  pool: SqlPool | undefined;
   log: MigrationLog;
+};
+
+/** Ein Pool (`pg.Pool`): `query` direkt, `connect` für eine eigene Sitzung. */
+export type SqlPool = SqlSession & {
+  connect(): Promise<SqlSession & { release(err?: Error | boolean): void }>;
 };
 
 export type CodeMigration = {
@@ -58,6 +69,8 @@ export type BaselineOptions = {
 
 export type RunMigrationsOptions = {
   client: SqlSession;
+  /** Wird an Code-Migrationen weitergereicht (`ctx.pool`). */
+  pool?: SqlPool;
   /** drizzle-kit `out`-Ordner (mit `meta/_journal.json`); ohne Angabe nur Code-Migrationen. */
   migrationsFolder?: string;
   /** Standard `drizzle` / `__drizzle_migrations` wie bei drizzle-kit. */
@@ -261,7 +274,7 @@ export async function runMigrations(options: RunMigrationsOptions): Promise<Migr
         }
         log(`Code ${m.name}`);
         const step = async () => {
-          await m.run({ client, log: (line) => log(`  ${m.name}: ${line}`) });
+          await m.run({ client, pool: options.pool, log: (line) => log(`  ${m.name}: ${line}`) });
           await client.query(`INSERT INTO ${codeTable} (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`, [m.name]);
         };
         if (m.transaction === false) await step();
@@ -278,12 +291,12 @@ export async function runMigrations(options: RunMigrationsOptions): Promise<Migr
 
 /** Pool-Variante: holt eine Verbindung, führt `runMigrations` aus und gibt sie zurück. */
 export async function runMigrationsWithPool(
-  pool: { connect(): Promise<SqlSession & { release(err?: Error | boolean): void }> },
-  options: Omit<RunMigrationsOptions, 'client'>,
+  pool: SqlPool,
+  options: Omit<RunMigrationsOptions, 'client' | 'pool'>,
 ): Promise<MigrationResult> {
   const client = await pool.connect();
   try {
-    return await runMigrations({ ...options, client });
+    return await runMigrations({ ...options, client, pool });
   } finally {
     client.release();
   }

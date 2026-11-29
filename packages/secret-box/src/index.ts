@@ -108,3 +108,13 @@ export function createSecretBox(options: SecretBoxOptions): SecretBox {
     },
   };
 }
+
+export {
+  MASTER_KEY_FILE_NAME,
+  MasterKeyError,
+  createMasterKeyFile,
+  loadMasterKey,
+  masterKeyPath,
+  type LoadMasterKeyOptions,
+  type MasterKeyPathOptions,
+} from './keyFile.js';

@@ -22,14 +22,14 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/react-navigation` | Zurück-Navigation mit React Router (Button aus `@veit/react-controls`) |
 | `@veit/react-dialog-router` | Deep Links auf Dialoge |
 | `@veit/react-dnd` | Drag and Drop auf Basis von dnd-kit |
-| `@veit/auth-server` | Kontologik für Node: Registrierung mit E-Mail-Bestätigung, Login mit TOTP/E-Mail-Code, Cookie-Sessions, Passwort-Reset, Profil, Löschung; Postgres (`/pg`), SMTP mit eigenem Mailversand des Hosts (`/smtp`), Express (`/express`) |
+| `@veit/auth-server` | Kontologik für Node: Registrierung mit E-Mail-Bestätigung, Login mit TOTP/E-Mail-Code, Cookie-Sessions, Passwort-Reset, Profil, Löschung; Postgres (`/pg`), SMTP mit eigenem Mailversand des Hosts (`/smtp`), Fastify (`/fastify`, gleiche Routen und gleiches JSON); Express (`/express`) ist veraltet |
 | `@veit/api-keys` | API-Keys pro Benutzer oder Organisation: Berechtigungen, alle Ressourcen oder Auswahl, optional verschlüsselt wieder anzeigbar; Postgres mit eigener Tabelle (`/pg`), Express (`/express`), einmalige Migration (`/migrate`) |
 | `@veit/web-push` | Standard Web Push (VAPID): Abos je Browser/Gerät und Schalter je Nutzer in Postgres (`/pg`), Routen `/me/push` (`/express`), Versand mit Aufräumen abgelaufener Abos |
-| `@veit/secret-box` | Das eine Format für Geheimnisse in der Datenbank (`enc1:`, AES-256-GCM); alte Formate nur für einmalige Migrationen (`/migrate`, `reencryptRows`) |
+| `@veit/secret-box` | Das eine Format für Geheimnisse in der Datenbank (`enc1:`, AES-256-GCM); Hauptschlüssel aus `STATE_DIR/keys/master.key` (`loadMasterKey`, Rechte geprüft; `createMasterKeyFile`); alte Formate nur für einmalige Migrationen (`/migrate`, `reencryptRows`) |
 | `@veit/app-settings` | Einstellungen in einer Schlüssel/Wert-Tabelle: Geheimnisse verschlüsselt, maskiert gelistet, für Admins anzeigbar, generierte interne Schlüssel; Express (`/express`), SMTP-Einstellungen daraus (`/smtp`) |
 | `@veit/password-policy` | Passwortstärke (zxcvbn und Have I Been Pwned), Vorschläge für Passphrasen; Typen ohne Node unter `/types` |
-| `@veit/node-server` | Fastify-Grundgerüst: `createApp`, Health-Routen, `listen`, `HttpError`, öffentliche Origin |
-| `@veit/db` | Postgres-Pool (mit Pool-Optionen) und Drizzle, `checkDatabase` |
+| `@veit/node-server` | Fastify-Grundgerüst: `createApp`, einheitliches Fehlerformat (`registerErrorHandler`, `HttpError` mit `code`), Health-Routen mit Bereitschafts-Prüfungen (`/health/ready`), Rate-Limit (`rateLimit`, `registerRateLimit`), `listen` (HOST, Standard 127.0.0.1), öffentliche Origin |
+| `@veit/db` | Postgres-Pool (mit Pool-Optionen) und Drizzle, `checkDatabase`; gemeinsamer Migrations-Runner (`/migrate`, CLI `veit-db-migrate`): drizzle-Ordner, Baseline, journalisierte Code-Migrationen |
 | `@veit/intl` | Datum, relative Zeit, Dauer, Zahlen, Geld, Maßeinheiten und Sprachnamen formatieren; Browser und System aus dem User-Agent (`describeUserAgent`, `sessionClientFromUserAgent`) |
 | `@veit/app-icons` | Alle App-Icons aus einem Logo-SVG (`branding/logo.svg`, Ziele in `branding/app-icons.json`): Favicon (SVG, ICO), PWA any und maskable, apple-touch-icon, Android Adaptive Icon (Vordergrund, Hintergrund, Monochrom), Legacy-Launcher, Splash, Benachrichtigung, Store-Icon; CLI `veit-app-icons`, `webManifestIcons` fürs Manifest. Siehe Kopf von `src/index.mjs` |
 | `@veit/map` | MapLibre ohne React: Hintergründe, Flurkarten der Länder, Sonnenstand, Gelände, Höhenprofil, 3D-Welt (`/world3d`), Export nach KML, GPX und GeoJSON aus einem neutralen Modell (`/export`) |
@@ -67,6 +67,13 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 | `check-sheet-dismiss.mjs` | jedes `VeitSheetDialog` hat `dismissRef` |
 | `check-audit.mjs` | `pnpm audit`: high/critical blockieren, außer in der geprüften Allowlist |
 | `only-pnpm.cjs`, `install-git-hooks.mjs` | Installation nur mit pnpm; versionierte Git-Hooks installieren |
+| `check-toolchain.mjs` | pnpm 10, Node 22, Vite 8, TypeScript 5.9 im Projekt; meldet Abweichungen |
+| `deploy/release.sh` | atomarer Deploy einer Instanz mit Rollback; mit `check-ports.sh`, `render-nginx.sh`, `ecosystem.cjs`, `backup-before-migrate.sh`, siehe [docs/deploy-release.md](docs/deploy-release.md) |
+| `ops/host-health-check.sh`, `ops/firewall-ufw.sh` | Host-Check per systemd-Timer, Firewall-Vorlage, siehe [docs/ops.md](docs/ops.md) |
+
+## Deploy und CI
+
+Alle Projekte deployen gleich: Instanz-Datei `/etc/veit/<instanz>/instance.env`, Zustand in `STATE_DIR`, Code in Release-Ordnern, pm2, `release.sh` mit Health-Check und Rollback ([docs/deploy-release.md](docs/deploy-release.md)). Ports und Hosts: [docs/hosts.md](docs/hosts.md). Wiederverwendbare GitHub-Workflows: `.github/workflows/reusable-ci.yml` (Toolchain, Check, Build) und `reusable-deploy.yml` (Bauen, Archiv per SSH, `release.sh`).
 
 Änderungen und brechende Umstellungen stehen in [CHANGES.md](CHANGES.md).
 

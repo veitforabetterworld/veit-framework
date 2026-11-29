@@ -1,5 +1,19 @@
 # Änderungen
 
+## Einheitlicher Deploy (release.sh), Migrations-Runner, Fastify-Bausteine
+
+Stand 2026-11-29. Additiv bis auf `listen` (siehe unten). Hosts brauchen ein `pnpm install` (neue devDependencies `tsx` in `@veit/db` und `@veit/node-server`, `fastify` in `@veit/auth-server`).
+
+- `scripts/deploy/release.sh` (neu): atomarer Deploy einer Instanz in `STATE_DIR/releases/<commit>` mit Vorabprüfung (Platz, Ports), `pnpm install` für die Architektur des Hosts, Sicherung, Migration, Umschalten von `current`, pm2-Reload, Health-Check mit automatischem Rollback und Aufräumen. Dazu `check-ports.sh`, `render-nginx.sh` (+ `templates/nginx-instance.conf`), `ecosystem.cjs` (`instanceEcosystem`), `instance.env.example`, `release.conf.example`, Self-Test. Siehe `docs/deploy-release.md`.
+- `scripts/deploy/backup-before-migrate.sh`: `--state-dir` sichert zusätzlich `STATE_DIR/env`, `keys/` (eigene Datei `keys.tar.gz`) und `storage/` (Hardlinks auf die vorige Sicherung); `--no-database`, `--dry-run`. Bisherige Aufrufe bleiben gleich.
+- `@veit/db/migrate` (neu): `runMigrations`/`runMigrationsWithPool` für drizzle-Ordner (gleiches Journal wie `drizzle-kit migrate`), Baseline nur verbuchen, wenn das Schema schon existiert, Code-Migrationen in `veit_code_migrations`; CLI `veit-db-migrate`.
+- `@veit/secret-box`: `loadMasterKey`, `createMasterKeyFile`, `masterKeyPath` für `STATE_DIR/keys/master.key` (Rechte 600/700 geprüft).
+- `@veit/node-server`: `registerErrorHandler` (Fehlerformat `{ error, code, message?, fields? }` wie `@veit/auth-server`), `HttpError` mit optionalem `code`, `registerHealthRoutes` mit `prefix`, `checks` und `GET /health/ready`, `rateLimit`/`registerRateLimit`. **Brechend:** `listen` bindet ohne `host` an `HOST` aus der Umgebung, sonst `127.0.0.1` (bisher `0.0.0.0`). Wer von außen ohne nginx erreichbar sein muss, setzt `HOST=0.0.0.0`.
+- `@veit/auth-server/fastify` (neu): `registerFastifyAuth` mit denselben Routen und demselben JSON wie `/express`, `getAuthUser`, `requireUser`. Die Express-Adapter von `auth-server`, `app-settings`, `api-keys` und `web-push` sind als veraltet markiert und bleiben, bis tracker, sprachassistent und hochwasserdienst umgestellt sind.
+- `scripts/check-toolchain.mjs` (neu): meldet Abweichungen von pnpm 10, Node 22, Vite 8, TypeScript 5.9.
+- `scripts/ops/` (neu, aus dem Phase-0-Ordner übernommen): `host-health-check.sh` mit systemd-Units und Installer, `firewall-ufw.sh` (nur 22/80/443, Standard Trockenlauf). `docs/hosts.md`, `docs/ops.md`.
+- `.github/workflows/`: `ci.yml` (Tests des Frameworks), `reusable-ci.yml` und `reusable-deploy.yml` für die Projekte.
+
 ## Kartendaten exportieren (KML, GPX, GeoJSON)
 
 Stand 2026-11-09. Additiv, ohne neue Abhängigkeiten.

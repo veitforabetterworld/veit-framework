@@ -58,6 +58,9 @@ Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich j
    sie, zeigt `current` weiter auf das alte Release.
 7. **Umschalten:** `current` per atomarem `mv -T` auf das neue Release, `WEB_ROOT` (Symlink auf `current/<WEB_DIST>`),
    `pm2 startOrReload deploy/ecosystem.config.cjs --update-env` mit leerer Umgebung (keine Geheimnisse in pm2).
+   Gleichnamige Prozesse `<INSTANCE>-*`, deren Arbeitsverzeichnis außerhalb von `STATE_DIR` liegt (Altbestand vor
+   release.sh, z. B. `tracker-api` aus `/root/tracker`), löscht release.sh vorher, weil `startOrReload` sie nur mit altem
+   Pfad neu laden würde. Das betrifft nur das erste Release einer umgestellten Instanz (kurze Lücke von Sekunden).
 8. **Health-Check:** bis `HEALTH_TIMEOUT` (60 s) alle `HEALTH_URLS` 2xx/3xx und alle pm2-Prozesse `<INSTANCE>-*`
    online, danach kurz nachprüfen. Scheitert er: `current` zurück auf das vorige Release, pm2 neu laden, Exit 1.
    **Die Migration wird dabei nicht zurückgedreht**; dafür gibt es die Sicherung aus Schritt 5 (Pfad steht in der

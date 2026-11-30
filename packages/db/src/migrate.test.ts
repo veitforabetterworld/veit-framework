@@ -50,6 +50,10 @@ describe('readDrizzleMigrations', () => {
 describe('runMigrations ohne Datenbank', () => {
   const session: SqlSession = { query: async () => ({ rows: [] }) };
 
+  it('lehnt Vorbereitungsschritte ohne Namen ab', async () => {
+    await assert.rejects(runMigrations({ client: session, prepare: [{ name: '', run: async () => {} }] }), /Vorbereitung ohne name/);
+  });
+
   it('lehnt doppelte Code-Migrationen ab, bevor etwas läuft', async () => {
     const m: CodeMigration = { name: 'x', run: async () => {} };
     await assert.rejects(runMigrations({ client: session, codeMigrations: [m, m] }), /doppelt: x/);
@@ -190,6 +194,44 @@ describe('runMigrations gegen Postgres', { skip: databaseUrl ? false : 'DATABASE
       await pool.query(`DROP SCHEMA IF EXISTS ${empty} CASCADE`);
       await pool.query(`DROP SCHEMA IF EXISTS ${emptyJournal} CASCADE`);
       rmSync(emptyDir, { recursive: true, force: true });
+    }
+  });
+
+  it('führt Vorbereitungsschritte bei jedem Lauf vor den SQL-Migrationen aus, im Trockenlauf nicht', async () => {
+    const owned = `${schema}_prep`;
+    const ownedJournal = `${owned}_drizzle`;
+    const prepDir = mkdtempSync(path.join(tmpdir(), 'veit-migrate-prep-'));
+    // Die eigene Migration verweist auf eine Tabelle, die ein anderes Paket idempotent anlegt.
+    writeMigrations(prepDir, [
+      { tag: '0000_baseline', when: 1000, sql: `CREATE TABLE ${owned}.items (id int PRIMARY KEY, user_id int REFERENCES ${owned}.users(id));` },
+    ]);
+    const runs: string[] = [];
+    const prepare = [
+      {
+        name: 'paket-schema',
+        run: async ({ client }: { client: SqlSession }) => {
+          runs.push('paket-schema');
+          await client.query(`CREATE SCHEMA IF NOT EXISTS ${owned}`);
+          await client.query(`CREATE TABLE IF NOT EXISTS ${owned}.users (id int PRIMARY KEY)`);
+        },
+      },
+    ];
+    const opts = { lockKey, log, prepare, migrationsSchema: ownedJournal, migrationsFolder: prepDir };
+    try {
+      const dry = await withClient((client) => runMigrations({ ...opts, client, dryRun: true }));
+      assert.deepEqual(dry.sql, ['0000_baseline']);
+      assert.deepEqual(runs, []);
+      const first = await withClient((client) => runMigrations({ ...opts, client }));
+      assert.deepEqual(first.sql, ['0000_baseline']);
+      const second = await withClient((client) => runMigrations({ ...opts, client }));
+      assert.deepEqual(second, { baseline: 'none', sql: [], code: [] });
+      assert.deepEqual(runs, ['paket-schema', 'paket-schema']);
+      const items = await pool.query('SELECT to_regclass($1) AS rel', [`${owned}.items`]);
+      assert.notEqual(items.rows[0].rel, null);
+    } finally {
+      await pool.query(`DROP SCHEMA IF EXISTS ${owned} CASCADE`);
+      await pool.query(`DROP SCHEMA IF EXISTS ${ownedJournal} CASCADE`);
+      rmSync(prepDir, { recursive: true, force: true });
     }
   });
 

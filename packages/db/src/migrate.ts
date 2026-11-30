@@ -12,6 +12,9 @@ import path from 'node:path';
  *      `drizzle.__drizzle_migrations` mit Hash und `created_at` = `when` des Journals, genau wie `drizzle-kit migrate`
  *      und `drizzle-orm/.../migrator`. Ein Host kann also zwischen beiden wechseln, ohne dass etwas doppelt läuft.
  *      Alle offenen SQL-Migrationen laufen in einer Transaktion.
+ *   0. Vorbereitung (optional): idempotente Schritte, die bei jedem Lauf vor allem anderen laufen, z. B. das
+ *      `CREATE TABLE IF NOT EXISTS`-SQL der Framework-Pakete (`AUTH_SCHEMA_SQL`, `API_KEYS_SCHEMA_SQL`, ...), auf deren
+ *      Tabellen die eigenen SQL-Migrationen verweisen. Jeder Schritt in einer eigenen Transaktion; nicht im Trockenlauf.
  *   3. Code-Migrationen: TypeScript-Funktionen mit Namen (Datenumstellungen wie `enc1:`-Neuverschlüsselung), verbucht
  *      in `veit_code_migrations (id, applied_at)`. Jede läuft einmal, in der Reihenfolge der Liste, standardmäßig in
  *      einer eigenen Transaktion.
@@ -57,6 +60,16 @@ export type CodeMigration = {
   transaction?: boolean;
 };
 
+/**
+ * Ein idempotenter Schritt, der bei jedem Lauf vor Baseline und SQL-Migrationen läuft (unter der Sperre, in einer
+ * eigenen Transaktion) und nicht verbucht wird. Für Schema, das ein anderes Paket besitzt und selbst idempotent hält.
+ */
+export type PrepareStep = {
+  /** Name fürs Protokoll. */
+  name: string;
+  run(ctx: CodeMigrationContext): Promise<void>;
+};
+
 export type BaselineOptions = {
   /**
    * Tabelle, an der ein schon vorhandenes Schema erkannt wird, z. B. `public.wallets`. Existiert sie, wird die
@@ -77,6 +90,8 @@ export type RunMigrationsOptions = {
   migrationsSchema?: string;
   migrationsTable?: string;
   baseline?: BaselineOptions;
+  /** Idempotente Schritte vor allem anderen, bei jedem Lauf (siehe `PrepareStep`). */
+  prepare?: readonly PrepareStep[];
   codeMigrations?: readonly CodeMigration[];
   /** Standard `veit_code_migrations`; scangut kann seine bisherige `scangut_data_migrations` weiter nutzen. */
   codeMigrationsTable?: string;
@@ -188,12 +203,28 @@ export async function runMigrations(options: RunMigrationsOptions): Promise<Migr
   const codeTable = qualified(options.codeMigrationsTable ?? DEFAULT_CODE_MIGRATIONS_TABLE, 'codeMigrationsTable');
   const codeMigrations = options.codeMigrations ?? [];
   checkCodeMigrations(codeMigrations);
+  const prepare = options.prepare ?? [];
+  for (const step of prepare) {
+    if (!step.name || typeof step.run !== 'function') throw new Error('migrate: Vorbereitung ohne name oder run');
+  }
   const sqlMigrations = options.migrationsFolder ? readDrizzleMigrations(options.migrationsFolder) : [];
   const lockKey = options.lockKey ?? DEFAULT_LOCK_KEY;
   const result: MigrationResult = { baseline: 'none', sql: [], code: [] };
 
   await client.query('SELECT pg_advisory_lock($1)', [lockKey]);
   try {
+    // 0. Vorbereitung (idempotent, jedes Mal)
+    for (const step of prepare) {
+      if (dryRun) {
+        log(`Vorbereitung ${step.name} [Trockenlauf, nicht ausgeführt]`);
+        continue;
+      }
+      log(`Vorbereitung ${step.name}`);
+      await inTransaction(client, () =>
+        step.run({ client, pool: options.pool, log: (line) => log(`  ${step.name}: ${line}`) }),
+      );
+    }
+
     const journalTableExists = await tableExists(client, `${schemaName}.${tableName}`);
     if (!dryRun) {
       await client.query(`CREATE SCHEMA IF NOT EXISTS ${ident(schemaName, 'migrationsSchema')}`);

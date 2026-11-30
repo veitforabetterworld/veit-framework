@@ -47,6 +47,7 @@ describe('veit-db-migrate gegen Postgres', { skip: databaseUrl ? false : 'DATABA
     const pool = new pg.Pool({ connectionString: databaseUrl });
     await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     await pool.query(`DROP SCHEMA IF EXISTS ${schema}_drizzle CASCADE`);
+    await pool.query(`DROP SCHEMA IF EXISTS ${schema}_pre CASCADE`);
     await pool.end();
     rmSync(dir, { recursive: true, force: true });
   });
@@ -64,6 +65,9 @@ describe('veit-db-migrate gegen Postgres', { skip: databaseUrl ? false : 'DATABA
       path.join(dir, 'code.mjs'),
       `process.env.DATABASE_URL = process.env.VEIT_TEST_URL;
 setInterval(() => {}, 60_000);
+export const prepareSteps = [
+  { name: 'vorher', run: async ({ client, log }) => { await client.query('CREATE SCHEMA IF NOT EXISTS ${schema}_pre'); log('vorbereitet'); } },
+];
 export const codeMigrations = [
   { name: '0001_pool', transaction: false, run: async ({ pool, log }) => {
       await pool.query('INSERT INTO ${schema}.t VALUES (1)');
@@ -82,5 +86,7 @@ export const codeMigrations = [
     assert.equal(res.status, 0, res.stderr + res.stdout);
     assert.match(res.stdout, /SQL 1, Code 2/);
     assert.match(res.stdout, /über den Pool/);
+    assert.match(res.stdout, /Vorbereitung vorher/);
+    assert.match(res.stdout, /vorbereitet/);
   });
 });

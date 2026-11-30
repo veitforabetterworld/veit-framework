@@ -22,6 +22,29 @@ veit_instance_file() {
   echo "$VEIT_ETC/$name/instance.env"
 }
 
+# Andere Instanzen auf diesem Host, deren Name mit "<instanz>-" beginnt (z. B. plenivo-dev neben plenivo), je Zeile
+# mit Bindestrich: "plenivo-dev-". Ihre pm2-Prozesse (plenivo-dev-api) gehören nicht zu <instanz>, obwohl der Name mit
+# "<instanz>-" beginnt.
+veit_instance_shadow_prefixes() {
+  local name="$1" dir
+  for dir in "$VEIT_ETC/$name"-*/; do
+    [ -f "${dir}instance.env" ] || continue
+    dir="${dir%/}"
+    printf '%s-\n' "${dir##*/}"
+  done
+}
+
+# Gehört der pm2-Prozess NAME zur Instanz? Name beginnt mit "<instanz>-" und nicht mit dem Präfix einer längeren
+# Instanz (veit_instance_shadow_prefixes).
+veit_pm2_name_of_instance() {
+  local inst="$1" name="$2" other
+  [[ "$name" == "$inst"-* ]] || return 1
+  while IFS= read -r other; do
+    [ -n "$other" ] && [[ "$name" == "$other"* ]] && return 1
+  done < <(veit_instance_shadow_prefixes "$inst")
+  return 0
+}
+
 # Gibt die Zeilen einer Env-Datei als KEY<TAB>VALUE aus. Regeln (wie dotenv, ohne Ausführung):
 #   KEY=wert            Leerzeichen am Rand entfernt, ` # Kommentar` am Ende entfernt
 #   KEY="wert mit #"    doppelte oder einfache Anführungszeichen, Inhalt wörtlich

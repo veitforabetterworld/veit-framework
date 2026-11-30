@@ -81,14 +81,19 @@ with_app_env() {
   )
 }
 
-# pm2-Prozesse dieser Instanz: "name status restarts" je Zeile
+# pm2-Prozesse dieser Instanz: "name status restarts" je Zeile. Prozesse längerer Instanzen mit demselben Anfang
+# (plenivo-dev-* neben plenivo) zählen nicht mit (veit_instance_shadow_prefixes).
 instance_processes() {
   { pm2 jlist 2>/dev/null || echo '[]'; } | node -e '
     const prefix = process.argv[1] + "-";
+    const shadow = (process.argv[2] || "").split("\n").filter(Boolean);
     let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
       let a = []; try { a = JSON.parse(s.slice(s.indexOf("["))); } catch {}
-      for (const p of a) if (p.name.startsWith(prefix)) console.log(p.name, p.pm2_env?.status, p.pm2_env?.restart_time ?? 0);
-    });' "$INSTANCE"
+      for (const p of a) {
+        if (!p.name.startsWith(prefix) || shadow.some((o) => p.name.startsWith(o))) continue;
+        console.log(p.name, p.pm2_env?.status, p.pm2_env?.restart_time ?? 0);
+      }
+    });' "$INSTANCE" "$(veit_instance_shadow_prefixes "$INSTANCE")"
 }
 
 current_commit() {

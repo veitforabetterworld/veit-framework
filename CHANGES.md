@@ -1,5 +1,11 @@
 # Änderungen
 
+## Instanzen mit gemeinsamem Namensanfang
+
+Stand 2026-11-29. Nur `scripts/deploy`, keine Paketänderung.
+
+- `release.sh` (Health-Check, `--status`) und `check-ports.sh` ordnen pm2-Prozesse einer längeren Instanz auf demselben Host nicht mehr der kürzeren zu: Neben `plenivo-dev` gehören `plenivo-dev-api`/`-worker` nicht zur Instanz `plenivo`. Vorher hätte ein abgestürzter Prozess von `plenivo-dev` den Deploy von `plenivo` scheitern lassen (Rollback), und ein Port von `plenivo-dev-*` galt für `plenivo` als eigener. Erkannt wird die andere Instanz an `/etc/veit/<instanz>-*/instance.env` (`veit_instance_shadow_prefixes`, `veit_pm2_name_of_instance` in `lib/instance.sh`). Self-Test ergänzt.
+
 ## Nachbesserungen aus der Umstellung von plenivo
 
 Stand 2026-11-29. Hosts brauchen ein `pnpm install` (geänderte Abhängigkeiten).

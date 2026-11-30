@@ -59,7 +59,7 @@ Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich j
 7. **Umschalten:** `current` per atomarem `mv -T` auf das neue Release, `WEB_ROOT` (Symlink auf `current/<WEB_DIST>`),
    `pm2 startOrReload deploy/ecosystem.config.cjs --update-env` mit leerer Umgebung (keine Geheimnisse in pm2).
 8. **Health-Check:** bis `HEALTH_TIMEOUT` (60 s) alle `HEALTH_URLS` 2xx/3xx und alle pm2-Prozesse `<INSTANCE>-*`
-   online, danach kurz nachprüfen. Scheitert er: `current` zurück auf das vorige Release, pm2 neu laden, Exit 1.
+   online (ohne die einer längeren Instanz auf dem Host, z. B. `plenivo-dev-*` bei `plenivo`), danach kurz nachprüfen. Scheitert er: `current` zurück auf das vorige Release, pm2 neu laden, Exit 1.
    **Die Migration wird dabei nicht zurückgedreht**; dafür gibt es die Sicherung aus Schritt 5 (Pfad steht in der
    Meldung). Migrationen deshalb abwärtskompatibel schreiben (erst Spalte dazu, später alte weg).
 9. **Aufräumen:** `pm2 save`, die letzten `KEEP_RELEASES` (3) aktivierten Releases bleiben, dazu immer das aktuelle und

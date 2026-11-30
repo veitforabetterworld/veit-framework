@@ -1,5 +1,12 @@
 # Änderungen
 
+## TOTP-Toleranz und Host-Check
+
+Stand 2026-11-30.
+
+- `@veit/auth-server`: TOTP-Codes gelten ±30 s (`epochTolerance: 30`) bei Login und `confirmTotpSetup`. Vorher scheiterte ein Code, wenn das 30-Sekunden-Fenster zwischen Erzeugen und Prüfen wechselte (Uhrenabweichung, auch der zeitabhängige Test in `fastify.test.ts`).
+- `scripts/ops/host-health-check.sh`: externe Prüfungen mit Suchtext (`EXTERNAL_CHECKS`), Heartbeat (`HEARTBEAT_URL`), USV über NUT (`UPS_NAME`), ntfy mit Priorität, `--notify`/`--test`; Fehlermeldung „000000“ bei nicht erreichbaren URLs behoben. Test: `scripts/ops/test/test-host-health-check.sh`.
+
 ## Instanzen mit gemeinsamem Namensanfang
 
 Stand 2026-11-29. Nur `scripts/deploy`, keine Paketänderung.

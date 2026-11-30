@@ -312,7 +312,7 @@ export class AuthService {
     let ok = false;
     if (user.mfaMethod === 'totp') {
       const secret = this.openSecret(user.mfaTotpSecretEnc ?? '');
-      ok = secret !== '' && verifySync({ secret, token: code }).valid === true;
+      ok = secret !== '' && verifySync({ secret, token: code, epochTolerance: 30 }).valid === true;
     } else if (user.mfaMethod === 'email') {
       if (challenge.emailOtpHash && challenge.emailOtpExpiresAt && challenge.emailOtpExpiresAt > new Date()) {
         ok = await bcrypt.compare(code, challenge.emailOtpHash);
@@ -510,7 +510,7 @@ export class AuthService {
       authFail('auth.mfa_setup_expired', 400);
     }
     const secret = this.openSecret(user.mfaTotpSetupSecretEnc);
-    if (!secret || verifySync({ secret, token: code }).valid !== true) authFail('auth.mfa_invalid', 400);
+    if (!secret || verifySync({ secret, token: code, epochTolerance: 30 }).valid !== true) authFail('auth.mfa_invalid', 400);
     await this.store.updateUser(user.id, {
       ...MFA_RESET,
       mfaEnabled: true,

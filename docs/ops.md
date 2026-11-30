@@ -22,6 +22,16 @@ sudo bash veit-framework/scripts/ops/install-host-health-check.sh             # 
 DRY_RUN=1 VEIT_HEALTH_CONF=/etc/veit/health.env bash veit-framework/scripts/ops/host-health-check.sh   # Probelauf
 ```
 
+Weitere Prüfungen und Meldewege (alle optional, Beispiele in `host-health-check.env.example`):
+
+- `EXTERNAL_CHECKS="url|Suchtext …"`: öffentliche Adressen des jeweils anderen Hosts, gemeldet nach `EXTERNAL_FAIL_THRESHOLD` Fehlversuchen in Folge. Der Suchtext muss in der Antwort stehen (SPAs liefern für jeden Pfad 200).
+- `HEARTBEAT_URL`: Totmann-Ping am Ende jedes Laufs (z. B. healthchecks.io), mit `/fail`, solange Probleme offen sind.
+- `UPS_NAME`: USV über NUT (`upsc`), Netzausfall und Akku.
+- ntfy: Priorität und Tags je Meldung; `--notify "Text"` schickt eine Meldung über denselben Weg (z. B. aus `upsmon`), `--test` eine Testmeldung.
+- Nicht erreichbare URLs melden `HTTP 000` mit dem curl-Fehler (vorher doppelt als „000000“).
+
+Test ohne root und ohne Netz nach außen: `bash veit-framework/scripts/ops/test/test-host-health-check.sh`.
+
 ## Firewall (`firewall-ufw.sh`)
 
 Eingehend nur 22 (ssh, mit `limit`), 80 und 443; ausgehend alles. Standard ist ein Trockenlauf, der nur die

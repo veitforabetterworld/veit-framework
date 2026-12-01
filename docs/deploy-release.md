@@ -102,7 +102,8 @@ release.sh --self-test                                                          
    bash veit-framework/scripts/deploy/render-nginx.sh --instance plenivo-prod --strip-prefix \
      --server-names "plenivo.de www.plenivo.de" > /etc/nginx/sites-available/plenivo-prod.conf
    ```
-   Ein vorhandener echter Ordner `WEB_ROOT` muss einmal weg (wird Symlink), oder `WEB_MODE=copy`.
+   Ein vorhandener echter Ordner `WEB_ROOT` muss einmal weg (wird Symlink), oder `WEB_MODE=copy`. Eine eigene Vorlage
+   (`--template deploy/nginx-instance.conf`) darf weitere Ports der Instanz-Datei als `{{PORT_<NAME>}}` nennen.
 5. `.github/workflows/deploy.yml` ruft `reusable-deploy.yml` auf (Beispiel im Kopf der Datei). Secrets `SSH_HOST`,
    `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` im GitHub-Environment.
 
@@ -116,6 +117,7 @@ Eingaben von `reusable-deploy.yml` für Projektschritte:
 | `post-deploy-command` | immer am Ende, `DEPLOY_OUTCOME` = `success`, `failure` oder `skipped` |
 | `force`, `dry-run` | `release.sh --force` bzw. `--dry-run`, z. B. aus `workflow_dispatch`-Eingaben |
 | `release-args` | weitere Argumente für `release.sh` |
+| `cache-path`, `cache-key` | Actions-Cache vor dem Build (Ordner je Zeile), z. B. für einen Cross-Compile im `build-command` |
 
 Beispiel plenivo (Pipeline-Report wie früher):
 

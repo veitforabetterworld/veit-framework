@@ -26,6 +26,7 @@
 # hook_on_step in deploy/release.conf die Schritte auf dem Host); post-build-command läuft vor dem Packen,
 # post-deploy-command immer am Ende mit DEPLOY_OUTCOME=success, failure oder skipped (Build gescheitert).
 # Per workflow_dispatch: with: { force: ${{ inputs.force }}, dry-run: ${{ inputs.dry-run }} } durchreichen.
+# cache-path/cache-key: ein Actions-Cache für Build-Zwischenstände (z. B. ein Rust-Cross-Compile im build-command).
 name: Reusable Deploy
 
 on:
@@ -79,6 +80,14 @@ on:
         description: 'Läuft immer am Ende, mit DEPLOY_OUTCOME=success, failure oder skipped'
         type: string
         default: ''
+      cache-path:
+        description: 'Ordner, die zwischen Läufen im Actions-Cache bleiben (eins je Zeile), z. B. für einen Cross-Compile im Build; nur mit cache-key'
+        type: string
+        default: ''
+      cache-key:
+        description: 'Schlüssel für cache-path (z. B. pi-${{ hashFiles(...) }} im Aufrufer); leer = kein Cache'
+        type: string
+        default: ''
       forward-env:
         description: 'Namen von Variablen (Leerzeichen-getrennt), die an release.sh auf dem Host gehen, z. B. PIPELINE_RUN_ID. Werte nur [A-Za-z0-9._:/@+-]'
         type: string
@@ -123,6 +132,13 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
           cache: pnpm
+
+      - name: Cache (Projekt)
+        if: inputs.cache-key != ''
+        uses: actions/cache@v4
+        with:
+          path: ${{ inputs.cache-path }}
+          key: ${{ inputs.cache-key }}
 
       - name: Vor dem Build (Projekt)
         if: inputs.pre-build-command != ''

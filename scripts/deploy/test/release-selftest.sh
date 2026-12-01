@@ -240,6 +240,11 @@ check "WebSocket-Header mit Instanz-eigener map" grep -q 'Connection $veit_demo_
 check "Prefix wird entfernt (--strip-prefix)" grep -q 'rewrite ^/api/(.*)$ /$1 break;' "$ROOT/nginx.conf"
 check "Root = WEB_ROOT" grep -q "root $WEB;" "$ROOT/nginx.conf"
 check "keine offenen Platzhalter" bash -c "! grep -q '{{' '$ROOT/nginx.conf'"
+printf 'upstream extra { server 127.0.0.1:{{PORT_WORKER}}; }\n' >"$ROOT/extra.tpl"
+bash "$DEPLOY/render-nginx.sh" --instance demo-prod --template "$ROOT/extra.tpl" >"$ROOT/nginx-extra.conf"
+check "weiterer Port der Instanz ({{PORT_WORKER}})" grep -q 'server 127.0.0.1:3031;' "$ROOT/nginx-extra.conf"
+printf 'upstream extra { server 127.0.0.1:{{PORT_FEHLT}}; }\n' >"$ROOT/missing.tpl"
+check "unbekannter Port bricht ab" bash -c "! bash '$DEPLOY/render-nginx.sh' --instance demo-prod --template '$ROOT/missing.tpl' >/dev/null 2>&1"
 
 # ---------------------------------------------------------------------------------------------------------------------
 section "release.sh: Trockenlauf"

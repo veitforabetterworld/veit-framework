@@ -7,6 +7,8 @@
 #
 # --strip-prefix: der Prefix wird vor dem Weiterreichen entfernt (/api/x -> /x), wie bei plenivo heute.
 # Upstream immer 127.0.0.1:PORT_API, WebSocket-Header gesetzt, Web-Root = WEB_ROOT der Instanz.
+# Eine Projektvorlage (--template) darf weitere Ports der Instanz-Datei nennen ({{PORT_VOICE}} usw., Name PORT_*),
+# z. B. für einen zweiten Upstream; sie müssen in der Instanz-Datei stehen und eine Zahl sein.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -62,6 +64,12 @@ while IFS= read -r line || [ -n "$line" ]; do
   line="${line//\{\{WEB_ROOT\}\}/$WEB_ROOT}"
   line="${line//\{\{API_PREFIX\}\}/$API_PREFIX}"
   line="${line//\{\{MAX_BODY\}\}/$MAX_BODY}"
+  while [[ "$line" =~ \{\{(PORT_[A-Z0-9_]+)\}\} ]]; do
+    name="${BASH_REMATCH[1]}"
+    value="${!name:-}"
+    [[ "$value" =~ ^[0-9]+$ ]] || veit_die "$name fehlt in der Instanz-Datei oder ist keine Zahl (Platzhalter in $TEMPLATE)"
+    line="${line//\{\{$name\}\}/$value}"
+  done
   [[ "$line" == *"{{"* ]] && veit_die "unbekannter Platzhalter in $TEMPLATE: $line"
   printf '%s\n' "$line"
 done <"$TEMPLATE"

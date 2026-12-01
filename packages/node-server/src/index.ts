@@ -61,6 +61,18 @@ export type CreateAppOptions = {
 };
 
 /**
+ * Kein Log je Anfrage (eingehend, fertig); Fehler loggen weiter die Error-Handler. Ab Fastify 5.10 über
+ * `logController` (die Option `disableRequestLogging` auf oberster Ebene ist dort veraltet, Warnung FSTDEP023, und
+ * fällt mit Fastify 6 weg); ältere 5.x kennen `LogController` noch nicht und bekommen die alte Option.
+ */
+export function noRequestLogging(): { logController: InstanceType<typeof Fastify.LogController> } | { disableRequestLogging: true } {
+  const LogController = (Fastify as { LogController?: typeof Fastify.LogController }).LogController;
+  return typeof LogController === 'function'
+    ? { logController: new LogController({ disableRequestLogging: true }) }
+    : { disableRequestLogging: true };
+}
+
+/**
  * Fastify-Instanz mit Standard-CORS (`corsOrigins` oder `CORS_ORIGINS` kommagetrennt, sonst `true`).
  */
 export async function createApp(options?: CreateAppOptions): Promise<FastifyInstance> {
@@ -70,8 +82,7 @@ export async function createApp(options?: CreateAppOptions): Promise<FastifyInst
   const trustProxy = typeof requestedTrust === 'number' ? requestedTrust !== 0 : requestedTrust;
   const app = Fastify({
     logger,
-    // Avoid per-request noise; errors are still logged via error handlers.
-    disableRequestLogging: true,
+    ...noRequestLogging(),
     trustProxy,
     ...(options?.bodyLimit !== undefined ? { bodyLimit: options.bodyLimit } : {}),
   });

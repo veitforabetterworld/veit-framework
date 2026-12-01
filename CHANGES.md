@@ -1,5 +1,14 @@
 # Änderungen
 
+## Sicherung nur bei offener Migration, Host-Check-Entwarnung, FSTDEP023
+
+Stand 2026-12-01.
+
+- `veit-db-migrate --check`: Trockenlauf mit Exitcode 0 (nichts offen) bzw. 3 (SQL- oder Code-Migration offen oder Baseline würde verbucht), sonst Fehler. `prepareSteps` zählen nicht (idempotent).
+- `release.sh` sichert vor der Migration nur noch, wenn eine ansteht. Bei `MIGRATE_CMD` mit `veit-db-migrate`/`cli-migrate.js` (einfacher Befehl) prüft es vorher mit `--check`; bei Exit 0 steht im Log `Sicherung übersprungen: keine offene Migration`. Jeder andere Exitcode (z. B. ein älterer Runner ohne `--check`), ein eigener `MIGRATE_CMD` ohne `MIGRATE_CHECK_CMD`, ein fehlender `MIGRATE_CMD` oder `BACKUP_ALWAYS=1` führen wie bisher zur Sicherung. Datenbank, `env`, `keys/` und `storage/` werden gemeinsam gesichert oder gemeinsam übersprungen. Neu in `release.conf`: `MIGRATE_CHECK_CMD` (eigener Prüfbefehl, leer = immer sichern), `BACKUP_ALWAYS`. Self-Test ergänzt.
+- `host-health-check.sh`: Die Entwarnung nennt die Prüfung lesbar („wieder in Ordnung: Health http://127.0.0.1:3001/v1/health“) statt des internen Schlüssels („http:http://…“). Die Schlüssel in `/var/lib/veit-health/active` bleiben gleich. Test ergänzt und in die CI aufgenommen.
+- `@veit/node-server`: `createApp` schaltet das Request-Logging über `logController: new LogController({ disableRequestLogging: true })` ab (Fastify ab 5.10) statt über die veraltete Option `disableRequestLogging` (Warnung FSTDEP023). Fastify vor 5.10 bekommt weiter die alte Option. Verhalten unverändert.
+
 ## Ergänzungen aus der Umstellung von sprachassistent (Phase E)
 
 Stand 2026-12-01. Nur additiv, bestehende Aufrufe ändern sich nicht.

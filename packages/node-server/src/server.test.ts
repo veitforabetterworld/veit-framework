@@ -5,6 +5,7 @@ import {
   badRequest,
   createApp,
   createRateLimiter,
+  noRequestLogging,
   notFound,
   rateLimit,
   registerErrorHandler,
@@ -112,6 +113,34 @@ describe('registerHealthRoutes', () => {
     assert.match(res.json().checks.haengt.error, /timeout/);
     assert.equal((await a.inject({ url: '/' })).json().service, 'api');
     await a.close();
+  });
+});
+
+describe('createApp', () => {
+  it('loggt keine Anfragen und ohne Warnung FSTDEP023 (logController statt disableRequestLogging)', async () => {
+    const warnings: string[] = [];
+    const onWarning = (w: Error & { code?: string }) => warnings.push(`${w.code ?? ''} ${w.message}`);
+    process.on('warning', onWarning);
+    const lines: string[] = [];
+    const logger = { level: 'info', stream: { write: (line: string) => lines.push(line) } };
+    try {
+      const a = await createApp({ logger });
+      a.get('/x', async (req) => {
+        req.log.info('aus dem Handler');
+        return { ok: true };
+      });
+      const res = await a.inject({ method: 'GET', url: '/x' });
+      assert.equal(res.statusCode, 200);
+      await a.close();
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('warning', onWarning);
+    }
+    // Die Warnung kommt nur einmal je Prozess; darum zusätzlich prüfen, dass der neue Weg greift (Fastify ab 5.10).
+    assert.ok('logController' in noRequestLogging());
+    assert.deepEqual(warnings.filter((w) => w.includes('FSTDEP023')), []);
+    assert.ok(lines.some((l) => l.includes('aus dem Handler')), lines.join(''));
+    assert.ok(!lines.some((l) => /incoming request|request completed/.test(l)), lines.join(''));
   });
 });
 

@@ -16,7 +16,8 @@
 #   3. Code nach STATE_DIR/releases/<commit> (nicht über den laufenden Stand), Projekt-Konfiguration lesen,
 #      Pflichtvariablen, Pflichtdateien und Build-Artefakte prüfen
 #   4. .npmrc für die Architektur des Hosts, pnpm install --frozen-lockfile, Zustand verlinken (storage, env)
-#   5. Sicherung: Datenbank, STATE_DIR/env, keys/, storage/ (backup-before-migrate.sh)
+#   5. Sicherung: Datenbank, STATE_DIR/env, keys/, storage/ (backup-before-migrate.sh), nur wenn eine Migration ansteht
+#      (MIGRATE_CMD --check bei veit-db-migrate oder MIGRATE_CHECK_CMD); ohne Prüfung oder im Zweifel immer
 #   6. Migration (MIGRATE_CMD)
 #   7. Symlink current umschalten, pm2 startOrReload, Health-Check; scheitert er: Symlink zurück, pm2 neu laden
 #   8. pm2 save, alte Releases aufräumen (KEEP_RELEASES, Standard 3), pnpm store prune
@@ -109,6 +110,40 @@ activated_releases() {
   awk '$3 == "aktiv" {print $2}' "$STATE_DIR/releases.log" | tac | awk '!seen[$0]++' | while read -r c; do
     if [ -d "$STATE_DIR/releases/$c" ] && [ ! -e "$STATE_DIR/releases/$c/.veit-incomplete" ]; then echo "$c"; fi
   done
+}
+
+# Prüfbefehl "steht eine Migration an?" (Exit 0 = nein, 3 = ja, sonst unklar). MIGRATE_CHECK_CMD aus release.conf
+# hat Vorrang (leer gesetzt = keine Prüfung, immer sichern); sonst bei veit-db-migrate (cli-migrate.js) MIGRATE_CMD mit
+# --check. Zusammengesetzte Befehle (; | & Umleitung, Ersetzung, mehrere Zeilen) bekommen kein --check angehängt.
+migrate_check_cmd() {
+  if [ -n "${MIGRATE_CHECK_CMD+x}" ]; then printf '%s' "$MIGRATE_CHECK_CMD"; return 0; fi
+  local cmd="${MIGRATE_CMD:-}"
+  case "$cmd" in
+    *[\;\|\&\<\>\`]*|*'$('*|*$'\n'*) return 0 ;;
+    *cli-migrate.js*|*veit-db-migrate*) printf '%s --check' "$cmd" ;;
+  esac
+  return 0
+}
+
+# Entscheidet, ob vor der Migration gesichert wird, und setzt BACKUP_REASON. Rückgabe 0 = sichern, 1 = überspringen.
+# Ohne Prüfbefehl oder wenn die Prüfung scheitert, wird gesichert (abwärtskompatibel).
+backup_needed() {
+  BACKUP_REASON=""
+  if [ "${BACKUP_ALWAYS:-0}" = 1 ]; then BACKUP_REASON="BACKUP_ALWAYS=1"; return 0; fi
+  if [ -z "${MIGRATE_CMD:-}" ]; then BACKUP_REASON="kein MIGRATE_CMD (Hooks können migrieren)"; return 0; fi
+  local cmd out rc=0
+  cmd="$(migrate_check_cmd)"
+  if [ -z "$cmd" ]; then BACKUP_REASON="keine Prüfung für MIGRATE_CMD (MIGRATE_CHECK_CMD)"; return 0; fi
+  veit_log "Prüfung auf offene Migrationen: $cmd"
+  out="$(mktemp)"
+  with_app_env bash -c "$cmd" >"$out" 2>&1 || rc=$?
+  sed 's/^/  /' "$out"
+  rm -f "$out"
+  case "$rc" in
+    0) BACKUP_REASON="keine offene Migration"; return 1 ;;
+    3) BACKUP_REASON="Migration offen"; return 0 ;;
+    *) BACKUP_REASON="Prüfung unklar (Exit $rc)"; return 0 ;;
+  esac
 }
 
 log_release() { echo "$(date -Is) $1 $2" >>"$STATE_DIR/releases.log"; }
@@ -455,6 +490,9 @@ if [ "$DRY_RUN" = 1 ]; then
   echo "  .npmrc für $(uname -m), pnpm ${INSTALL_ARGS[*]}"
   for spec in "${STATE_LINKS[@]}"; do echo "  verlinken: $spec"; done
   if [ "$DO_BACKUP" = 1 ] && [ -d "$STATE_DIR" ]; then
+    if [ "${BACKUP_ALWAYS:-0}" != 1 ] && [ -n "${MIGRATE_CMD:-}" ] && [ -n "$(migrate_check_cmd)" ]; then
+      echo "  Sicherung nur bei offener Migration (Prüfung: $(migrate_check_cmd)):"
+    fi
     bash "$HERE/backup-before-migrate.sh" "${BACKUP_ARGS[@]}" --dry-run | sed 's/^/  /'
   elif [ "$DO_BACKUP" = 1 ]; then
     echo "  Sicherung (STATE_DIR $STATE_DIR wird erst angelegt)"
@@ -481,10 +519,15 @@ BACKUP_PATH=""
 if [ "$DO_BACKUP" = 1 ]; then
   step "Sicherung"
   begin_step backup
-  PATH_FILE="$(mktemp)"
-  VEIT_BACKUP_PATH_FILE="$PATH_FILE" bash "$HERE/backup-before-migrate.sh" "${BACKUP_ARGS[@]}"
-  BACKUP_PATH="$(cat "$PATH_FILE")"
-  rm -f "$PATH_FILE"
+  if backup_needed; then
+    veit_log "Sicherung ($BACKUP_REASON)"
+    PATH_FILE="$(mktemp)"
+    VEIT_BACKUP_PATH_FILE="$PATH_FILE" bash "$HERE/backup-before-migrate.sh" "${BACKUP_ARGS[@]}"
+    BACKUP_PATH="$(cat "$PATH_FILE")"
+    rm -f "$PATH_FILE"
+  else
+    veit_log "Sicherung übersprungen: $BACKUP_REASON"
+  fi
 else
   veit_warn "Sicherung übersprungen"
 fi

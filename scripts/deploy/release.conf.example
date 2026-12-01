@@ -42,6 +42,12 @@ HEALTH_TIMEOUT=60
 KEEP_RELEASES=3
 BACKUP_KEEP=10
 # BACKUP=0 schaltet die Sicherung ab (nur für Instanzen ohne Zustand)
+# Gesichert wird nur, wenn eine Migration ansteht. Bei veit-db-migrate (cli-migrate.js) prüft release.sh das selbst mit
+# MIGRATE_CMD plus --check (Exit 0 = nichts offen, 3 = offen, sonst unklar: sichern). Eigener Prüfbefehl mit denselben
+# Exitcodes, leer = keine Prüfung (immer sichern):
+#MIGRATE_CHECK_CMD='node scripts/migrations-pending.mjs'
+# BACKUP_ALWAYS=1 sichert vor jedem Deploy, auch ohne offene Migration
+#BACKUP_ALWAYS=1
 
 # Hooks (optional), laufen im Release-Ordner mit der App-Umgebung:
 #   hook_after_install  nach pnpm install und dem Verlinken

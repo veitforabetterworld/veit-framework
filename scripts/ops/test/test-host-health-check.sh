@@ -95,7 +95,9 @@ expect_no "bekanntes Problem nicht wiederholt"            "HTTP 000"            
 echo "== Lauf 3: alles gut, Entwarnung als JSON-Webhook"
 conf "$B/ok|status" "$B/ok" json /hook
 run
-expect    "Entwarnung im Journal"                         "wieder in Ordnung: http:http://127.0.0.1:1/health" "$T/journal.log"
+expect    "Entwarnung im Journal"                         "wieder in Ordnung: Health http://127.0.0.1:1/health" "$T/journal.log"
+expect_no "Entwarnung ohne doppeltes Schema"              "http:http://"                "$T/journal.log"
+expect    "Entwarnung für externe Prüfung"                "wieder in Ordnung: Extern $B/err" "$T/journal.log"
 expect    "JSON-Webhook mit Stufe ok"                     '"level":"ok"'                "$T/requests.log"
 grep '^{' "$T/requests.log" | head -1 | "$PY" -c 'import json,sys; json.loads(sys.stdin.readline())' \
   && ok "JSON-Webhook ist gültiges JSON" || bad "JSON-Webhook ist kein gültiges JSON"
@@ -115,7 +117,7 @@ run
 expect    "USV auf Akku wird gemeldet"                    "Stromausfall: USV läuft auf Akku (Ladung 87 %)" "$T/journal.log"
 echo "OL CHRG" > "$T/ups.status"
 run
-expect    "USV wieder am Netz: Entwarnung"                "wieder in Ordnung: ups:onbatt" "$T/journal.log"
+expect    "USV wieder am Netz: Entwarnung"                "wieder in Ordnung: Strom wieder da, USV am Netz" "$T/journal.log"
 rm -f "$T/bin/upsc"
 
 echo "== --notify (wie von der USV)"

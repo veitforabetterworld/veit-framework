@@ -209,11 +209,31 @@ for entry in "${problems[@]}"; do
   fi
 done
 
+# Lesbarer Name eines Schlüssels aus $active_file für die Entwarnung. Die Schlüssel selbst bleiben, wie sie sind
+# (Zustand aus früheren Läufen); vorher stand hier der rohe Schlüssel, bei URLs also "http:http://...".
+key_label() {
+  local k="$1" rest
+  case "$k" in
+    http:*)   echo "Health ${k#http:}" ;;
+    extern:*) echo "Extern ${k#extern:}" ;;
+    disk:*)   echo "Platte ${k#disk:}" ;;
+    pm2:*:status)   rest="${k#pm2:}"; echo "pm2-Prozess ${rest%:status} (Status)" ;;
+    pm2:*:restarts) rest="${k#pm2:}"; echo "pm2-Prozess ${rest%:restarts} (Neustarts)" ;;
+    backup:*:restore) rest="${k#backup:}"; echo "Restore-Test ${rest%:restore}" ;;
+    backup:*) echo "Backup ${k#backup:}" ;;
+    ups:comm)     echo "USV $UPS_NAME erreichbar" ;;
+    ups:onbatt)   echo "Strom wieder da, USV am Netz" ;;
+    ups:lowbatt)  echo "USV-Akku nicht mehr fast leer" ;;
+    ups:replbatt) echo "USV meldet keinen Akkutausch mehr" ;;
+    *) echo "$k" ;;
+  esac
+}
+
 # Erledigte Probleme melden und austragen
 while IFS=$'\t' read -r key _; do
   [ -z "$key" ] && continue
   if [ -z "${seen[$key]:-}" ]; then
-    notify "✓ $HOST_LABEL" "wieder in Ordnung: $key" ok
+    notify "✓ $HOST_LABEL" "wieder in Ordnung: $(key_label "$key")" ok
     awk -F'\t' -v k="$key" '$1!=k' "$active_file" > "$active_file.tmp"; mv "$active_file.tmp" "$active_file"
   fi
 done < "$active_file"

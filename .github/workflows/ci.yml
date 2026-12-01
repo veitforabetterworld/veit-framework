@@ -69,6 +69,8 @@ jobs:
         run: shellcheck -S error scripts/deploy/*.sh scripts/deploy/lib/*.sh scripts/deploy/test/*.sh scripts/ops/*.sh
       - name: Deploy-Self-Test (release.sh, check-ports.sh, render-nginx.sh, backup, ecosystem)
         run: bash scripts/deploy/release.sh --self-test
+      - name: Host-Check-Test
+        run: bash scripts/ops/test/test-host-health-check.sh
       - name: Trockenläufe der Ops-Skripte
         run: |
           bash scripts/ops/firewall-ufw.sh

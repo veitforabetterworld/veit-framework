@@ -85,7 +85,7 @@ on:
         type: string
         default: ''
       cache-key:
-        description: 'Schlüssel für cache-path (z. B. pi-${{ hashFiles(...) }} im Aufrufer); leer = kein Cache'
+        description: 'Präfix des Cache-Schlüssels (z. B. pi-v1); gespeichert wird unter <Präfix>-<Commit>, geladen der neueste Stand mit dem Präfix. Leer = kein Cache'
         type: string
         default: ''
       forward-env:
@@ -138,7 +138,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ inputs.cache-path }}
-          key: ${{ inputs.cache-key }}
+          key: ${{ inputs.cache-key }}-${{ github.sha }}
+          restore-keys: ${{ inputs.cache-key }}-
 
       - name: Vor dem Build (Projekt)
         if: inputs.pre-build-command != ''

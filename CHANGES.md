@@ -5,7 +5,7 @@
 Stand 2026-12-01. Nur additiv, bestehende Aufrufe ändern sich nicht.
 
 - `render-nginx.sh`: Eine Projektvorlage darf weitere Ports der Instanz-Datei als `{{PORT_<NAME>}}` nennen (z. B. `{{PORT_VOICE}}` für einen zweiten Upstream). Fehlt der Wert oder ist er keine Zahl, bricht das Skript ab. Self-Test ergänzt.
-- `reusable-deploy.yml`: Eingaben `cache-path` und `cache-key` für einen Actions-Cache vor dem Build (z. B. ein Rust-Cross-Compile im `build-command`). Ohne `cache-key` kein Cache.
+- `reusable-deploy.yml`: Eingaben `cache-path` und `cache-key` für einen Actions-Cache vor dem Build (z. B. ein Rust-Cross-Compile im `build-command`). `cache-key` ist ein Präfix: gespeichert wird unter `<Präfix>-<Commit>`, geladen der neueste Stand mit dem Präfix (im Aufrufer gibt es kein `hashFiles`). Ohne `cache-key` kein Cache.
 
 ## release.sh: Altbestand nur der eigenen Instanz
 

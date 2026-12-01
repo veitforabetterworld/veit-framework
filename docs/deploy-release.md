@@ -53,7 +53,14 @@ Gesichert werden muss nur `STATE_DIR` plus die Datenbank; Releases lassen sich j
    Eintrag in `INSTALL_FILTER`, z. B. `@plenivo/api...`, damit nicht der ganze Workspace samt Web-App installiert
    wird). `STATE_LINKS` verlinken.
 5. **Sicherung** mit `backup-before-migrate.sh`: Datenbank, `STATE_DIR/env`, Instanz-Datei, `keys/`, `storage/`.
-   Scheitert sie, bricht der Deploy ab.
+   Scheitert sie, bricht der Deploy ab. Gesichert wird nur, wenn eine Migration ansteht: Ruft `MIGRATE_CMD` den
+   Runner `veit-db-migrate` (`cli-migrate.js`) als einfachen Befehl auf, prüft release.sh vorher mit demselben Befehl
+   plus `--check` (Trockenlauf; Exit 0 = nichts offen, 3 = offen). Bei Exit 0 steht im Log
+   `Sicherung übersprungen: keine offene Migration`; bei 3, jedem anderen Exitcode (alter Runner ohne `--check`,
+   Datenbank nicht erreichbar) und ohne Prüfbefehl wird gesichert wie bisher. Ein eigener Prüfbefehl geht über
+   `MIGRATE_CHECK_CMD` in `release.conf` (gleiche Exitcodes; leer gesetzt = immer sichern), `BACKUP_ALWAYS=1` sichert
+   immer. Ohne `MIGRATE_CMD` wird ebenfalls gesichert (Hooks können migrieren). `keys/`, `storage/` und `env` folgen
+   derselben Entscheidung: Ohne Migration ändert der Deploy nichts an Datenbank und Zustand unter `STATE_DIR`.
 6. **Migration** (`MIGRATE_CMD`) im Release-Ordner, mit Instanz-Datei und `STATE_DIR/env` in der Umgebung. Scheitert
    sie, zeigt `current` weiter auf das alte Release.
 7. **Umschalten:** `current` per atomarem `mv -T` auf das neue Release, `WEB_ROOT` (Symlink auf `current/<WEB_DIST>`),
@@ -185,9 +192,11 @@ await runMigrationsWithPool(pool, {
   hält (`AUTH_SCHEMA_SQL`, `API_KEYS_SCHEMA_SQL`, `WEB_PUSH_SCHEMA_SQL`), wenn die eigenen Tabellen darauf verweisen
   (tracker, sprachassistent, hochwasserdienst). Im Code-Modul der CLI als `export const prepareSteps = [{ name, run }]`.
 - CLI: `veit-db-migrate --migrations DIR [--code MODUL] [--code-table T] [--migrations-schema S]
-  [--baseline-table T] [--env-file DATEI]... [--env-file-if-exists DATEI]... [--dry-run]`. Reihenfolge: Env-Dateien
+  [--baseline-table T] [--env-file DATEI]... [--env-file-if-exists DATEI]... [--dry-run | --check]`. Reihenfolge: Env-Dateien
   (gesetzte Variablen bleiben), dann das Code-Modul (darf beim Laden selbst `.env` lesen), erst dann `DATABASE_URL`.
   Der Befehl beendet sich nach dem Lauf selbst; App-Pools im Code-Modul brauchen kein `allowExitOnIdle`.
+  `--check` ist ein Trockenlauf mit Exitcode: 0 = nichts offen, 3 = SQL- oder Code-Migration offen oder Baseline
+  würde verbucht, sonst Fehler. `prepareSteps` zählen nicht (idempotent). release.sh nutzt das für die Sicherung.
 
 ## Grenzen
 

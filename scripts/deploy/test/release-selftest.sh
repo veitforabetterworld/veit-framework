@@ -90,6 +90,21 @@ if [ "$1" = "--version" ]; then echo "pg_dump (PostgreSQL) 17.0"; exit 0; fi
 while [ $# -gt 0 ]; do [ "$1" = "-f" ] && { echo "dump" >"$2"; }; shift; done
 EOF
 printf '#!/bin/bash\nexit 0\n' >"$BIN/pg_restore"
+
+# veit-db-migrate-Attrappe: --check meldet "offen" (Exit 3), wenn $FAKE/pending existiert, sonst Exit 0; $FAKE/check-exit
+# erzwingt einen anderen Exitcode (Prüfung scheitert). Ohne --check: Aufruf protokollieren, nichts mehr offen.
+cat >"$BIN/veit-db-migrate" <<'EOF2'
+#!/bin/bash
+echo "veit-db-migrate $*" >>"$FAKE/calls"
+for a in "$@"; do
+  [ "$a" = --check ] || continue
+  if [ -f "$FAKE/check-exit" ]; then echo "Prüfung kaputt" >&2; exit "$(cat "$FAKE/check-exit")"; fi
+  if [ -f "$FAKE/pending" ]; then echo "[migrate] Prüfung: Migration offen"; exit 3; fi
+  echo "[migrate] Prüfung: keine offene Migration"
+  exit 0
+done
+rm -f "$FAKE/pending"
+EOF2
 sed -i "s|__FAKE__|$FAKE|" "$BIN/pm2"
 chmod +x "$BIN"/*
 export PATH="$BIN:$PATH"
@@ -259,6 +274,7 @@ section "release.sh: erstes Release"
 # Altbestand: gleichnamiger Prozess aus der Zeit vor release.sh (anderes Arbeitsverzeichnis)
 echo '[{"name":"demo-prod-api","pid":4000,"pm2_env":{"status":"online","restart_time":7,"pm_cwd":"/root/demo-alt"}}]' >"$FAKE/pm2.json"
 check "Deploy A" release --source "$SRC_A" --commit aaaaaaa1
+check "  eigener MIGRATE_CMD ohne Prüfmodus: Sicherung wie bisher" grep -q 'Sicherung (keine Prüfung für MIGRATE_CMD' "$ROOT/out.log"
 check "Altbestand demo-prod-api (/root/demo-alt) gelöscht" grep -q '^pm2 delete demo-prod-api$' "$FAKE/calls"
 check "  und aus dem Release neu gestartet" node -e '
   const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).find((x) => x.name === "demo-prod-api");
@@ -363,6 +379,46 @@ rm -r "$VEIT_ETC/demo-prod-dev"
 check "ohne Instanz-Datei demo-prod-dev zählt der Prozess wieder mit (Gegenprobe)" \
   bash -c "bash '$DEPLOY/release.sh' --instance demo-prod --status | grep -q 'demo-prod-dev-api'"
 cp "$ROOT/pm2-vorher.json" "$FAKE/pm2.json"
+
+section "release.sh: Sicherung nur bei offener Migration (veit-db-migrate --check)"
+
+count_backups() { find "$BACKUP_DIR_TEST" -mindepth 1 -maxdepth 1 -type d -name 'demo-prod-*' | wc -l; }
+make_checked_source() {
+  local dir
+  dir="$(make_source "$1")"
+  sed -i "s|^MIGRATE_CMD=.*|MIGRATE_CMD='veit-db-migrate --migrations apps/api/drizzle'|" "$dir/deploy/release.conf"
+  echo "BACKUP_KEEP=50" >>"$dir/deploy/release.conf"
+  echo "BACKUP_KEEP=50" >>"$dir/deploy/release.conf"
+  echo "$dir"
+}
+check "Trockenlauf nennt die Prüfung" release --source "$(make_checked_source 6666666f)" --commit 6666666f --dry-run
+check "  Meldung" grep -q 'Sicherung nur bei offener Migration (Prüfung: veit-db-migrate --migrations apps/api/drizzle --check)' "$ROOT/out.log"
+N0="$(count_backups)"
+rm -f "$FAKE/pending" "$FAKE/check-exit"
+sleep 1
+check "Deploy ohne offene Migration" release --source "$(make_checked_source 6666666f)" --commit 6666666f
+check "  Sicherung übersprungen: keine offene Migration" grep -q 'Sicherung übersprungen: keine offene Migration' "$ROOT/out.log"
+check "  keine neue Sicherung" test "$(count_backups)" = "$N0"
+check "  Migration lief trotzdem" grep -q '^veit-db-migrate --migrations apps/api/drizzle$' "$FAKE/calls"
+check "  Schritt backup gemeldet" grep -q '^6666666f backup success' "$STATE/steps.log"
+touch "$FAKE/pending"
+sleep 1
+check "Deploy mit offener Migration" release --source "$(make_checked_source 7777777a)" --commit 7777777a
+check "  sichert" grep -q 'Sicherung (Migration offen)' "$ROOT/out.log"
+check "  neue Sicherung" test "$(count_backups)" = "$((N0 + 1))"
+check "  Migration danach erledigt" test ! -e "$FAKE/pending"
+echo 1 >"$FAKE/check-exit"
+sleep 1
+check "Deploy mit scheiternder Prüfung" release --source "$(make_checked_source 8888888b)" --commit 8888888b
+check "  sichert im Zweifel" grep -q 'Sicherung (Prüfung unklar (Exit 1))' "$ROOT/out.log"
+check "  neue Sicherung" test "$(count_backups)" = "$((N0 + 2))"
+rm -f "$FAKE/check-exit"
+sleep 1
+SRC_E="$(make_checked_source 9999999c)"
+echo 'MIGRATE_CHECK_CMD=' >>"$SRC_E/deploy/release.conf"
+check "MIGRATE_CHECK_CMD leer: immer sichern" release --source "$SRC_E" --commit 9999999c
+check "  Meldung" grep -q 'Sicherung (keine Prüfung für MIGRATE_CMD' "$ROOT/out.log"
+check "  neue Sicherung" test "$(count_backups)" = "$((N0 + 3))"
 
 section "backup-before-migrate.sh: Storage mit Hardlinks"
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { loadEnvFiles, parseArgs } from './cli-migrate.js';
+import { EXIT_PENDING, hasPending, loadEnvFiles, parseArgs } from './cli-migrate.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), 'cli-migrate.ts');
@@ -22,6 +22,19 @@ describe('veit-db-migrate Argumente', () => {
       { file: 'b.env', optional: true },
     ]);
     assert.throws(() => parseArgs(['--gibts-nicht']), /unbekanntes Argument/);
+  });
+
+  it('--check ist ein Trockenlauf; offen ist SQL, Code oder eine zu verbuchende Baseline', () => {
+    const args = parseArgs(['--migrations', 'm', '--check']);
+    assert.equal(args.check, true);
+    assert.equal(args.dryRun, true);
+    assert.equal(parseArgs(['--migrations', 'm']).check, false);
+    assert.equal(EXIT_PENDING, 3);
+    assert.equal(hasPending({ baseline: 'already', sql: [], code: [] }), false);
+    assert.equal(hasPending({ baseline: 'none', sql: [], code: [] }), false);
+    assert.equal(hasPending({ baseline: 'none', sql: ['0001_x'], code: [] }), true);
+    assert.equal(hasPending({ baseline: 'already', sql: [], code: ['0001_y'] }), true);
+    assert.equal(hasPending({ baseline: 'marked', sql: [], code: [] }), true);
   });
 
   it('lädt Env-Dateien, ohne gesetzte Variablen zu überschreiben', () => {
@@ -78,15 +91,23 @@ export const codeMigrations = [
     );
     const env: NodeJS.ProcessEnv = { ...process.env, VEIT_TEST_URL: databaseUrl };
     delete env.DATABASE_URL;
-    const res = spawnSync(
-      process.execPath,
-      ['--import', 'tsx', cli, '--migrations', path.join(dir, 'drizzle'), '--code', path.join(dir, 'code.mjs'), '--code-table', `${schema}.veit_code_migrations`, '--migrations-schema', `${schema}_drizzle`],
-      { env, encoding: 'utf8', timeout: 30_000 },
-    );
+    const run = (...extra: string[]) =>
+      spawnSync(
+        process.execPath,
+        ['--import', 'tsx', cli, '--migrations', path.join(dir, 'drizzle'), '--code', path.join(dir, 'code.mjs'), '--code-table', `${schema}.veit_code_migrations`, '--migrations-schema', `${schema}_drizzle`, ...extra],
+        { env, encoding: 'utf8', timeout: 30_000 },
+      );
+    const before = run('--check');
+    assert.equal(before.status, EXIT_PENDING, before.stderr + before.stdout);
+    assert.match(before.stdout, /Prüfung: Migration offen/);
+    const res = run();
     assert.equal(res.status, 0, res.stderr + res.stdout);
     assert.match(res.stdout, /SQL 1, Code 2/);
     assert.match(res.stdout, /über den Pool/);
     assert.match(res.stdout, /Vorbereitung vorher/);
     assert.match(res.stdout, /vorbereitet/);
+    const afterwards = run('--check');
+    assert.equal(afterwards.status, 0, afterwards.stderr + afterwards.stdout);
+    assert.match(afterwards.stdout, /Prüfung: keine offene Migration/);
   });
 });

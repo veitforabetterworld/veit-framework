@@ -140,6 +140,7 @@ publish_web() {
 # Gleichnamige pm2-Prozesse aus der Zeit vor release.sh (Arbeitsverzeichnis außerhalb von STATE_DIR, z. B.
 # /root/<app>) ersetzt `pm2 startOrReload` nicht: pm2 lädt sie nur neu, mit altem Skript und altem Pfad. Sie werden
 # vor dem ersten Start aus dem Release gelöscht (kurze Lücke, nur beim ersten Release einer umgestellten Instanz).
+# Prozesse längerer Instanzen mit demselben Anfang (plenivo-dev-* neben plenivo) gehören nicht dazu und bleiben.
 remove_legacy_processes() {
   local name cwd
   while read -r name cwd; do
@@ -149,13 +150,15 @@ remove_legacy_processes() {
   done < <({ pm2 jlist 2>/dev/null || echo '[]'; } | node -e '
     const prefix = process.argv[1] + "-";
     const state = process.argv[2].replace(/\/+$/, "") + "/";
+    const shadow = (process.argv[3] || "").split("\n").filter(Boolean);
     let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
       let a = []; try { a = JSON.parse(s.slice(s.indexOf("["))); } catch {}
       for (const p of a) {
+        if (!p.name.startsWith(prefix) || shadow.some((o) => p.name.startsWith(o))) continue;
         const cwd = String(p.pm2_env?.pm_cwd ?? p.pm2_env?.cwd ?? "");
-        if (p.name.startsWith(prefix) && cwd && !cwd.startsWith(state)) console.log(p.name, cwd);
+        if (cwd && !cwd.startsWith(state)) console.log(p.name, cwd);
       }
-    });' "$INSTANCE" "$STATE_DIR")
+    });' "$INSTANCE" "$STATE_DIR" "$(veit_instance_shadow_prefixes "$INSTANCE")")
 }
 
 reload_pm2() {

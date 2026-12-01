@@ -340,11 +340,14 @@ cp "$FAKE/pm2.json" "$ROOT/pm2-vorher.json"
 node -e '
   const fs = require("fs"); const f = process.argv[1];
   const a = JSON.parse(fs.readFileSync(f, "utf8"));
-  a.push({ name: "demo-prod-dev-api", pid: 6100, pm2_env: { status: "errored", restart_time: 7 } });
+  a.push({ name: "demo-prod-dev-api", pid: 6100,
+    pm2_env: { status: "errored", restart_time: 7, pm_cwd: "/srv/veit/demo-prod-dev/current/apps/api" } });
   fs.writeFileSync(f, JSON.stringify(a));' "$FAKE/pm2.json"
 sleep 1
 check "abgestürzter Prozess der anderen Instanz stört den Deploy nicht" release --source "$(make_source 5555555e)" --commit 5555555e
 check "  current -> 5555555e" test "$(current)" = 5555555e
+check "  Prozess der anderen Instanz (Arbeitsverzeichnis außerhalb von STATE_DIR) nicht als Altbestand gelöscht" \
+  bash -c "! grep -q '^pm2 delete demo-prod-dev-api$' '$FAKE/calls'"
 check "--status zeigt nur eigene Prozesse" bash -c "! bash '$DEPLOY/release.sh' --instance demo-prod --status | grep -q 'demo-prod-dev-api'"
 echo 'LISTEN 0 511 127.0.0.1:3031 0.0.0.0:* users:(("node",pid=6100,fd=3))' >"$VEIT_SS_OUTPUT_FILE"
 check "Port der anderen Instanz gilt als fremd" \

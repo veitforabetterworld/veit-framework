@@ -1,5 +1,11 @@
 # Änderungen
 
+## release.sh: Altbestand nur der eigenen Instanz
+
+Stand 2026-12-01.
+
+- `release.sh` löscht als Altbestand nur noch eigene pm2-Prozesse. Prozesse einer längeren Instanz mit demselben Anfang (`plenivo-dev-*` neben `plenivo`) bleiben stehen. Vorher hat der erste Deploy von `plenivo` nach der Umstellung `plenivo-dev-api` und `plenivo-dev-worker` gelöscht, weil ihr Arbeitsverzeichnis außerhalb von `/srv/veit/plenivo/` liegt. Self-Test ergänzt.
+
 ## TOTP-Toleranz und Host-Check
 
 Stand 2026-11-30.

@@ -56,6 +56,40 @@ jobs:
       - name: Tests
         run: pnpm -r --if-present run test
 
+  react-theme:
+    # @veit/react-theme mit vitest/jsdom; react-controls und seine Workspace-Abhängigkeiten nur für den Import von
+    # VeitIconButton. React-Typen einheitlich wie in den Hosts (pnpm.overrides).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Workspace auf Zeit
+        run: |
+          cat > pnpm-workspace.yaml <<'EOF'
+          packages:
+            - packages/intl
+            - packages/react-controls
+            - packages/react-dialog
+            - packages/react-dnd
+            - packages/react-upload
+            - packages/react-theme
+          EOF
+          cat > package.json <<'EOF'
+          { "name": "veit-framework-ci", "private": true,
+            "pnpm": { "overrides": { "react": "^19.0.0", "react-dom": "^19.0.0", "@types/react": "^19.0.2", "@types/react-dom": "^19.0.2" } } }
+          EOF
+          pnpm install --no-frozen-lockfile
+          pnpm --filter @veit/intl run build
+      - name: Typecheck
+        run: pnpm --filter @veit/react-controls --filter @veit/react-theme run typecheck
+      - name: Tests
+        run: pnpm --filter @veit/react-theme run test
+
   scripts:
     runs-on: ubuntu-latest
     steps:

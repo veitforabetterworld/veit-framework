@@ -4,7 +4,7 @@ Braucht ein Projekt Farben, die `theme.css` nicht kennt (Marke, Kategorien, Shop
 
 ## 1. Tokens in der Brand-Datei, hell und dunkel
 
-Dunkel ist Standard (`:root`), hell gilt über `[data-theme="light"]`. Jeder Token steht in beiden Blöcken, auch wenn der Wert gleich bleibt (z. B. Markenfarben eines Shops). Zu jeder Fläche gehört eine Schriftfarbe `-foreground`; das Paar erreicht mindestens WCAG AA, also 4,5:1 für normalen Text (3:1 nur für großen Text ab 24 px bzw. 18,7 px fett und für Rahmen oder Symbole).
+Dunkel ist Standard (`:root`), hell gilt über `[data-theme="light"]`. Welcher Modus aktiv ist, steuert allein `@veit/react-theme` ([packages/react-theme/README.md](../packages/react-theme/README.md)). Jeder Token steht in beiden Blöcken, auch wenn der Wert gleich bleibt (z. B. Markenfarben eines Shops). Zu jeder Fläche gehört eine Schriftfarbe `-foreground`; das Paar erreicht mindestens WCAG AA, also 4,5:1 für normalen Text (3:1 nur für großen Text ab 24 px bzw. 18,7 px fett und für Rahmen oder Symbole).
 
 ```css
 /* apps/web/src/brand.css – nur Custom Properties, @font-face und @theme inline */
@@ -64,4 +64,4 @@ Für eine einzelne Fläche, die nur an einer Stelle vorkommt (z. B. die Bühne h
 
 - `no-custom-css.mjs --allow-css brand.css`: In der Brand-Datei stehen nur Variablen (auch im `@theme inline`-Block) und `@font-face`; im Code kein `style=`, keine Arbitrary Values wie `bg-[#0051a2]` und keine Tailwind-Palettenfarben wie `bg-red-600`.
 - Kontrast jedes Paares in beiden Modi mit einem Kontrastrechner prüfen, bevor die Farbe eingetragen wird.
-- Im Browser beide Modi ansehen (`data-theme="light"` am `<html>` setzen bzw. entfernen).
+- Im Browser beide Modi ansehen (mit `VeitThemeSwitch` umschalten bzw. `data-theme` am `<html>` auf `light` oder `dark` setzen).

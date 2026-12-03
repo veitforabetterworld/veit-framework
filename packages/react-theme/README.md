@@ -107,7 +107,7 @@ Der Slot `themeSwitch` steht rechts vor `tools`. Projekte ohne `VeitAppHeader` s
 
 ### 5. Farben und CSS
 
-- Die Paletten kommen aus `@veit/react-controls/theme.css` und der Brand-Datei: dunkel unter `:root`, hell unter `[data-theme="light"]`. Brand-Dateien setzen nur Custom Properties für diese beiden Selektoren; Klassen `.light`/`.dark` und `@media (prefers-color-scheme)` entfallen.
+- Die Paletten kommen aus `@veit/react-controls/theme.css` und der Brand-Datei: dunkel unter `:root`, hell unter `[data-theme="light"]`. Eigene Farben (Marke, Kategorien, Shops) legt das Projekt als Theme-Tokens an: [docs/theme-tokens.md](../../docs/theme-tokens.md). Brand-Dateien setzen nur Custom Properties für diese beiden Selektoren; Klassen `.light`/`.dark` und `@media (prefers-color-scheme)` entfallen.
 - `color-scheme` setzt `theme.css`; das Projekt setzt es nicht selbst.
 - Was die tatsächliche Darstellung braucht (Kartenstil, Diagrammfarben), liest `useVeitTheme().resolved`.
 

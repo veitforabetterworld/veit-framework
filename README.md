@@ -50,7 +50,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 
 ## Styling
 
-`@veit/react-controls/theme.css` enthält die shadcn-Variablen und die Klassen `.btn` (mit `.btn-sm`, `.btn-lg`, `.btn-icon`), `.input` und `.card`. Der Host lädt zuerst Tailwind (`@import "tailwindcss"` und `@source`), danach die Theme-Datei. Danach darf eine eigene Brand-Datei nur Custom Properties und `@font-face` setzen; `scripts/no-custom-css.mjs --allow-css <datei>` prüft das. Ohne Brand-Datei bleibt die dunkle Standard-Palette. Hell/Dunkel/System schaltet nur `@veit/react-theme` (`data-theme` an `<html>`, `color-scheme` aus `theme.css`).
+`@veit/react-controls/theme.css` enthält die shadcn-Variablen und die Klassen `.btn` (mit `.btn-sm`, `.btn-lg`, `.btn-icon`), `.input` und `.card`. Der Host lädt zuerst Tailwind (`@import "tailwindcss"` und `@source`), danach die Theme-Datei. Danach darf eine eigene Brand-Datei nur Custom Properties und `@font-face` setzen; `scripts/no-custom-css.mjs --allow-css <datei>` prüft das. Ohne Brand-Datei bleibt die dunkle Standard-Palette. Eigene Farben (Marke, Kategorien, Shops) als Theme-Tokens mit `@theme inline` und Klassen-Map: [docs/theme-tokens.md](docs/theme-tokens.md). Hell/Dunkel/System schaltet nur `@veit/react-theme` (`data-theme` an `<html>`, `color-scheme` aus `theme.css`).
 
 ## Skripte
 

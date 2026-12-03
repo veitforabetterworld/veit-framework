@@ -8,6 +8,7 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 |-------|--------|
 | `@veit/react-dialog` | Popups mit Verlauf und Barrierefreiheit: Bearbeiten mit Entwurf (`VeitOverlayEditDialog`, `useDialogFormBaseline`), Bestätigen/Eingabe, Such- und Auswahl-Picker, Sprachauswahl, Wizard, Sheet, Nachfrage bei ungespeicherten Änderungen |
 | `@veit/react-controls` | Controls und Layout: Button (mit Größen), Icon-Button, Hinweisbox (`VeitAlert`), Toasts (`VeitToastProvider`, `useVeitToast`), Seitencontainer (`VeitPage`), Input, Select, Combobox, Switch, Range, Tabs, Listen (`VeitListItem`), Datentabelle, Status-Badge, Farbfeld (`VeitColorInput`), Leerzustand, Seitenkopf, Panels, Passwort- und Geheimnis-Feld, Löschen-Buttons, Personenzeilen, Handschrift-Eingabe, `AppShell`, App-Header/-Footer, ScrollArea, `useVeitMediaQuery`; Theme in `theme.css` |
+| `@veit/react-theme` | Darstellung System/Hell/Dunkel für alle Projekte: `VeitThemeProvider`, `useVeitTheme` (`choice`, `resolved`, `setChoice`, `cycle`), `VeitThemeSwitch` für den Slot `themeSwitch` von `VeitAppHeader`, Boot-Skript gegen Aufblitzen mit Vite-Plugin (`@veit/react-theme/vite`), Key `veit-theme`, Übernahme alter Keys. Projekte haben keine eigene Theme-Logik |
 | `@veit/react-auth` | Anmelden, Registrieren, Passwort vergessen/zurücksetzen, E-Mail-Bestätigung; `createAuthProvider`, `useAuth`, `ProtectedRoute`, `createRestAuthClient`, `veitFetchJson`/`VeitApiError` (mit `detail`, `fields`, `fieldErrors`, Status 0 bei Netzwerkfehler); Passwort-Gründe aus `@veit/password-policy/types`; Texte de/en (`veitAuthT`) |
 | `@veit/react-account` | Kontoseite `VeitAccountSettings`: Profil, E-Mail, Passwort, MFA (TOTP und E-Mail-Code), Sitzungen und Geräte (Browser-Logos, App-Icon des Hosts, Badges, Nachfrage, eingebettet), Konto löschen; einzelne Abschnitte, `createRestAccountClient`, User-Agent-Parser |
 | `@veit/react-app-settings` | Admin-Einstellungen: Gruppen mit Zusammenfassung und Bearbeiten im Popup (`VeitSettingsGroups`, Felder Text, Zahl, Schalter, Auswahl, Geheimnis mit Anzeigen und Löschen, Fehler am Feld), SMTP-Abschnitt mit Test-Mail und Plenivo-Preset (`VeitSmtpSettingsSection`), REST-Client |
@@ -49,7 +50,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 
 ## Styling
 
-`@veit/react-controls/theme.css` enthält die shadcn-Variablen und die Klassen `.btn` (mit `.btn-sm`, `.btn-lg`, `.btn-icon`), `.input` und `.card`. Der Host lädt zuerst Tailwind (`@import "tailwindcss"` und `@source`), danach die Theme-Datei. Danach darf eine eigene Brand-Datei nur Custom Properties und `@font-face` setzen; `scripts/no-custom-css.mjs --allow-css <datei>` prüft das. Ohne Brand-Datei bleibt die dunkle Standard-Palette.
+`@veit/react-controls/theme.css` enthält die shadcn-Variablen und die Klassen `.btn` (mit `.btn-sm`, `.btn-lg`, `.btn-icon`), `.input` und `.card`. Der Host lädt zuerst Tailwind (`@import "tailwindcss"` und `@source`), danach die Theme-Datei. Danach darf eine eigene Brand-Datei nur Custom Properties und `@font-face` setzen; `scripts/no-custom-css.mjs --allow-css <datei>` prüft das. Ohne Brand-Datei bleibt die dunkle Standard-Palette. Hell/Dunkel/System schaltet nur `@veit/react-theme` (`data-theme` an `<html>`, `color-scheme` aus `theme.css`).
 
 ## Skripte
 
@@ -64,6 +65,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 | `load-json-config.mjs`, `assert-required-config.mjs` | JSON-Konfiguration mit lokalem Override laden, Pflichtfelder prüfen |
 | `check-i18n-literals.mjs` | kein Text in Komponenten, alles aus den Sprachdateien (Wurzeln, Ignore-Marker, Ausnahmen per Flag) |
 | `check-i18n-hardcodes.mjs` | kein hartes Locale wie `de-DE`, gleiche Schlüssel in allen Sprachdateien |
+| `check-theme-logic.mjs` | keine eigene Theme-Logik im Projekt (`prefers-color-scheme`, `data-theme`/`color-scheme`/`theme-color` per JS); Warnung, mit `--strict` Fehler |
 | `check-sheet-dismiss.mjs` | jedes `VeitSheetDialog` hat `dismissRef` |
 | `check-audit.mjs` | `pnpm audit`: high/critical blockieren, außer in der geprüften Allowlist |
 | `only-pnpm.cjs`, `install-git-hooks.mjs` | Installation nur mit pnpm; versionierte Git-Hooks installieren |

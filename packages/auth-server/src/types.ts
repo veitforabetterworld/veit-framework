@@ -30,6 +30,11 @@ export type AuthUserRecord = {
   idpSubject: string | null;
   /** Profile picture from the identity provider. */
   pictureUrl: string | null;
+  /**
+   * Sprache des zentralen Kontos (Claim `locale`, bei ZITADEL `preferredLanguage`), z. B. `de`; null ohne Angabe.
+   * Optional, damit eigene Stores ohne Spalte weiter passen.
+   */
+  locale?: string | null;
   createdAt: Date;
 };
 

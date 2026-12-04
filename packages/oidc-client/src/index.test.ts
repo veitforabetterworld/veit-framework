@@ -53,6 +53,7 @@ async function fakeIdp() {
       given_name: 'Ada',
       family_name: 'Lovelace',
       picture: 'https://account.test/assets/ada.png',
+      locale: 'de-CH',
       sid: 'sid-1',
       'urn:zitadel:iam:org:project:roles': profile.roles,
     })
@@ -150,7 +151,7 @@ describe('registerFastifyOidc', () => {
     const identity = signedIn.at(-1)!;
     assert.deepEqual(
       { ...identity },
-      { subject: 'sub-ada', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'Lovelace', pictureUrl: 'https://account.test/assets/ada.png', isAdmin: true, sid: 'sid-1' },
+      { subject: 'sub-ada', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'Lovelace', pictureUrl: 'https://account.test/assets/ada.png', locale: 'de-CH', isAdmin: true, sid: 'sid-1' },
     );
     assert.deepEqual(hooks, ['7']);
   });

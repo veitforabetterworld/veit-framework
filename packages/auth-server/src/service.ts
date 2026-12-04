@@ -102,6 +102,12 @@ export function sha256hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
+/** Claim `locale` (BCP 47, z. B. `de`, `en-US`, `de_CH`) als kleingeschriebenes Tag mit Bindestrich, höchstens 35 Zeichen. */
+export function normalizeLocaleClaim(raw: string): string | null {
+  const tag = raw.trim().replace(/_/g, '-').toLowerCase().slice(0, 35);
+  return /^[a-z]{2,3}(-[a-z0-9]{1,8})*$/.test(tag) ? tag : null;
+}
+
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -407,6 +413,8 @@ export class AuthService {
       firstName: string;
       lastName: string;
       pictureUrl?: string | null;
+      /** Sprache des Kontos; fehlt der Claim, bleibt die gespeicherte. */
+      locale?: string | null;
       isAdmin: boolean;
       sid?: string | null;
     },
@@ -440,6 +448,7 @@ export class AuthService {
       firstName: identity.firstName.trim().slice(0, 255) || user.firstName,
       lastName: identity.lastName.trim().slice(0, 255),
       pictureUrl: identity.pictureUrl ?? null,
+      ...(identity.locale ? { locale: normalizeLocaleClaim(identity.locale) } : {}),
       isAdmin: identity.isAdmin,
       ...(identity.emailVerified && !user.emailVerifiedAt
         ? { emailVerifiedAt: new Date(), emailVerificationToken: null, emailVerificationExpiresAt: null }

@@ -8,7 +8,7 @@ Stand 2026-12-04. Konten liegen zentral in ZITADEL auf `account.plenivo.de`. Anm
 |---|---|
 | `@veit/oidc-client` | `registerFastifyOidc`: `/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/backchannel-logout` |
 | `@veit/auth-server` | Konto und Sitzung der App: `signInWithIdp`, `logoutFromIdp`; `localLogin: false` sperrt die lokalen Kontowege |
-| `@veit/react-auth` | `createOidcAuthClient`, `VeitSsoLogin`, `ProtectedRoute external` |
+| `@veit/react-auth` | `createOidcAuthClient`, `veitSsoRoutes` (`VeitSsoLoginPage`, `VeitSsoAccountRedirect`), `useVeitSsoLoginHref`/`VeitSsoLoginLink`, `ProtectedRoute external` |
 | `@veit/react-account` | `VeitSsoAccountSettings`: wer angemeldet ist, Link „Konto verwalten“, Abschnitte der App, Sitzungen dieser App |
 | `@veit/zitadel` | Client für veit-konto, die Kontoübernahme und Hosts mit Organisationen |
 
@@ -40,7 +40,34 @@ if (sso) registerFastifyOidc(app, {
 });
 ```
 
-Im Web: `createOidcAuthClient('/v1')`, die Login-Seite wird `<VeitSsoLogin loginUrl="/v1/auth/login" t={t} />`, die Kontoseite `VeitSsoAccountSettings` mit `manageUrl="https://account.plenivo.de/konto"`. Registrieren, Passwort vergessen und E-Mail bestätigen entfallen in der App.
+## Im Web: überall dieselbe Anmeldung
+
+Keine App hat eine eigene Login-Seite. Alles kommt aus `@veit/react-auth`:
+
+```tsx
+export const API_BASE = '/api/v1';
+export const LOGIN_URL = `${API_BASE}/auth/login`;          // Server-Route von @veit/oidc-client
+export const ACCOUNT_URL = import.meta.env.VITE_ACCOUNT_URL || 'https://account.plenivo.de/konto';
+export const authClient = createOidcAuthClient<User>(API_BASE);
+
+<Routes>
+  <Route path="/" element={<Home />} />
+  {veitSsoRoutes({ loginUrl: LOGIN_URL, accountUrl: ACCOUNT_URL, useT: useAuthT })}
+</Routes>
+
+<ProtectedRoute loginPath={LOGIN_URL} external>…</ProtectedRoute>   // ohne Sitzung direkt zum Konto
+<VeitSsoLoginLink loginUrl={LOGIN_URL}>Anmelden</VeitSsoLoginLink>  // im Header: …/auth/login?next=<diese Seite>
+authClient.logout()  /  useAuth().logout()                          // zentraler Logout
+```
+
+- **Anmelden** (Header, Buttons): `VeitSsoLoginLink` oder `useVeitSsoLoginHref(LOGIN_URL, next?)` zeigen direkt auf `LOGIN_URL?next=<aktuelle Seite>`. Kein Umweg über eine Seite der App.
+- **`veitSsoRoutes`** liefert die `<Route>`-Elemente für die alten Pfade; react-router (v6, v7) nimmt das Array in `<Routes>` wie einzelne Routen.
+  - `/anmelden`: `VeitSsoLoginPage`, ganze Seite ohne App-Rahmen (`AppShell variant="center"`). Ohne `?sso_error=` geht sie sofort weiter zu `LOGIN_URL?next=…`; mit Fehler zeigt sie ihn, „Erneut anmelden“ und „Zur Startseite“. Das ist auch der `deniedPath` von `registerFastifyOidc`.
+  - `/registrieren`: Registrierung beim Konto (`prompt=create`, `?next=` bleibt). Wer schon angemeldet ist, landet auf `next` in der App.
+  - `/passwort-vergessen`, `/passwort-neu`, `/e-mail-bestaetigen`: ins zentrale Konto.
+  - `paths: { login, register, account }` fügt Aliase hinzu, z. B. englische Pfade (`login: ['/login']`). Die Standardpfade stehen in `VEIT_SSO_DEFAULT_PATHS`.
+  - Texte: `t` (z. B. `veitAuthT(locale)`) oder `useT`, ein Hook, der in den Seiten läuft (für Apps, deren Sprache in einem Kontext unterhalb von `<Routes>` liegt). Ohne beides nach `<html lang>`.
+- Die Kontoseite ist `VeitSsoAccountSettings` mit `manageUrl={ACCOUNT_URL}`. Registrieren, Passwort vergessen und E-Mail bestätigen gibt es in der App nicht.
 
 `SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab, `SSO_ISSUER` steht in der Instanz-Datei. Alle drei gehören in `REQUIRED_VARS` von `deploy/release.conf`; `release.sh` prüft sie in der Instanz-Datei und in `STATE_DIR/env`. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
 

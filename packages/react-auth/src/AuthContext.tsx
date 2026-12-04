@@ -84,6 +84,11 @@ export function createAuthProvider<User>(client: AuthClient<User>, normalizeUser
   };
 }
 
+/** Like `useAuth`, but `null` outside an `AuthProvider` (for framework pages that also work without one). */
+export function useOptionalAuth<User>(): AuthContextValue<User> | null {
+  return useContext(AuthContext) as AuthContextValue<User> | null;
+}
+
 export function useAuth<User>() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');

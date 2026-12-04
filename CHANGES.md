@@ -1,5 +1,16 @@
 # Änderungen
 
+## Einheitliche Anmeldung in allen Apps
+
+Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md#im-web-überall-dieselbe-anmeldung).
+
+- `@veit/react-auth`:
+  - `veitSsoRoutes({ loginUrl, accountUrl, registerUrl?, t?, useT?, paths? })`: die `<Route>`-Elemente für `/anmelden`, `/registrieren`, `/passwort-vergessen`, `/passwort-neu`, `/e-mail-bestaetigen` (plus Aliase). Ersetzt die `AuthPages`/`LoginPage`/`AccountRedirect` der Apps.
+  - `VeitSsoLoginPage`: ganze Login-Seite ohne App-Rahmen; leitet sofort weiter, zeigt nur bei `?sso_error=` den Fehler.
+  - `VeitSsoAccountRedirect`: sofort zu einer Adresse, mit Spinner; `signedInTo` für schon Angemeldete.
+  - `useVeitSsoLoginHref`, `VeitSsoLoginLink`: „Anmelden“ direkt auf `…/auth/login?next=<aktuelle Seite>`.
+  - `veitSsoRegisterUrl`, `createOidcAuthClient(…).registerUrl(next)`, `useOptionalAuth`, Text `auth.sso_home`.
+
 ## Single Sign-on (ZITADEL)
 
 Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md).

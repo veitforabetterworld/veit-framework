@@ -55,8 +55,9 @@ export function registerFastifyAppSettings(app: FastifyInstance, options: Fastif
     return listSettings(settings, keys);
   });
   for (const root of roots) {
-    app.get(root, route, list);
-    app.put(root, route, save);
+    // Mit `ignoreTrailingSlash` (z. B. hochwasserdienst) ist `{prefix}/` schon dieselbe Route wie `{prefix}`.
+    if (!app.hasRoute({ method: 'GET', url: root })) app.get(root, route, list);
+    if (!app.hasRoute({ method: 'PUT', url: root })) app.put(root, route, save);
   }
 
   app.get(

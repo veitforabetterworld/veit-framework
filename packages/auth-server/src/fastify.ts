@@ -40,7 +40,7 @@ export type FastifyAuthOptions = {
   requireVerifiedEmail?: () => boolean | Promise<boolean>;
   /**
    * Limit of the open account routes (login, second factor, register, reset, confirm) per IP and window, and of
-   * logins per address. Default { max: 10, windowMs: 15 min }; false turns it off (tests only).
+   * logins per address. Default { max: 10, windowMs: 15 min }, off with NODE_ENV=test; false turns it off.
    */
   rateLimit?: { max: number; windowMs: number } | false;
 };
@@ -216,7 +216,10 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     });
   }
 
-  const limit = options.rateLimit === false ? null : (options.rateLimit ?? { max: 10, windowMs: 15 * 60_000 });
+  const limit =
+    options.rateLimit === false || (options.rateLimit === undefined && process.env.NODE_ENV === 'test')
+      ? null
+      : (options.rateLimit ?? { max: 10, windowMs: 15 * 60_000 });
   const byIp = limit ? createLimiter(limit.max, limit.windowMs) : null;
   const byEmail = limit ? createLimiter(limit.max, limit.windowMs) : null;
   /** Counts the request against the IP (and the address of a login); 429 `auth.rate_limited` over the limit. */

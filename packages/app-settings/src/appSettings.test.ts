@@ -168,8 +168,12 @@ describe('express router', () => {
       // null deletes a secret and clears a plain value.
       const cleared = await call('', 'PUT', { smtp_password: null, smtp_secure: null });
       assert.deepEqual(cleared.body, { settings: { smtp_host: 'mail', smtp_secure: '', smtp_password: { stored: false } } });
+      // Mit Schrägstrich am Ende (ältere Clients riefen `{prefix}/` auf): dieselben Routen statt 404.
+      assert.equal((await call('/')).status, 200);
+      assert.equal((await call('/', 'PUT', { smtp_host: 'mail' })).status, 200);
       admin = false;
       assert.equal((await call('/smtp_password/secret')).status, 403);
+      assert.equal((await call('/')).status, 403);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

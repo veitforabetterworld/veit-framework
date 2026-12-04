@@ -59,7 +59,7 @@ type FetchJson = <T>(url: string, init?: { method?: string; body?: unknown }) =>
 /** `all-or-selection`: all resources or a chosen set (default). `single`: exactly one resource, picked in a select. */
 export type VeitApiKeysResourceMode = 'all-or-selection' | 'single';
 
-/** Client for /me/api-keys of '@veit/api-keys/express' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
+/** Client for /me/api-keys of '@veit/api-keys/fastify' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
 export function createRestApiKeysClient(baseUrl: string, fetchJson: FetchJson): VeitApiKeysClient {
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
   return {

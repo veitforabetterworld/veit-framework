@@ -46,17 +46,18 @@ export function registerFastifyAppSettings(app: FastifyInstance, options: Fastif
       }
     };
 
-  app.get(prefix || '/', route, handle(async () => listSettings(settings, keys)));
-
-  app.put(
-    prefix || '/',
-    route,
-    handle(async (req) => {
-      const saved = await saveSettings(settings, keys, req.body, options.validate?.bind(options));
-      await options.onSaved?.(saved);
-      return listSettings(settings, keys);
-    }),
-  );
+  // Mit und ohne Schrägstrich am Ende: ältere Clients (und Express) riefen `{prefix}/` auf, Fastify trennt beides.
+  const roots = prefix ? [prefix, `${prefix}/`] : ['/'];
+  const list = handle(async () => listSettings(settings, keys));
+  const save = handle(async (req) => {
+    const saved = await saveSettings(settings, keys, req.body, options.validate?.bind(options));
+    await options.onSaved?.(saved);
+    return listSettings(settings, keys);
+  });
+  for (const root of roots) {
+    app.get(root, route, list);
+    app.put(root, route, save);
+  }
 
   app.get(
     `${prefix}/:key/secret`,

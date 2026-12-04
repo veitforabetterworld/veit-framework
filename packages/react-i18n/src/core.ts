@@ -79,21 +79,29 @@ function write(kind: 'localStorage' | 'sessionStorage', key: string, value: stri
   }
 }
 
+/** Sprach-Tag (`de`, `pt-br`, …), kleingeschrieben; `null`, wenn es keins ist. */
+export function normalizeVeitLocaleTag(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const tag = raw.trim().replace(/_/g, '-').toLowerCase();
+  return /^[a-z]{2,3}(-[a-z0-9]{1,8})*$/.test(tag) ? tag : null;
+}
+
 /**
- * Übernimmt alte Keys einmalig: Der erste gültige Wert landet unter `veit-locale`, wenn dort noch nichts Gültiges
- * steht. Alle alten Keys werden danach gelöscht.
+ * Übernimmt alte Keys einmalig: Der erste Wert, der ein Sprach-Tag ist, landet unter `veit-locale`, wenn dort noch
+ * keins steht. Alle alten Keys werden danach gelöscht. Ob die App die Sprache kennt, zählt erst beim Lesen (die
+ * Sprachen können vom Server nachkommen).
  */
-export function migrateVeitLocaleLegacyKeys<L extends string>(legacyStorageKeys: readonly string[], locales: readonly L[]): void {
+export function migrateVeitLocaleLegacyKeys(legacyStorageKeys: readonly string[]): void {
   const local = store('localStorage');
   if (!local || legacyStorageKeys.length === 0) return;
   try {
-    let current = matchVeitLocale(local.getItem(VEIT_LOCALE_STORAGE_KEY), locales);
+    let current = normalizeVeitLocaleTag(local.getItem(VEIT_LOCALE_STORAGE_KEY));
     for (const raw of legacyStorageKeys) {
       const key = raw.trim();
       if (!key || key === VEIT_LOCALE_STORAGE_KEY) continue;
       const old = local.getItem(key);
       if (old === null) continue;
-      const match = matchVeitLocale(old, locales);
+      const match = normalizeVeitLocaleTag(old);
       if (!current && match) {
         local.setItem(VEIT_LOCALE_STORAGE_KEY, match);
         current = match;

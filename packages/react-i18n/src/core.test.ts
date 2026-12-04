@@ -46,17 +46,17 @@ describe('core', () => {
 
   it('übernimmt alte Keys einmal und löscht sie', () => {
     localStorage.setItem('tracker-locale', 'en');
-    localStorage.setItem('kaputt', 'xx');
-    migrateVeitLocaleLegacyKeys(['kaputt', 'tracker-locale'], LOCALES);
+    localStorage.setItem('kaputt!', 'x y');
+    migrateVeitLocaleLegacyKeys(['kaputt!', 'tracker-locale']);
     expect(localStorage.getItem(VEIT_LOCALE_STORAGE_KEY)).toBe('en');
     expect(localStorage.getItem('tracker-locale')).toBeNull();
-    expect(localStorage.getItem('kaputt')).toBeNull();
+    expect(localStorage.getItem('kaputt!')).toBeNull();
   });
 
   it('ein vorhandener veit-locale-Wert gewinnt gegen alte Keys', () => {
     localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'de');
     localStorage.setItem('alt', 'en');
-    migrateVeitLocaleLegacyKeys(['alt'], LOCALES);
+    migrateVeitLocaleLegacyKeys(['alt']);
     expect(localStorage.getItem(VEIT_LOCALE_STORAGE_KEY)).toBe('de');
     expect(localStorage.getItem('alt')).toBeNull();
   });

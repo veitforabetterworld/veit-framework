@@ -75,7 +75,7 @@ Wer einen allgemeinen Text anders will, liefert ihn unter dem Code (`network`, `
 
 ### Ohne Kataloge: `VeitLocaleProvider`, `useVeitLocale`
 
-Für Apps, deren Texte zur Laufzeit kommen (Plenivo lädt sie vom Server und hat mehr als zwei Sprachen): `<VeitLocaleProvider locales={[…]} legacyStorageKeys?>` regelt Sprache, Speicher, Kontosprache und `<html lang>`; `useVeitLocale()` → `{ locale, locales, setLocale, accountLocale, setAccountLocale }`. `VeitLocaleSwitch` schaltet dann reihum. `createVeitI18n` baut darauf auf.
+Für Apps, deren Texte zur Laufzeit kommen (Plenivo lädt sie vom Server und hat mehr als zwei Sprachen): `<VeitLocaleProvider locales={[…]} legacyStorageKeys?>` regelt Sprache, Speicher, Kontosprache und `<html lang>`; `useVeitLocale()` → `{ locale, locales, setLocale, accountLocale, setAccountLocale }`. `VeitLocaleSwitch` schaltet dann reihum. `locales` darf sich ändern (Liste vom Server nachgeladen): Der Provider bestimmt die Sprache dann neu, eine gespeicherte Wahl wie `fr` greift, sobald die App sie kennt. Alte Keys werden darum ohne Abgleich mit `locales` übernommen. `createVeitI18n` baut darauf auf.
 
 ### Ohne React
 

@@ -67,7 +67,7 @@ export function VeitLocaleProvider<L extends string = string>({
   accountLocale: accountLocaleProp,
 }: VeitLocaleProviderProps<L>) {
   const [locale, setLocaleState] = useState<L>(() => {
-    migrateVeitLocaleLegacyKeys(legacyStorageKeys ?? [], locales);
+    migrateVeitLocaleLegacyKeys(legacyStorageKeys ?? []);
     return initialVeitLocale(locales);
   });
   const authLocale = useAuthLocale();
@@ -79,17 +79,15 @@ export function VeitLocaleProvider<L extends string = string>({
   // Während des Renderns, damit tr() und Formatierer in derselben Runde die neue Sprache sehen.
   setActiveLocale(locale);
 
-  // Liegt die Sprache nicht (mehr) unter den Sprachen der App (z. B. Liste nachgeladen), gilt die beste passende.
+  // Neu bestimmen, wenn das Konto geladen ist oder die Sprachen der App sich ändern (z. B. vom Server nachgeladen):
+  // Wahl im Tab, sonst Kontosprache, sonst Wahl des Browsers, sonst Browser-Sprache. Die Kontosprache wird gespeichert.
+  const localesKey = locales.join(',');
   useEffect(() => {
-    if (!locales.includes(locale)) setLocaleState(initialVeitLocale(locales));
-  }, [locales, locale]);
-
-  // Kontosprache übernehmen, außer im Tab wurde bewusst umgeschaltet.
-  useEffect(() => {
-    if (!accountLocale || readVeitSessionLocale(locales)) return;
-    storeVeitLocale(accountLocale);
-    setLocaleState(accountLocale);
-  }, [accountLocale, locales]);
+    const session = readVeitSessionLocale(locales);
+    if (!session && accountLocale) storeVeitLocale(accountLocale);
+    setLocaleState(session ?? accountLocale ?? initialVeitLocale(locales));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locales über localesKey
+  }, [accountLocale, localesKey]);
 
   // Abgemeldet: die Wahl für den Tab gilt nicht mehr.
   useEffect(() => {

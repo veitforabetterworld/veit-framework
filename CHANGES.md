@@ -13,7 +13,7 @@ Stand 2026-12-04. Hosts bauen keine eigene Anmeldung, Admin-Prüfung oder Sitzun
 - `registerFastifyAuth`:
   - `requireAdmin` (401, 403 `auth.admin_required`) ersetzt Host-Middleware wie `adminAuth.ts`.
   - `is_admin` steht in `/me`, `/auth/session` und den Login-Antworten; `extendUser` dafür entfällt.
-  - `requireVerifiedEmail: () => boolean`: Unbestätigte Konten (außer Admins) bekommen 403 `auth.email_not_verified` von `requireUser` und `requireAdmin`. Anmelden, Abmelden, Bestätigen, Link neu anfordern und Passwort zurücksetzen bleiben offen.
+  - `requireVerifiedEmail: () => boolean`: Unbestätigte Konten (außer Admins) bekommen auf jeder Route der Instanz 403 `auth.email_not_verified`, auch auf Host-Routen und `/me/api-keys`. Anmelden, Abmelden, Bestätigen, Link neu anfordern und Passwort zurücksetzen bleiben offen. Ersetzt Host-Hooks wie `OPEN_WHILE_UNVERIFIED`.
   - Login-Limit: Login, zweiter Faktor, Registrierung, Bestätigung und Reset höchstens 10-mal je IP in 15 Minuten, Logins zusätzlich je Adresse; danach 429 `auth.rate_limited` mit `Retry-After`. Option `rateLimit`.
 - `@veit/react-auth`: `VeitWireUser.is_admin`; Texte für `auth.rate_limited`, `auth.email_not_verified`, `auth.admin_required`.
 

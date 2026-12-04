@@ -34,8 +34,8 @@ export type FastifyAuthOptions = {
   attachEverywhere?: boolean;
   /**
    * When it returns true, an account without a confirmed address may only sign in and out, confirm, ask for the link
-   * again and reset the password: requireUser and requireAdmin answer 403 `auth.email_not_verified`. Admins are
-   * exempt. Default: off.
+   * again and reset the password: every other route of the instance (also the host's own) answers 403
+   * `auth.email_not_verified`. Admins are exempt. Default: off.
    */
   requireVerifiedEmail?: () => boolean | Promise<boolean>;
   /**
@@ -172,13 +172,15 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     if (!getAuthUser(req)) return deny(reply, 401, 'auth.unauthenticated');
   };
 
+  /** An account that has to confirm its address first (see requireVerifiedEmail). */
+  const mustVerify = async (user: AuthUserRecord) =>
+    !user.emailVerifiedAt && !user.isAdmin && Boolean(await options.requireVerifiedEmail?.());
+
   const requireUser: preHandlerAsyncHookHandler = async (req, reply) => {
     await attachUser.call(app, req, reply);
     const user = getAuthUser(req);
     if (!user) return deny(reply, 401, 'auth.unauthenticated');
-    if (!user.emailVerifiedAt && !user.isAdmin && (await options.requireVerifiedEmail?.())) {
-      return deny(reply, 403, 'auth.email_not_verified');
-    }
+    if (await mustVerify(user)) return deny(reply, 403, 'auth.email_not_verified');
   };
 
   const requireAdmin: preHandlerAsyncHookHandler = async (req, reply) => {
@@ -188,6 +190,31 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
   };
 
   if (options.attachEverywhere !== false) app.addHook('onRequest', attachUser);
+
+  if (options.requireVerifiedEmail) {
+    const openRoutes = new Set(
+      [
+        'POST /auth/register',
+        'POST /auth/login',
+        'POST /auth/login/mfa',
+        'POST /auth/login/mfa/email',
+        'POST /auth/logout',
+        'POST /auth/verify-email',
+        'POST /auth/verification/resend',
+        'POST /auth/password-reset',
+        'POST /auth/password-reset/confirm',
+        'GET /auth/session',
+        'GET /auth/suggest-password',
+      ].map((route) => route.replace(' ', ` ${prefix}`)),
+    );
+    // Every route of the instance, also the host's own and those of other framework packages (e.g. /me/api-keys).
+    app.addHook('preHandler', async (req, reply) => {
+      if (!req.routeOptions.url || openRoutes.has(`${req.method} ${req.routeOptions.url}`)) return;
+      await attachUser.call(app, req, reply);
+      const user = getAuthUser(req);
+      if (user && (await mustVerify(user))) return deny(reply, 403, 'auth.email_not_verified');
+    });
+  }
 
   const limit = options.rateLimit === false ? null : (options.rateLimit ?? { max: 10, windowMs: 15 * 60_000 });
   const byIp = limit ? createLimiter(limit.max, limit.windowMs) : null;

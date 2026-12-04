@@ -204,6 +204,7 @@ describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () 
     });
     app.get('/eigen', { preHandler: auth.requireUser }, async () => ({ ok: true }));
     app.get('/admin', { preHandler: auth.requireAdmin }, async () => ({ ok: true }));
+    app.get('/frei', async () => ({ ok: true }));
     await app.ready();
   });
   after(() => app.close());
@@ -225,6 +226,8 @@ describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () 
     assert.equal((await get('/admin', 'neu')).json().code, 'auth.email_not_verified');
     assert.equal((await get('/eigen', 'admin')).statusCode, 200);
     assert.equal((await get('/eigen', 'ok')).statusCode, 200);
+    assert.equal((await get('/frei', 'neu')).json().code, 'auth.email_not_verified');
+    assert.equal((await get('/frei')).statusCode, 200);
     assert.equal((await get('/v1/auth/session', 'neu')).statusCode, 404);
     assert.equal((await get('/auth/session', 'neu')).json().user.is_admin, false);
     verify = false;

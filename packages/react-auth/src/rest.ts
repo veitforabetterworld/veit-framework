@@ -126,6 +126,7 @@ export type VeitWireUser = {
   email_verified_at: string | null;
   mfa_enabled: boolean;
   mfa_method: 'totp' | 'email' | null;
+  is_admin: boolean;
   created_at: string;
   [extra: string]: unknown;
 };

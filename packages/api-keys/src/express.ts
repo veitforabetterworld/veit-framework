@@ -8,7 +8,7 @@ export type ExpressApiKeysOptions = {
   service: ApiKeyService;
   /** Request header with the key; default 'X-API-Key'. */
   header?: string;
-  /** Signed-in user of the request (e.g. getAuthUser from '@veit/auth-server/express'), or null. */
+  /** Signed-in user of the request (e.g. getAuthUser from '@veit/auth-server/fastify'), or null. */
   userId: (req: Request) => UserId | null;
 };
 

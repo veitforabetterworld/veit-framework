@@ -23,6 +23,8 @@ export type AuthUserRecord = {
   mfaTotpSetupExpiresAt: Date | null;
   mfaEmailSetupCodeHash: string | null;
   mfaEmailSetupExpiresAt: Date | null;
+  /** Admin of the instance (users.is_admin). */
+  isAdmin: boolean;
   createdAt: Date;
 };
 
@@ -76,8 +78,12 @@ export interface AuthStore {
   findUserByVerificationToken(token: string): Promise<AuthUserRecord | null>;
   insertUser(user: NewAuthUser): Promise<UserId>;
   updateUser(id: UserId, patch: AuthUserPatch): Promise<void>;
-  /** Removes the user (hard or soft, the host decides) together with its sessions and challenges. */
+  /** Removes the user (hard or soft, see createPgAuthStore) together with its sessions and challenges. */
   deleteUser(id: UserId): Promise<void>;
+  /** Number of admins, without `exceptUserId` when given. */
+  countAdmins(exceptUserId?: UserId): Promise<number>;
+  /** Makes the user an admin when the instance has none yet (atomic); true when it did. */
+  makeFirstAdmin(userId: UserId): Promise<boolean>;
 
   createSession(session: NewSession): Promise<void>;
   /** The user of a valid (not revoked, not expired) session, or null. */

@@ -198,6 +198,25 @@ await runMigrationsWithPool(pool, {
   `--check` ist ein Trockenlauf mit Exitcode: 0 = nichts offen, 3 = SQL- oder Code-Migration offen oder Baseline
   würde verbucht, sonst Fehler. `prepareSteps` zählen nicht (idempotent). release.sh nutzt das für die Sicherung.
 
+## Self-hosted Runner auf dem Host
+
+Private Repos verbrauchen auf GitHub-Runnern Actions-Minuten. Stattdessen können CI und Deploy auf einem Runner
+auf dem Pi laufen; ohne Repo-Variablen bleibt alles auf `ubuntu-latest`.
+
+1. Einrichten (einmalig, als root): `scripts/deploy/setup-gh-runner.sh <owner> <repo>...`. Je Repo ein Runner unter
+   `/srv/gh-runner/<repo>`, User `gh-runner` (ohne sudo, Gruppe docker), Label `veit-pi`, systemd-Unit
+   `veit-gh-runner@<repo>` in der Slice `veit-ci.slice` (Standard: 3 GB, 3 Kerne, niedrige CPU-/IO-Gewichtung).
+   Registrierungstokens legt man vorher als Dateien ab (siehe Kopf des Skripts).
+2. Repo-Variablen: `CI_RUNNER=veit-pi` (die Reusable-Workflows und die Projekt-CI nutzen
+   `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`) und für den Deploy `DEPLOY_SSH_CONNECT_HOST=127.0.0.1`.
+   Der Deploy geht dann per SSH an localhost, prüft den Host-Schlüssel aber weiter unter `SSH_HOST`.
+3. Projekt-CI: Service-Container mit zufälligem Host-Port (`ports: ['5432']`, Port über
+   `job.services.<name>.ports['5432']`), weil 5432 auf dem Host belegt ist; kein sudo/apt (Pakete installiert das
+   Setup-Skript), `playwright install` ohne `--with-deps` auf self-hosted, pip nur in einem venv.
+
+Nur für private Repos, in die ausschließlich der Besitzer pusht: Die Gruppe docker ist root-gleich, und ein Runner an
+einem öffentlichen Repo würde Code aus Fork-PRs auf dem Host ausführen. Zurück auf GitHub-Runner: `CI_RUNNER` löschen.
+
 ## Grenzen
 
 - Migrationen werden beim Rollback nicht zurückgedreht (siehe Schritt 8).

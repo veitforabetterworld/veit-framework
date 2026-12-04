@@ -6,6 +6,16 @@ Stand 2026-12-03. Exporte unverändert.
 
 - `@veit/react-controls`: `VeitSelect` (mit `VeitSelectOption`, `VeitSelectProps`) liegt jetzt in `VeitSelect.tsx` statt in `VeitFormPrimitives.tsx`. Ein Bundle, das nur `VeitInput`, `VeitField` oder eine der Klassen-Konstanten nutzt, zieht damit nicht mehr Radix Select samt Floating UI mit (in lampdesigner gut 85 kB auf der Startseite). Der Import über `@veit/react-controls` bleibt gleich.
 
+## Einheitliche Darstellung System/Hell/Dunkel (`@veit/react-theme`)
+
+Stand 2026-12-03. Neues Paket, additiv; Projekte stellen nacheinander um (Anleitung in `packages/react-theme/README.md`).
+
+- Neues Paket `@veit/react-theme`: `VeitThemeProvider` (`themeColors`, `legacyStorageKeys`), `useVeitTheme()` mit `choice`, `resolved`, `setChoice`, `cycle`, `VeitThemeSwitch` (Icon-Knopf Monitor/Sonne/Mond, schaltet System → Hell → Dunkel → System, Beschriftung „Darstellung: …“ de/en). Standard ist System, folgt der Systemeinstellung live. Speicher `localStorage["veit-theme"]` = `light`/`dark`, System = kein Eintrag; `data-theme="light|dark"` an `<html>` immer gesetzt; `<meta name="theme-color">` passend zum Modus.
+- Boot-Skript `boot/veit-theme-boot.js` gegen Aufblitzen (extern, CSP `script-src 'self'`), eingebunden über das Vite-Plugin `veitThemeBoot` aus `@veit/react-theme/vite`. Ein Test prüft, dass Boot-Skript und Provider in allen Fällen dasselbe Ergebnis liefern.
+- `@veit/react-controls`: `VeitAppHeader` hat den Slot `themeSwitch` (rechts, vor `tools`). `theme.css` setzt `color-scheme` (`:root` dunkel, `[data-theme="light"]` hell).
+- `scripts/check-theme-logic.mjs`: findet eigene Theme-Logik in Projekten (Warnung, mit `--strict` Fehler).
+- CI: Job `react-theme` (Typecheck von react-controls und react-theme, vitest).
+
 ## Sicherung nur bei offener Migration, Host-Check-Entwarnung, FSTDEP023
 
 Stand 2026-12-01.

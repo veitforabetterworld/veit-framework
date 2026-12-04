@@ -4,13 +4,18 @@ export type VeitAppHeaderProps = {
   brand?: ReactNode;
   nav?: ReactNode;
   tools?: ReactNode;
+  /**
+   * Platz für den Theme-Schalter (`<VeitThemeSwitch />` aus `@veit/react-theme`): rechts, vor `tools` (Sprache, Konto).
+   * In allen Projekten hier einsetzen, nicht in `tools`.
+   */
+  themeSwitch?: ReactNode;
   className?: string;
   /** `compact` bleibt auch auf schmalen Screens eine Zeile. */
   density?: 'regular' | 'compact';
 };
 
 /** App-Leiste ohne Markenname und ohne Routen. Der Host füllt die Slots. */
-export function VeitAppHeader({ brand, nav, tools, className = '', density = 'regular' }: VeitAppHeaderProps) {
+export function VeitAppHeader({ brand, nav, tools, themeSwitch, className = '', density = 'regular' }: VeitAppHeaderProps) {
   const bar =
     density === 'compact'
       ? 'flex-row flex-nowrap items-center gap-2 px-3 py-2'
@@ -23,8 +28,11 @@ export function VeitAppHeader({ brand, nav, tools, className = '', density = 're
       {nav ? (
         <div className={density === 'compact' ? 'min-w-0 flex-1' : 'min-w-0 w-full flex-1 sm:w-auto'}>{nav}</div>
       ) : null}
-      {tools ? (
-        <div className={`flex items-center gap-2 ${density === 'compact' ? 'shrink-0' : 'min-w-0 flex-wrap'}`}>{tools}</div>
+      {tools || themeSwitch ? (
+        <div className={`flex items-center gap-2 ${density === 'compact' ? 'shrink-0' : 'min-w-0 flex-wrap'}`}>
+          {themeSwitch}
+          {tools}
+        </div>
       ) : null}
     </header>
   );

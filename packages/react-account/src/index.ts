@@ -24,6 +24,7 @@ export {
   type VeitMfaSetupStartActionsProps,
 } from './mfaSetup.js';
 export { VeitAccountSettings, type VeitAccountSettingsUser } from './VeitAccountSettings.js';
+export { VeitSsoAccountSettings, type VeitSsoAccountUser } from './VeitSsoAccountSettings.js';
 export {
   VeitAccountSessionsSection,
   VeitSessionClientIcon,

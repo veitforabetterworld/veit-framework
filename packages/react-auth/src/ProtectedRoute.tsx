@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.js';
 
@@ -16,6 +16,7 @@ export function ProtectedRoute<User>({
   loginPath = '/login',
   loadingFallback,
   nextParam,
+  external = false,
 }: {
   children: React.ReactNode;
   loginPath?: string;
@@ -26,11 +27,22 @@ export function ProtectedRoute<User>({
    * only router state carries the page, as before.
    */
   nextParam?: string;
+  /**
+   * The login is a server route (SSO, `@veit/oidc-client`): leave the app with a full page load instead of a router
+   * navigation. The page always goes along as `?next=` (or `nextParam`).
+   */
+  external?: boolean;
 }) {
   const { user, loading } = useAuth<User>();
   const location = useLocation();
+  const here = `${location.pathname}${location.search}${location.hash}`;
+  const leave = external && !loading && !user;
 
-  if (loading) return <>{loadingFallback ?? null}</>;
+  useEffect(() => {
+    if (leave) window.location.assign(veitLoginPathWithNext(loginPath, here, nextParam ?? 'next'));
+  }, [leave, loginPath, here, nextParam]);
+
+  if (loading || leave) return <>{loadingFallback ?? null}</>;
   if (!user) {
     const to = nextParam
       ? veitLoginPathWithNext(loginPath, `${location.pathname}${location.search}${location.hash}`, nextParam)

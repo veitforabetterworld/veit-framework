@@ -11,6 +11,10 @@ export function userJson(user: AuthUserRecord) {
     email_verified_at: user.emailVerifiedAt?.toISOString() ?? null,
     mfa_enabled: user.mfaEnabled,
     mfa_method: user.mfaMethod,
+    is_admin: user.isAdmin,
+    picture_url: user.pictureUrl,
+    locale: user.locale ?? null,
+    sso: user.idpSubject !== null,
     created_at: user.createdAt.toISOString(),
   };
 }

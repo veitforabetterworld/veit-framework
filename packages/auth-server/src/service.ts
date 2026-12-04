@@ -29,8 +29,16 @@ export type AuthServiceOptions = {
   verifyEmailUrl?: (token: string, origin: string) => string;
   /** Link in the reset mail; default `${origin}/reset-password?token=…`. */
   resetPasswordUrl?: (token: string, origin: string) => string;
-  /** Called before a user is deleted, e.g. to keep the last admin or remove owned data. May throw an AuthError. */
+  /**
+   * Called before a user is deleted, e.g. to remove owned data. May throw an AuthError. The last admin is kept by the
+   * service itself (auth.last_admin).
+   */
   beforeDeleteUser?: (userId: UserId) => Promise<void>;
+  /**
+   * First setup: while the instance has no admin, the first registered account becomes one, without waiting for the
+   * e-mail confirmation (SMTP is often set in the admin area). Default false.
+   */
+  firstAccountIsAdmin?: boolean;
   /** Called after a user has verified the e-mail address (e.g. to grant the first admin). */
   afterEmailVerified?: (userId: UserId) => Promise<void>;
   /** Called after a registration (e.g. to make the very first account an admin while no mail can be sent yet). */
@@ -64,6 +72,15 @@ const BCRYPT_ROUNDS = 12;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOUCH_INTERVAL_MS = 5 * 60_000;
 
+/** Compared when the address is unknown, so a login takes as long with and without an account. */
+let dummyHash: Promise<string> | null = null;
+const passwordMatches = async (password: string, hash: string | null): Promise<boolean> => {
+  if (hash) return bcrypt.compare(password, hash);
+  dummyHash ??= bcrypt.hash('veit-auth-dummy-password', BCRYPT_ROUNDS);
+  await bcrypt.compare(password, await dummyHash);
+  return false;
+};
+
 const POLICY_CODES: Record<PasswordPolicyErrorCode, [string, number]> = {
   check_unavailable: ['auth.password_check_unavailable', 503],
   too_short: ['auth.password_too_short', 400],
@@ -83,6 +100,12 @@ const MFA_RESET: AuthUserPatch = {
 
 export function sha256hex(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+/** Claim `locale` (BCP 47, z. B. `de`, `en-US`, `de_CH`) als kleingeschriebenes Tag mit Bindestrich, höchstens 35 Zeichen. */
+export function normalizeLocaleClaim(raw: string): string | null {
+  const tag = raw.trim().replace(/_/g, '-').toLowerCase().slice(0, 35);
+  return /^[a-z]{2,3}(-[a-z0-9]{1,8})*$/.test(tag) ? tag : null;
 }
 
 export function normalizeEmail(email: string): string {
@@ -117,7 +140,7 @@ async function strongPassword(password: string): Promise<void> {
 
 /**
  * Account flows independent of the web framework. Every failure is an AuthError with an i18n code; the transport
- * (see '@veit/auth-server/express') turns results into cookies and JSON.
+ * ('@veit/auth-server/fastify') turns results into cookies and JSON.
  */
 /** A mail that cannot be sent becomes 'auth.mail_unavailable' (503) instead of a bare 500. */
 async function mail(send: () => Promise<void>): Promise<void> {
@@ -141,6 +164,7 @@ export class AuthService {
 
   constructor(options: AuthServiceOptions) {
     this.o = {
+      firstAccountIsAdmin: false,
       sessionLifetimeSec: 7 * 24 * 3600,
       verificationValidHours: 24,
       passwordResetValidMinutes: 60,
@@ -179,7 +203,7 @@ export class AuthService {
     return user;
   }
 
-  private async newSession(userId: UserId, req: RequestInfo): Promise<{ token: string; expiresAt: Date }> {
+  private async newSession(userId: UserId, req: RequestInfo, idpSid: string | null = null): Promise<{ token: string; expiresAt: Date }> {
     const token = newToken();
     const expiresAt = new Date(Date.now() + this.o.sessionLifetimeSec * 1000);
     await this.store.createSession({
@@ -189,6 +213,7 @@ export class AuthService {
       ipAddress: req.ip?.slice(0, 45) ?? null,
       userAgent: req.userAgent?.slice(0, 512) ?? null,
       deviceName: req.deviceName ?? null,
+      idpSid,
     });
     return { token, expiresAt };
   }
@@ -238,6 +263,7 @@ export class AuthService {
         emailVerificationExpiresAt: expires,
       });
     }
+    if (this.o.firstAccountIsAdmin) await this.store.makeFirstAdmin(id);
     await this.o.afterRegister?.(id);
     const session = await this.newSession(id, req);
     // The account stands even when the mail fails; the user can ask for the link again later.
@@ -281,7 +307,7 @@ export class AuthService {
     const email = normalizeEmail(emailRaw);
     if (!email || !password) authFail('auth.login_credentials_required', 400);
     const user = await this.store.findUserByEmail(email);
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) authFail('auth.invalid_credentials', 401);
+    if (!(await passwordMatches(password, user?.passwordHash || null)) || !user) authFail('auth.invalid_credentials', 401);
     const warning = await evaluatePasswordSecurity(password, { failClosed: false });
     const passwordInsecure = !warning.safe;
     const passwordSecurityReasons = [...warning.reasons];
@@ -372,6 +398,74 @@ export class AuthService {
     return this.newSession(userId, req);
   }
 
+  // ---------------------------------------------------------------- single sign-on
+
+  /**
+   * A login the identity provider has proven (OIDC callback): finds the account by `sub`, else links an account with
+   * the same, confirmed address, else creates one. Name, address, picture and the admin role always follow the
+   * identity provider. Opens a session that remembers the provider's session id for back-channel logout.
+   */
+  async signInWithIdp(
+    identity: {
+      subject: string;
+      email: string;
+      emailVerified: boolean;
+      firstName: string;
+      lastName: string;
+      pictureUrl?: string | null;
+      /** Sprache des Kontos; fehlt der Claim, bleibt die gespeicherte. */
+      locale?: string | null;
+      isAdmin: boolean;
+      /** Alle Rollen dieses Projekts aus dem Token; die Benutzerliste im Adminbereich zeigt sie. */
+      roles?: readonly string[];
+      sid?: string | null;
+    },
+    req: RequestInfo,
+  ): Promise<{ user: AuthUserRecord; session: { token: string; expiresAt: Date }; created: boolean }> {
+    const email = normalizeEmail(identity.email);
+    if (!identity.subject || !EMAIL_RE.test(email)) authFail('auth.sso_identity_invalid', 400);
+    let user = await this.store.findUserByIdpSubject(identity.subject);
+    let created = false;
+    if (!user) {
+      // Only a confirmed address may take over an existing local account.
+      const byEmail = identity.emailVerified ? await this.store.findUserByEmail(email) : null;
+      if (byEmail && byEmail.idpSubject && byEmail.idpSubject !== identity.subject) authFail('auth.sso_account_taken', 409);
+      if (byEmail) {
+        user = byEmail;
+      } else {
+        if (!identity.emailVerified) authFail('auth.sso_email_not_verified', 403);
+        const id = await this.store.insertSsoUser({
+          idpSubject: identity.subject,
+          email,
+          firstName: identity.firstName.trim().slice(0, 255) || email,
+          lastName: identity.lastName.trim().slice(0, 255),
+        });
+        user = await this.requireUser(id);
+        created = true;
+      }
+    }
+    await this.store.updateUser(user.id, {
+      idpSubject: identity.subject,
+      email,
+      firstName: identity.firstName.trim().slice(0, 255) || user.firstName,
+      lastName: identity.lastName.trim().slice(0, 255),
+      pictureUrl: identity.pictureUrl ?? null,
+      ...(identity.locale ? { locale: normalizeLocaleClaim(identity.locale) } : {}),
+      isAdmin: identity.isAdmin,
+      ...(identity.roles ? { idpRoles: [...identity.roles] } : {}),
+      ...(identity.emailVerified && !user.emailVerifiedAt
+        ? { emailVerifiedAt: new Date(), emailVerificationToken: null, emailVerificationExpiresAt: null }
+        : {}),
+    });
+    const session = await this.newSession(user.id, req, identity.sid ?? null);
+    return { user: await this.requireUser(user.id), session, created };
+  }
+
+  /** Back-channel logout of the identity provider: ends the matching sessions. */
+  async logoutFromIdp(input: { sid?: string | null; subject?: string | null }): Promise<number> {
+    return this.store.revokeSessionsByIdp(input);
+  }
+
   async logout(token: string | null | undefined): Promise<void> {
     if (token) await this.store.revokeSessionByToken(token);
   }
@@ -440,6 +534,7 @@ export class AuthService {
   ): Promise<{ token: string; expiresAt: Date }> {
     const user = await this.requireUser(userId);
     await strongPassword(newPassword);
+    if (!user.passwordHash) authFail('auth.sso_only', 403);
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) authFail('auth.wrong_password', 400);
     await this.store.updateUser(user.id, { passwordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) });
     await this.store.revokeAllSessions(user.id);
@@ -477,9 +572,17 @@ export class AuthService {
   }
 
   async deleteAccount(userId: UserId): Promise<void> {
-    await this.requireUser(userId);
+    const user = await this.requireUser(userId);
+    if (user.isAdmin) await this.keepAnAdmin(user.id);
     await this.o.beforeDeleteUser?.(userId);
     await this.store.deleteUser(userId);
+  }
+
+  // ---------------------------------------------------------------- admins
+
+  /** auth.last_admin (400) when no other admin is left. */
+  private async keepAnAdmin(userId: UserId): Promise<void> {
+    if ((await this.store.countAdmins(userId)) === 0) authFail('auth.last_admin', 400);
   }
 
   // ---------------------------------------------------------------- MFA setup
@@ -544,6 +647,7 @@ export class AuthService {
 
   async disableMfa(userId: UserId, currentPassword: string): Promise<void> {
     const user = await this.requireUser(userId);
+    if (!user.passwordHash) authFail('auth.sso_only', 403);
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) authFail('auth.wrong_password', 400);
     if (user.mfaEnabled) await this.store.updateUser(user.id, MFA_RESET);
   }

@@ -12,7 +12,8 @@ export type AuthUserRecord = {
   email: string;
   firstName: string;
   lastName: string;
-  passwordHash: string;
+  /** null for an account that only signs in through the identity provider (SSO). */
+  passwordHash: string | null;
   emailVerifiedAt: Date | null;
   emailVerificationToken: string | null;
   emailVerificationExpiresAt: Date | null;
@@ -23,6 +24,22 @@ export type AuthUserRecord = {
   mfaTotpSetupExpiresAt: Date | null;
   mfaEmailSetupCodeHash: string | null;
   mfaEmailSetupExpiresAt: Date | null;
+  /** Admin of the instance (users.is_admin). */
+  isAdmin: boolean;
+  /** `sub` at the identity provider (SSO), null for a local account. */
+  idpSubject: string | null;
+  /** Profile picture from the identity provider. */
+  pictureUrl: string | null;
+  /**
+   * Sprache des zentralen Kontos (Claim `locale`, bei ZITADEL `preferredLanguage`), z. B. `de`; null ohne Angabe.
+   * Optional, damit eigene Stores ohne Spalte weiter passen.
+   */
+  locale?: string | null;
+  /**
+   * Rollen dieses Projekts beim letzten Login über das zentrale Konto (z. B. `['admin', 'user']`); null ohne SSO-Login.
+   * Optional wie `locale`.
+   */
+  idpRoles?: string[] | null;
   createdAt: Date;
 };
 
@@ -53,6 +70,8 @@ export type NewSession = {
   ipAddress: string | null;
   userAgent: string | null;
   deviceName: string | null;
+  /** Session id (`sid`) at the identity provider, for back-channel logout. */
+  idpSid?: string | null;
 };
 
 export type MfaChallengeRecord = {
@@ -76,8 +95,18 @@ export interface AuthStore {
   findUserByVerificationToken(token: string): Promise<AuthUserRecord | null>;
   insertUser(user: NewAuthUser): Promise<UserId>;
   updateUser(id: UserId, patch: AuthUserPatch): Promise<void>;
-  /** Removes the user (hard or soft, the host decides) together with its sessions and challenges. */
+  /** Removes the user (hard or soft, see createPgAuthStore) together with its sessions and challenges. */
   deleteUser(id: UserId): Promise<void>;
+  /** Number of admins, without `exceptUserId` when given. */
+  countAdmins(exceptUserId?: UserId): Promise<number>;
+  /** Makes the user an admin when the instance has none yet (atomic); true when it did. */
+  makeFirstAdmin(userId: UserId): Promise<boolean>;
+  /** The user linked to this `sub` of the identity provider. */
+  findUserByIdpSubject(subject: string): Promise<AuthUserRecord | null>;
+  /** A user that exists only at the identity provider: no password, address confirmed there. */
+  insertSsoUser(user: { idpSubject: string; email: string; firstName: string; lastName: string }): Promise<UserId>;
+  /** Ends the sessions of an identity-provider session (`sid`); without sid all sessions of the `sub`. */
+  revokeSessionsByIdp(input: { sid?: string | null; subject?: string | null }): Promise<number>;
 
   createSession(session: NewSession): Promise<void>;
   /** The user of a valid (not revoked, not expired) session, or null. */

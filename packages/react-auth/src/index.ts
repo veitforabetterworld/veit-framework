@@ -1,4 +1,4 @@
-export { createAuthProvider, useAuth, type AuthContextValue } from './AuthContext.js';
+export { createAuthProvider, useAuth, useOptionalAuth, type AuthContextValue } from './AuthContext.js';
 export { ProtectedRoute, veitLoginPathWithNext } from './ProtectedRoute.js';
 export { resolvePostLoginPath, safeNextParam } from './postLoginPath.js';
 export { useRedirectIfAuthenticated } from './useRedirectIfAuthenticated.js';
@@ -6,6 +6,19 @@ export { LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordForm, Passwor
 export type { PasswordLoginFormProps } from './forms.js';
 export type { AuthClient, AuthLoginResult, AuthRegisterInput, AuthMfaMethod } from './types.js';
 export { VerifyEmailView } from './VerifyEmailView.js';
+export {
+  createOidcAuthClient,
+  useVeitSsoLoginHref,
+  VEIT_SSO_DEFAULT_PATHS,
+  VeitSsoAccountRedirect,
+  VeitSsoLogin,
+  VeitSsoLoginLink,
+  VeitSsoLoginPage,
+  veitSsoRegisterUrl,
+  veitSsoRoutes,
+  type VeitSsoRoutePaths,
+  type VeitSsoRoutesOptions,
+} from './sso.js';
 export {
   createRestAuthClient,
   isVeitNetworkError,

@@ -9,7 +9,7 @@ export type VeitApiErrorExtra = {
   detail?: string;
   /** Names of the invalid fields of a validation error. */
   fields?: string[];
-  /** Error code per invalid field, from a body `fields: { name: code }` (e.g. '@veit/app-settings/express'). */
+  /** Error code per invalid field, from a body `fields: { name: code }` (e.g. '@veit/app-settings/fastify'). */
   fieldErrors?: Record<string, string>;
   cause?: unknown;
 };
@@ -126,6 +126,9 @@ export type VeitWireUser = {
   email_verified_at: string | null;
   mfa_enabled: boolean;
   mfa_method: 'totp' | 'email' | null;
+  is_admin: boolean;
+  /** Sprache des zentralen Kontos (SSO), z. B. `de`; null ohne Angabe. `@veit/react-i18n` nimmt sie als UI-Sprache. */
+  locale?: string | null;
   created_at: string;
   [extra: string]: unknown;
 };

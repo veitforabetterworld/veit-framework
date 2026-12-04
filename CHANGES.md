@@ -1,11 +1,93 @@
 # Änderungen
 
-## `@veit/react-theme` installierbar, TWA-Abgleich mit Boot-Plugin
+## TWA-Abgleich mit Boot-Plugin von `@veit/react-theme`
 
 Stand 2026-12-04.
 
-- `@veit/react-theme`: `package.json` fehlte; ohne sie fand pnpm das Paket nicht (`workspace:*` in Projekten, `@veit/react-theme/vite`), und der CI-Job `react-theme` lief ins Leere. Exporte `.` (Quelltext) und `./vite`.
 - `scripts/sync-twa-theme.mjs`: Bindet `vite.config` `veitThemeBoot` ein und hat `index.html` keine eigene `theme-color`-Meta, ist das kein Fehler mehr (das Plugin setzt die Farbe je Darstellung). Manifest und TWA behalten die Markenfarbe `TWA_THEME`. Eine vorhandene Meta wird wie bisher angeglichen. Test in `scripts/test/sync-twa-theme.test.mjs`.
+
+## Ein Adminbereich für alle Apps
+
+Stand 2026-12-04. Siehe [docs/admin.md](docs/admin.md).
+
+- Neu: `@veit/react-admin` mit `VeitAdminLayout` (Anmeldung, Prüfung von `is_admin`, einheitliche Meldung ohne Rolle, Reiter aus einer Liste, `/admin` → erster Reiter, `fill` für Kartenseiten), `VeitAdminUsersPage` mit `createRestAdminUsersClient` (Konten mit Rollen, letzter Anmeldung, Spalten der App, optional Löschen, Link „Rollen im Konto verwalten“) und `VeitAdminSettingsPage` (Gruppen der App plus SMTP mit Test-Mail, `veitTestMailErrorText`). Ersetzt `AdminOnly`, `AdminLayout`, `UsersPage` und `SettingsPage` der Apps.
+- `@veit/auth-server`:
+  - Neu in `/fastify`: `registerFastifyAdminUsers` (`GET {prefix}/users` mit `manage_url`, mit `allowDelete` `DELETE {prefix}/users/:id`, 400 `auth.admin_delete_self`), `listAdminUsers(db)`, `zitadelConsoleUrl(issuer)`.
+  - `AUTH_SCHEMA_SQL` ergänzt `users.idp_roles TEXT[]`; `AuthUserRecord.idpRoles?`; `signInWithIdp({ roles })` speichert die Projektrollen.
+  - **Brechend:** `AuthService.setAdmin` entfällt. Die Admin-Rolle kommt bei jedem Login aus dem zentralen Konto; ein lokaler Schalter wäre beim nächsten Login überschrieben. Hosts entfernen ihre Routen dafür (z. B. `adminPatchUser`, `setAccountAdmin`).
+- `@veit/app-settings/fastify`: Option `testMail` (`POST {prefix}/test-mail`, 400 `settings.smtp_missing`, 502 `settings.test_mail_failed` mit `detail`), `testMailMessage`. Ersetzt die Test-Mail-Routen der Apps.
+- `@veit/react-app-settings`: `createRestAppSettingsClient(…).testMail()`.
+- `@veit/oidc-client`: gibt alle Rollen des Projekts an `signInWithIdp` weiter.
+- `@veit/react-auth`: Texte für `auth.admin_delete_self` und die Codes `settings.*` (Fallback von `veitErrorText`).
+- CI: `oidc-client`, `zitadel`, `react-app-settings` und `react-admin` laufen mit (Build, Typecheck, Tests).
+
+## Sprache: nachgeladene Sprachen
+
+Stand 2026-12-04.
+
+- `@veit/react-i18n`: `VeitLocaleProvider` bestimmt die Sprache neu, wenn sich `locales` ändert (Plenivo lädt die Liste vom Server); eine gespeicherte Wahl greift, sobald die App sie kennt. `migrateVeitLocaleLegacyKeys(keys)` übernimmt jedes Sprach-Tag ohne Abgleich (**brechend:** kein zweites Argument mehr), neu `normalizeVeitLocaleTag`.
+
+## Eine Sprachsteuerung für alle Apps
+
+Stand 2026-12-04. Siehe [packages/react-i18n/README.md](packages/react-i18n/README.md).
+
+- Neu: `@veit/react-i18n`: `createVeitI18n({ catalogs, legacyStorageKeys })` (→ `I18nProvider`, `useI18n`, `tr`, `trFormat`, `errorTexts`, `getActiveLocale`), `VeitLocaleProvider`/`useVeitLocale` für Kataloge zur Laufzeit, `VeitLocaleSwitch`, `veitErrorText`, `veitErrorDetail`. Ersetzt `I18nProvider.tsx`, `locale.ts`, `translate.ts`, den Sprachknopf und den Fallback in `errors.ts` der Apps. Speicher `veit-locale` (Wahl im Tab: `sessionStorage["veit-locale-session"]`); alte Keys über `legacyStorageKeys`.
+- Angemeldet gilt die Sprache des zentralen Kontos; der Knopf schaltet in den Apps sofort, aber nur für den Tab.
+- `@veit/auth-server`: `AUTH_SCHEMA_SQL` ergänzt `users.locale` (auch auf bestehenden Tabellen). `AuthUserRecord.locale?` (optional, eigene Stores passen weiter), `signInWithIdp({ locale })`, `normalizeLocaleClaim`. `/me`, `/auth/session` und die Login-Antworten enthalten `locale`.
+- `@veit/oidc-client`: übernimmt den Claim `locale` beim Login.
+- `@veit/react-auth`: `VeitWireUser.locale`.
+- `@veit/react-controls`: `VeitAppHeader` hat den Slot `localeSwitch` (nach `themeSwitch`, vor `tools`).
+
+## Admin-Einstellungen: kein 404 mehr durch den Schrägstrich
+
+Stand 2026-12-04.
+
+- `@veit/react-app-settings`: `createRestAppSettingsClient` ruft `{baseUrl}` statt `{baseUrl}/` auf. Unter Express war das gleich, unter Fastify gab `{baseUrl}/` 404 („not found“ in den Adminseiten von tracker, sprachassistent und lampdesigner).
+- `@veit/app-settings/fastify`: `GET`/`PUT` antworten unter `{prefix}` und `{prefix}/`, damit auch ältere Clients gehen. Mit `ignoreTrailingSlash` registriert es nur eine Route (sonst `FST_ERR_DUPLICATED_ROUTE`, z. B. in hochwasserdienst).
+
+## Einheitliche Anmeldung in allen Apps
+
+Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md#im-web-überall-dieselbe-anmeldung).
+
+- `@veit/react-auth`:
+  - `veitSsoRoutes({ loginUrl, accountUrl, registerUrl?, t?, useT?, paths? })`: die `<Route>`-Elemente für `/anmelden`, `/registrieren`, `/passwort-vergessen`, `/passwort-neu`, `/e-mail-bestaetigen` (plus Aliase). Ersetzt die `AuthPages`/`LoginPage`/`AccountRedirect` der Apps.
+  - `VeitSsoLoginPage`: ganze Login-Seite ohne App-Rahmen; leitet sofort weiter, zeigt nur bei `?sso_error=` den Fehler.
+  - `VeitSsoAccountRedirect`: sofort zu einer Adresse, mit Spinner; `signedInTo` für schon Angemeldete.
+  - `useVeitSsoLoginHref`, `VeitSsoLoginLink`: „Anmelden“ direkt auf `…/auth/login?next=<aktuelle Seite>`.
+  - `veitSsoRegisterUrl`, `createOidcAuthClient(…).registerUrl(next)`, `useOptionalAuth`, Text `auth.sso_home`.
+
+## Single Sign-on (ZITADEL)
+
+Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md).
+
+- Neu: `@veit/oidc-client` (`registerFastifyOidc`) und `@veit/zitadel`.
+- `@veit/auth-server`:
+  - `AUTH_SCHEMA_SQL` ergänzt `users.idp_subject` (unique), `users.picture_url`, `user_sessions.idp_sid`; `password_hash` darf NULL sein. Auch auf bestehenden Tabellen.
+  - `AuthService.signInWithIdp` und `logoutFromIdp`. Konten ohne Passwort antworten bei Passwortänderung und MFA-Abschaltung mit 403 `auth.sso_only`.
+  - **Brechend für eigene Stores:** `AuthStore` hat `findUserByIdpSubject`, `insertSsoUser`, `revokeSessionsByIdp`; `AuthUserRecord` hat `idpSubject`, `pictureUrl`; `passwordHash` ist `string | null`.
+  - `registerFastifyAuth`: Option `localLogin: false` (lokale Kontowege 403 `auth.sso_only`); die Rückgabe hat `setSession`, `clearSession`, `sessionToken`, `service`. `/me` und die Login-Antworten enthalten `picture_url` und `sso`.
+- `@veit/react-auth`: `createOidcAuthClient`, `VeitSsoLogin`, `ProtectedRoute` mit `external`; Texte `auth.sso_*`.
+- `@veit/react-account`: `VeitSsoAccountSettings`; Texte `ssoManagedHint`, `ssoManage`, `ssoSessionsHint`.
+- `docs/hosts.md`: Bereich 3070–3079 für `account` (3060–3069 ist lampdesigner).
+- `@veit/oidc-client`: `oidcOptionsFromEnv()` liest `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` (in Produktion Pflicht, `https`).
+- `release.sh`: `REQUIRED_VARS` dürfen auch aus `STATE_DIR/env` kommen (dort legt `provision.ts` den Client ab).
+
+## Ein Kontomodul für alle Hosts
+
+Stand 2026-12-04. Hosts bauen keine eigene Anmeldung, Admin-Prüfung oder Sitzungstabelle mehr. Alles läuft über `@veit/auth-server` mit `createPgAuthStore` und `registerFastifyAuth`, im Browser über `@veit/react-auth` und `@veit/react-account`.
+
+- **Brechend:** `@veit/auth-server/express` ist entfernt. Hosts nutzen `@veit/auth-server/fastify`.
+- **Brechend:** `AuthUserRecord.isAdmin` und die Store-Methoden `countAdmins` und `makeFirstAdmin` sind neu. Eigene `AuthStore`-Implementierungen entfallen; `createPgAuthStore` ist der eine Store.
+- `AUTH_SCHEMA_SQL` legt `users.is_admin` und `users.deleted_at` an, auch auf bestehenden Tabellen (`ADD COLUMN IF NOT EXISTS`). Gelöschte Nutzer werden nie gefunden.
+- `createPgAuthStore(pool, { softDelete: true })`: Die Zeile bleibt für Fremdschlüssel, Adresse, Namen, Passwort und MFA werden geleert, die Adresse ist wieder frei. Personendaten in Host-Tabellen räumt `beforeDeleteUser` ab.
+- `AuthService`: `firstAccountIsAdmin` macht das erste Konto zum Admin, ohne auf die Bestätigung zu warten. Der letzte Admin kann weder gelöscht werden noch die Rolle verlieren (`auth.last_admin`). `setAdmin(userId, on)` vergibt die Rolle. Hosts streichen ihre eigenen `afterRegister`- und `beforeDeleteUser`-Admin-Regeln.
+- Login mit unbekannter Adresse dauert so lange wie mit falschem Passwort; die Antwortzeit verrät keine Konten.
+- `registerFastifyAuth`:
+  - `requireAdmin` (401, 403 `auth.admin_required`) ersetzt Host-Middleware wie `adminAuth.ts`.
+  - `is_admin` steht in `/me`, `/auth/session` und den Login-Antworten; `extendUser` dafür entfällt.
+  - `requireVerifiedEmail: () => boolean`: Unbestätigte Konten (außer Admins) bekommen auf jeder Route der Instanz 403 `auth.email_not_verified`, auch auf Host-Routen und `/me/api-keys`. Anmelden, Abmelden, Bestätigen, Link neu anfordern und Passwort zurücksetzen bleiben offen. Ersetzt Host-Hooks wie `OPEN_WHILE_UNVERIFIED`.
+  - Login-Limit: Login, zweiter Faktor, Registrierung, Bestätigung und Reset höchstens 10-mal je IP in 15 Minuten, Logins zusätzlich je Adresse; danach 429 `auth.rate_limited` mit `Retry-After`. Option `rateLimit`; mit `NODE_ENV=test` ist das Limit ohne ausdrückliche Option aus, damit Vertragstests viele Logins machen können.
+- `@veit/react-auth`: `VeitWireUser.is_admin`; Texte für `auth.rate_limited`, `auth.email_not_verified`, `auth.admin_required`.
 
 ## VeitSelect in eigenem Modul
 

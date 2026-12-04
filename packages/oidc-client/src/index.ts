@@ -1,0 +1,303 @@
+import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import * as oidc from 'openid-client';
+import { isAuthError, type AuthUserRecord, type RequestInfo } from '@veit/auth-server';
+import type { FastifyAuth } from '@veit/auth-server/fastify';
+
+/**
+ * Single sign-on against the central account (ZITADEL on account.plenivo.de). The host stays a BFF: the browser never
+ * sees a token, the host keeps its own session cookie in `user_sessions` (`registerFastifyAuth`).
+ *
+ *   const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+ *   registerFastifyOidc(app, { auth, prefix: '/v1', issuer, clientId, clientSecret,
+ *     redirectUri: 'https://tracker.plenivo.de/v1/auth/callback', postLogoutRedirectUri: 'https://tracker.plenivo.de/' });
+ *
+ * Routes (under `prefix`):
+ *   GET  /auth/login?next=/pfad[&prompt=none]   to the identity provider (code flow, PKCE, state, nonce)
+ *   GET  /auth/callback                         back from there: session cookie, then to `next`
+ *   GET  /auth/logout                           ends the local session and the one at the identity provider
+ *   POST /auth/backchannel-logout               the identity provider ends sessions (logout token, `sid`)
+ */
+export type FastifyOidcOptions = {
+  /** What registerFastifyAuth returned. */
+  auth: FastifyAuth;
+  /** Präfix der Routen wie bei registerFastifyAuth, z. B. `/v1`. */
+  prefix?: string;
+  /** Issuer of the central account, e.g. `https://account.plenivo.de`. */
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  /** The callback as the browser sees it, e.g. `https://dev.plenivo.de/api/auth/callback`. */
+  redirectUri: string;
+  /** Where the identity provider sends the browser after the logout. */
+  postLogoutRedirectUri: string;
+  /** Claim with the roles of this project; default `urn:zitadel:iam:org:project:roles`. */
+  roleClaim?: string;
+  /** Role that makes `users.is_admin`; default `admin`. */
+  adminRole?: string;
+  /**
+   * Roles of which the person needs at least one to use the service (Dienste per Rolle). Empty or missing: open to
+   * every account. Without one the browser goes to `deniedPath`.
+   */
+  requiredRoles?: readonly string[];
+  /** Page for a refused login, gets `?sso_error=<code>`; default `/`. */
+  deniedPath?: string;
+  /** Extra scopes, e.g. `urn:zitadel:iam:user:resourceowner`. */
+  scopes?: readonly string[];
+  /** Called after each login with the claims of the ID token, e.g. to mirror organisations. May throw. */
+  onLogin?: (user: AuthUserRecord, claims: Record<string, unknown>, req: FastifyRequest) => Promise<void> | void;
+  /** Label of the session in the session list (like registerFastifyAuth `deviceName`). */
+  deviceName?: (req: FastifyRequest) => string | null;
+  /** Only for development and tests: allows an `http://` issuer. */
+  allowInsecureIssuer?: boolean;
+};
+
+const ROLE_CLAIM = 'urn:zitadel:iam:org:project:roles';
+const BACKCHANNEL_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
+const PENDING_TTL_SEC = 600;
+
+function firstHeader(req: FastifyRequest, name: string): string {
+  const v = req.headers[name];
+  return String(Array.isArray(v) ? v[0] : (v ?? '')).split(',')[0].trim();
+}
+
+function isHttps(req: FastifyRequest): boolean {
+  return req.protocol === 'https' || firstHeader(req, 'x-forwarded-proto') === 'https';
+}
+
+function readCookie(req: FastifyRequest, name: string): string | null {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const at = part.indexOf('=');
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim() || null;
+  }
+  return null;
+}
+
+/** Only paths of this host: `/x?y`, never `//host` or `https://…`. */
+export function safeNext(raw: unknown): string {
+  const next = typeof raw === 'string' ? raw : '';
+  return next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+}
+
+/** The roles of the project claim: `{ admin: { <orgId>: <domain> } }` → `['admin']`. */
+export function rolesOf(claims: Record<string, unknown>, claim = ROLE_CLAIM): string[] {
+  const value = claims[claim];
+  return value && typeof value === 'object' ? Object.keys(value as Record<string, unknown>) : [];
+}
+
+type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number };
+
+export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOptions): void {
+  const { auth } = options;
+  const prefix = (options.prefix ?? '').replace(/\/$/, '');
+  const p = (path: string) => `${prefix}${path}`;
+  const pendingCookie = 'veit_sso_pending';
+  const deniedPath = options.deniedPath ?? '/';
+  const roleClaim = options.roleClaim ?? ROLE_CLAIM;
+  const adminRole = options.adminRole ?? 'admin';
+  const key = Buffer.from(hkdfSync('sha256', options.clientSecret, Buffer.alloc(0), 'veit-oidc-pending-v1', 32));
+
+  const sign = (data: string) => createHmac('sha256', key).update(data).digest('base64url');
+  const encodePending = (pending: Pending) => {
+    const data = Buffer.from(JSON.stringify(pending)).toString('base64url');
+    return `${data}.${sign(data)}`;
+  };
+  const decodePending = (raw: string | null): Pending | null => {
+    if (!raw) return null;
+    const [data, mac] = raw.split('.');
+    if (!data || !mac) return null;
+    const expected = Buffer.from(sign(data));
+    const given = Buffer.from(mac);
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+    try {
+      const pending = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as Pending;
+      return pending.exp > Date.now() ? pending : null;
+    } catch {
+      return null;
+    }
+  };
+  const pendingHeader = (req: FastifyRequest, value: string, maxAge: number) =>
+    [`${pendingCookie}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`, ...(isHttps(req) ? ['Secure'] : [])].join('; ');
+
+  let config: Promise<oidc.Configuration> | null = null;
+  const configuration = () => {
+    config ??= oidc
+      .discovery(
+        new URL(options.issuer),
+        options.clientId,
+        options.clientSecret,
+        undefined,
+        options.allowInsecureIssuer ? { execute: [oidc.allowInsecureRequests] } : undefined,
+      )
+      .catch((error: unknown) => {
+        config = null;
+        throw error;
+      });
+    return config;
+  };
+  let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+  const info = (req: FastifyRequest): RequestInfo => ({
+    ip: req.ip ?? null,
+    userAgent: firstHeader(req, 'user-agent') || null,
+    origin: new URL(options.redirectUri).origin,
+    deviceName: options.deviceName?.(req) ?? null,
+  });
+
+  const denied = (reply: FastifyReply, code: string) =>
+    reply.redirect(`${deniedPath}${deniedPath.includes('?') ? '&' : '?'}sso_error=${encodeURIComponent(code)}`);
+
+  app.get(p('/auth/login'), async (req, reply) => {
+    const query = req.query as Record<string, string | undefined>;
+    let cfg: oidc.Configuration;
+    try {
+      cfg = await configuration();
+    } catch (error) {
+      req.log.error({ err: error }, '[sso] discovery failed');
+      return reply.status(503).send({ error: 'auth.sso_unavailable', code: 'auth.sso_unavailable' });
+    }
+    const verifier = oidc.randomPKCECodeVerifier();
+    const pending: Pending = {
+      state: oidc.randomState(),
+      nonce: oidc.randomNonce(),
+      verifier,
+      next: safeNext(query.next),
+      exp: Date.now() + PENDING_TTL_SEC * 1000,
+    };
+    const params: Record<string, string> = {
+      redirect_uri: options.redirectUri,
+      scope: ['openid', 'profile', 'email', roleClaim === ROLE_CLAIM ? ROLE_CLAIM : '', ...(options.scopes ?? [])]
+        .filter(Boolean)
+        .join(' '),
+      code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
+      code_challenge_method: 'S256',
+      state: pending.state,
+      nonce: pending.nonce,
+    };
+    if (query.prompt === 'none' || query.prompt === 'login' || query.prompt === 'create') params.prompt = query.prompt;
+    if (query.login_hint) params.login_hint = query.login_hint;
+    void reply.header('set-cookie', pendingHeader(req, encodePending(pending), PENDING_TTL_SEC));
+    return reply.redirect(oidc.buildAuthorizationUrl(cfg, params).href);
+  });
+
+  app.get(p('/auth/callback'), async (req, reply) => {
+    const pending = decodePending(readCookie(req, pendingCookie));
+    void reply.header('set-cookie', pendingHeader(req, '', 0));
+    const query = req.query as Record<string, string | undefined>;
+    if (query.error) return denied(reply, query.error === 'login_required' ? 'login_required' : 'idp_error');
+    if (!pending) return denied(reply, 'state_missing');
+    let claims: Record<string, unknown>;
+    try {
+      const cfg = await configuration();
+      const current = new URL(options.redirectUri);
+      current.search = new URL(req.url, 'http://x').search;
+      const tokens = await oidc.authorizationCodeGrant(cfg, current, {
+        pkceCodeVerifier: pending.verifier,
+        expectedState: pending.state,
+        expectedNonce: pending.nonce,
+        idTokenExpected: true,
+      });
+      claims = { ...(tokens.claims() ?? {}) };
+      // Profile and roles may sit only in userinfo (depends on the app settings at the identity provider).
+      if (!claims.email && tokens.access_token) {
+        Object.assign(claims, await oidc.fetchUserInfo(cfg, tokens.access_token, String(claims.sub)));
+      }
+    } catch (error) {
+      req.log.warn({ err: error }, '[sso] callback refused');
+      return denied(reply, 'callback_invalid');
+    }
+    const roles = rolesOf(claims, roleClaim);
+    if (options.requiredRoles?.length && !roles.some((role) => options.requiredRoles!.includes(role))) {
+      return denied(reply, 'no_access');
+    }
+    try {
+      const { user, session } = await auth.service.signInWithIdp(
+        {
+          subject: String(claims.sub ?? ''),
+          email: String(claims.email ?? ''),
+          emailVerified: claims.email_verified === true,
+          firstName: String(claims.given_name ?? claims.name ?? ''),
+          lastName: String(claims.family_name ?? ''),
+          pictureUrl: typeof claims.picture === 'string' ? claims.picture : null,
+          locale: typeof claims.locale === 'string' ? claims.locale : null,
+          isAdmin: roles.includes(adminRole),
+          roles,
+          sid: typeof claims.sid === 'string' ? claims.sid : null,
+        },
+        info(req),
+      );
+      await options.onLogin?.(user, claims, req);
+      auth.setSession(req, reply, session);
+    } catch (error) {
+      if (isAuthError(error)) return denied(reply, error.code.replace(/^auth\./, ''));
+      req.log.error({ err: error }, '[sso] login failed');
+      return denied(reply, 'internal');
+    }
+    return reply.redirect(pending.next);
+  });
+
+  app.get(p('/auth/logout'), async (req, reply) => {
+    await auth.service.logout(auth.sessionToken(req));
+    auth.clearSession(req, reply);
+    try {
+      const cfg = await configuration();
+      return reply.redirect(
+        oidc.buildEndSessionUrl(cfg, { client_id: options.clientId, post_logout_redirect_uri: options.postLogoutRedirectUri }).href,
+      );
+    } catch {
+      return reply.redirect(options.postLogoutRedirectUri);
+    }
+  });
+
+  // The identity provider calls this server to server, form-encoded (OpenID Back-Channel Logout 1.0).
+  void app.register(async (scope) => {
+    if (!scope.hasContentTypeParser('application/x-www-form-urlencoded')) {
+      scope.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
+        done(null, Object.fromEntries(new URLSearchParams(String(body))));
+      });
+    }
+    scope.post(p('/auth/backchannel-logout'), async (req, reply) => {
+      const token = String(((req.body ?? {}) as Record<string, unknown>).logout_token ?? '');
+      let payload: JWTPayload;
+      try {
+        const cfg = await configuration();
+        const meta = cfg.serverMetadata();
+        jwks ??= createRemoteJWKSet(new URL(String(meta.jwks_uri)));
+        ({ payload } = await jwtVerify(token, jwks, { issuer: meta.issuer, audience: options.clientId }));
+      } catch {
+        return reply.status(400).send({ error: 'invalid_request' });
+      }
+      const events = payload.events as Record<string, unknown> | undefined;
+      if (!events || !(BACKCHANNEL_EVENT in events) || 'nonce' in payload || (!payload.sid && !payload.sub)) {
+        return reply.status(400).send({ error: 'invalid_request' });
+      }
+      await auth.service.logoutFromIdp({ sid: (payload.sid as string | undefined) ?? null, subject: payload.sid ? null : (payload.sub ?? null) });
+      return reply.header('cache-control', 'no-store').send({ ok: true });
+    });
+  });
+}
+
+/** What a host reads from its environment for `registerFastifyOidc`. */
+export type OidcEnvOptions = Pick<FastifyOidcOptions, 'issuer' | 'clientId' | 'clientSecret' | 'allowInsecureIssuer'>;
+
+/**
+ * `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` of the instance (`veit-konto/scripts/provision.ts` writes the
+ * client into `STATE_DIR/env`). Missing values: an error under `NODE_ENV=production`, otherwise null (development and
+ * tests run without single sign-on). An `http://` issuer is only allowed outside production.
+ *
+ *   const sso = oidcOptionsFromEnv();
+ *   if (sso) registerFastifyOidc(app, { ...sso, auth, prefix: '/v1', redirectUri, postLogoutRedirectUri });
+ */
+export function oidcOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): OidcEnvOptions | null {
+  const issuer = env.SSO_ISSUER?.trim();
+  const clientId = env.SSO_CLIENT_ID?.trim();
+  const clientSecret = env.SSO_CLIENT_SECRET?.trim();
+  const production = env.NODE_ENV === 'production';
+  if (!issuer || !clientId || !clientSecret) {
+    if (production) throw new Error('SSO_ISSUER, SSO_CLIENT_ID and SSO_CLIENT_SECRET are required');
+    return null;
+  }
+  if (issuer.startsWith('http://') && production) throw new Error('SSO_ISSUER must be https in production');
+  return { issuer, clientId, clientSecret, allowInsecureIssuer: issuer.startsWith('http://') };
+}

@@ -5,7 +5,7 @@ import { WebPushError, type UserId, type WebPushPayload, type WebPushService } f
 
 export type ExpressWebPushOptions = {
   service: WebPushService;
-  /** Signed-in user of the request (e.g. getAuthUser from '@veit/auth-server/express'), or null. */
+  /** Signed-in user of the request (e.g. getAuthUser from '@veit/auth-server/fastify'), or null. */
   userId: (req: Request) => UserId | null;
   /** The test notification (texts in the user's language are the host's job). */
   testPayload: (req: Request) => WebPushPayload;

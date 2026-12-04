@@ -3,6 +3,10 @@
  * Brand-Farben und Host in Vite-, HTML- und TWA-Dateien.
  * Host setzt TWA_ROOT, TWA_HOST, TWA_THEME, TWA_BACKGROUND, TWA_NAV.
  * TWA_CHECK=1 nur prüfen. Pfade relativ zu TWA_ROOT, Defaults = ScanGut-Struktur.
+ *
+ * index.html: Bindet vite.config das Plugin veitThemeBoot (@veit/react-theme/vite) ein, setzt das Plugin die
+ * theme-color je Darstellung (hell/dunkel); index.html hat dann keine eigene theme-color-Meta. Manifest und TWA
+ * behalten die feste Markenfarbe TWA_THEME.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -60,12 +64,21 @@ function applyOrCheck(filePath, source, next, label = filePath) {
   }
 }
 
-function syncIndexHtml(filePath) {
+/** theme-color kommt dann aus dem Vite-Plugin von @veit/react-theme (je Darstellung, nicht die Markenfarbe). */
+function usesVeitThemeBoot(viteConfigPath) {
+  return fs.existsSync(viteConfigPath) && /\bveitThemeBoot\s*\(/.test(readUtf8(viteConfigPath));
+}
+
+function syncIndexHtml(filePath, viteConfigPath) {
   const source = readUtf8(filePath);
+  const hasMeta = /<meta\b[^>]*\bname=["']theme-color["']/i.test(source);
+  if (!hasMeta && usesVeitThemeBoot(viteConfigPath)) return;
   const expectedMeta = `<meta name="theme-color" content="${THEME_HEX}" />`;
   const next = source.replace(/<meta name="theme-color" content="[^"]*" \/>/, expectedMeta);
   if (!next.includes(expectedMeta)) {
-    throw new Error(`theme-color meta nicht gefunden in ${path.relative(repoRoot, filePath)}`);
+    throw new Error(
+      `theme-color meta nicht gefunden in ${path.relative(repoRoot, filePath)} (oder veitThemeBoot in vite.config einbinden)`,
+    );
   }
   applyOrCheck(filePath, source, next);
 }
@@ -175,7 +188,7 @@ function syncViteConfig(filePath) {
 
 function main() {
   syncViteConfig(TARGETS.viteConfig);
-  syncIndexHtml(TARGETS.indexHtml);
+  syncIndexHtml(TARGETS.indexHtml, TARGETS.viteConfig);
   syncTwaManifest(TARGETS.twaManifest);
   syncAppBuildGradle(TARGETS.appBuildGradle);
   assertGradleUsesManifestVersion(TARGETS.appBuildGradle);

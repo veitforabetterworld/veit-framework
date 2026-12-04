@@ -1,5 +1,12 @@
 # Änderungen
 
+## `@veit/react-theme` installierbar, TWA-Abgleich mit Boot-Plugin
+
+Stand 2026-12-04.
+
+- `@veit/react-theme`: `package.json` fehlte; ohne sie fand pnpm das Paket nicht (`workspace:*` in Projekten, `@veit/react-theme/vite`), und der CI-Job `react-theme` lief ins Leere. Exporte `.` (Quelltext) und `./vite`.
+- `scripts/sync-twa-theme.mjs`: Bindet `vite.config` `veitThemeBoot` ein und hat `index.html` keine eigene `theme-color`-Meta, ist das kein Fehler mehr (das Plugin setzt die Farbe je Darstellung). Manifest und TWA behalten die Markenfarbe `TWA_THEME`. Eine vorhandene Meta wird wie bisher angeglichen. Test in `scripts/test/sync-twa-theme.test.mjs`.
+
 ## VeitSelect in eigenem Modul
 
 Stand 2026-12-03. Exporte unverändert.

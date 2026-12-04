@@ -181,6 +181,17 @@ describe('express router', () => {
 });
 
 describe('fastify routes', () => {
+  it('mit ignoreTrailingSlash keine doppelte Route', async () => {
+    const db = fakeTable({ smtp_host: 'h' });
+    const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
+    const app = Fastify({ logger: false, routerOptions: { ignoreTrailingSlash: true } });
+    registerFastifyAppSettings(app, { settings, prefix: '/settings', keys: ['smtp_host'], guard: async () => undefined });
+    await app.ready();
+    assert.equal((await app.inject({ url: '/settings' })).statusCode, 200);
+    assert.equal((await app.inject({ url: '/settings/' })).statusCode, 200);
+    await app.close();
+  });
+
   it('same routes and JSON as the express router', async () => {
     const db = fakeTable({ smtp_host: 'h' });
     const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });

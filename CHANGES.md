@@ -22,7 +22,7 @@ Stand 2026-12-04. Siehe [packages/react-i18n/README.md](packages/react-i18n/READ
 Stand 2026-12-04.
 
 - `@veit/react-app-settings`: `createRestAppSettingsClient` ruft `{baseUrl}` statt `{baseUrl}/` auf. Unter Express war das gleich, unter Fastify gab `{baseUrl}/` 404 („not found“ in den Adminseiten von tracker, sprachassistent und lampdesigner).
-- `@veit/app-settings/fastify`: `GET`/`PUT` antworten unter `{prefix}` und `{prefix}/`, damit auch ältere Clients gehen.
+- `@veit/app-settings/fastify`: `GET`/`PUT` antworten unter `{prefix}` und `{prefix}/`, damit auch ältere Clients gehen. Mit `ignoreTrailingSlash` registriert es nur eine Route (sonst `FST_ERR_DUPLICATED_ROUTE`, z. B. in hochwasserdienst).
 
 ## Einheitliche Anmeldung in allen Apps
 

@@ -1,4 +1,4 @@
-/** Push state of the signed-in user as GET /me/push of '@veit/web-push/express' sends it. */
+/** Push state of the signed-in user as GET /me/push of '@veit/web-push/fastify' sends it. */
 export type VeitWebPushStatus = {
   /** VAPID keys are set on the server. */
   configured: boolean;
@@ -20,7 +20,7 @@ export type VeitWebPushClient = {
 
 type FetchJson = <T>(url: string, init?: { method?: string; body?: unknown }) => Promise<T>;
 
-/** Client for /me/push of '@veit/web-push/express' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
+/** Client for /me/push of '@veit/web-push/fastify' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
 export function createRestWebPushClient(baseUrl: string, fetchJson: FetchJson): VeitWebPushClient {
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
   return {

@@ -9,12 +9,12 @@ export type VeitAppSettingsClient = {
   reveal: (key: string) => Promise<string>;
 };
 
-/** Client for the router of '@veit/app-settings/express' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
+/** Client for the routes of '@veit/app-settings/fastify' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
 export function createRestAppSettingsClient(baseUrl: string, fetchJson: FetchJson): VeitAppSettingsClient {
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
   return {
-    list: async () => (await fetchJson<{ settings: VeitSettingsValues }>(url('/'))).settings,
-    save: async (values) => (await fetchJson<{ settings: VeitSettingsValues }>(url('/'), { method: 'PUT', body: values })).settings,
+    list: async () => (await fetchJson<{ settings: VeitSettingsValues }>(url(''))).settings,
+    save: async (values) => (await fetchJson<{ settings: VeitSettingsValues }>(url(''), { method: 'PUT', body: values })).settings,
     reveal: async (key) => (await fetchJson<{ value: string }>(url(`/${encodeURIComponent(key)}/secret`))).value,
   };
 }

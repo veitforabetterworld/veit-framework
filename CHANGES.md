@@ -1,5 +1,12 @@
 # Änderungen
 
+## Admin-Einstellungen: kein 404 mehr durch den Schrägstrich
+
+Stand 2026-12-04.
+
+- `@veit/react-app-settings`: `createRestAppSettingsClient` ruft `{baseUrl}` statt `{baseUrl}/` auf. Unter Express war das gleich, unter Fastify gab `{baseUrl}/` 404 („not found“ in den Adminseiten von tracker, sprachassistent und lampdesigner).
+- `@veit/app-settings/fastify`: `GET`/`PUT` antworten unter `{prefix}` und `{prefix}/`, damit auch ältere Clients gehen.
+
 ## Einheitliche Anmeldung in allen Apps
 
 Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md#im-web-überall-dieselbe-anmeldung).

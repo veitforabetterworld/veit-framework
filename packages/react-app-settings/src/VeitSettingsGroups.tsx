@@ -16,7 +16,7 @@ import {
 } from '@veit/react-controls';
 import { VeitOverlayEditDialog, useDialogFormBaseline, useManagedOverlayDialogBinding } from '@veit/react-dialog';
 
-/** A value as '@veit/app-settings/express' lists it: the text, or for a secret only whether one is stored. */
+/** A value as '@veit/app-settings/fastify' lists it: the text, or for a secret only whether one is stored. */
 export type VeitSettingsValue = string | { stored: boolean };
 export type VeitSettingsValues = Record<string, VeitSettingsValue>;
 
@@ -127,7 +127,7 @@ function draftOf(group: VeitSettingsGroup, values: VeitSettingsValues): VeitSett
 
 /**
  * Error code per field of a failed save: `fieldErrors` of VeitApiError ('@veit/react-auth', from the body
- * `fields: { key: code }` of '@veit/app-settings/express'), a list `fields`, or the older `key` with `code`.
+ * `fields: { key: code }` of '@veit/app-settings/fastify'), a list `fields`, or the older `key` with `code`.
  */
 export function veitSettingsFieldErrors(error: unknown): Record<string, string> {
   if (typeof error !== 'object' || error === null) return {};
@@ -381,7 +381,7 @@ export type VeitSettingsGroupsProps = Omit<DialogProps, 'values'> & {
  * Admin settings as a list of groups; a group opens in a popup with a draft (unsaved changes are asked about).
  * onSave gets every field of the group; secrets are '' when unchanged (keep) and null when deleted. Field errors of
  * the server (`fields` of the error) show at the field. The host refreshes `values` after it, e.g. from the answer
- * of PUT in '@veit/app-settings/express'.
+ * of PUT in '@veit/app-settings/fastify'.
  */
 export function VeitSettingsGroups({ groups, values, title, description, ...dialog }: VeitSettingsGroupsProps) {
   const [editingId, setEditingId] = useState<string | null>(null);

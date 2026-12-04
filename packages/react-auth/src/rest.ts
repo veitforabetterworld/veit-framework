@@ -9,7 +9,7 @@ export type VeitApiErrorExtra = {
   detail?: string;
   /** Names of the invalid fields of a validation error. */
   fields?: string[];
-  /** Error code per invalid field, from a body `fields: { name: code }` (e.g. '@veit/app-settings/express'). */
+  /** Error code per invalid field, from a body `fields: { name: code }` (e.g. '@veit/app-settings/fastify'). */
   fieldErrors?: Record<string, string>;
   cause?: unknown;
 };

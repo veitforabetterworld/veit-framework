@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { AuthService } from '@veit/auth-server';
 import { registerFastifyAuth } from '@veit/auth-server/fastify';
-import { registerFastifyOidc, rolesOf, safeNext } from './index.js';
+import { oidcOptionsFromEnv, registerFastifyOidc, rolesOf, safeNext } from './index.js';
 
 const CLIENT = 'client-1';
 const SECRET = 'secret-1';
@@ -232,5 +232,13 @@ describe('Hilfen', () => {
   it('rolesOf liest den Rollen-Claim von ZITADEL', () => {
     assert.deepEqual(rolesOf({ 'urn:zitadel:iam:org:project:roles': { admin: {}, user: {} } }), ['admin', 'user']);
     assert.deepEqual(rolesOf({}), []);
+  });
+  it('oidcOptionsFromEnv: Werte der Instanz, ohne sie null außer in Produktion', () => {
+    const env = { SSO_ISSUER: 'https://account.plenivo.de', SSO_CLIENT_ID: 'id', SSO_CLIENT_SECRET: ' geheim ' };
+    assert.deepEqual(oidcOptionsFromEnv(env), { issuer: env.SSO_ISSUER, clientId: 'id', clientSecret: 'geheim', allowInsecureIssuer: false });
+    assert.equal(oidcOptionsFromEnv({}), null);
+    assert.throws(() => oidcOptionsFromEnv({ NODE_ENV: 'production' }), /required/);
+    assert.equal(oidcOptionsFromEnv({ ...env, SSO_ISSUER: 'http://localhost:8088' })?.allowInsecureIssuer, true);
+    assert.throws(() => oidcOptionsFromEnv({ ...env, SSO_ISSUER: 'http://localhost:8088', NODE_ENV: 'production' }), /https/);
   });
 });

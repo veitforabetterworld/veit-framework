@@ -13,6 +13,8 @@ Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md).
 - `@veit/react-auth`: `createOidcAuthClient`, `VeitSsoLogin`, `ProtectedRoute` mit `external`; Texte `auth.sso_*`.
 - `@veit/react-account`: `VeitSsoAccountSettings`; Texte `ssoManagedHint`, `ssoManage`, `ssoSessionsHint`.
 - `docs/hosts.md`: Bereich 3060–3069 für `account`.
+- `@veit/oidc-client`: `oidcOptionsFromEnv()` liest `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` (in Produktion Pflicht, `https`).
+- `release.sh`: `REQUIRED_VARS` dürfen auch aus `STATE_DIR/env` kommen (dort legt `provision.ts` den Client ab).
 
 ## Ein Kontomodul für alle Hosts
 

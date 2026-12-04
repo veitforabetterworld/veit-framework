@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { VeitButton } from '@veit/react-controls';
 import { veitLoginPathWithNext } from './ProtectedRoute.js';
 import { safeNextParam } from './postLoginPath.js';

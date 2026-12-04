@@ -30,10 +30,9 @@ const auth = registerFastifyAuth(app, {
   service: authService, cookieName: 'trk_session', prefix: '/v1',
   localLogin: process.env.LOCAL_LOGIN === '1', // Notfall-Login nur per Instanz-Variable
 });
-registerFastifyOidc(app, {
-  auth, prefix: '/v1',
-  issuer: process.env.SSO_ISSUER!,            // https://account.plenivo.de
-  clientId: process.env.SSO_CLIENT_ID!, clientSecret: process.env.SSO_CLIENT_SECRET!,
+const sso = oidcOptionsFromEnv();             // SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET; null ohne (nicht in Produktion)
+if (sso) registerFastifyOidc(app, {
+  ...sso, auth, prefix: '/v1',
   redirectUri: `https://${process.env.DOMAIN}/v1/auth/callback`,
   postLogoutRedirectUri: `https://${process.env.DOMAIN}/`,
   requiredRoles: ['user'],                    // weglassen bei offenen Diensten
@@ -43,7 +42,7 @@ registerFastifyOidc(app, {
 
 Im Web: `createOidcAuthClient('/v1')`, die Login-Seite wird `<VeitSsoLogin loginUrl="/v1/auth/login" t={t} />`, die Kontoseite `VeitSsoAccountSettings` mit `manageUrl="https://account.plenivo.de/konto"`. Registrieren, Passwort vergessen und E-Mail bestätigen entfallen in der App.
 
-`SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
+`SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab, `SSO_ISSUER` steht in der Instanz-Datei. Alle drei gehören in `REQUIRED_VARS` von `deploy/release.conf`; `release.sh` prüft sie in der Instanz-Datei und in `STATE_DIR/env`. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
 
 ## Tests
 

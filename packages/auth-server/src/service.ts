@@ -416,6 +416,8 @@ export class AuthService {
       /** Sprache des Kontos; fehlt der Claim, bleibt die gespeicherte. */
       locale?: string | null;
       isAdmin: boolean;
+      /** Alle Rollen dieses Projekts aus dem Token; die Benutzerliste im Adminbereich zeigt sie. */
+      roles?: readonly string[];
       sid?: string | null;
     },
     req: RequestInfo,
@@ -450,6 +452,7 @@ export class AuthService {
       pictureUrl: identity.pictureUrl ?? null,
       ...(identity.locale ? { locale: normalizeLocaleClaim(identity.locale) } : {}),
       isAdmin: identity.isAdmin,
+      ...(identity.roles ? { idpRoles: [...identity.roles] } : {}),
       ...(identity.emailVerified && !user.emailVerifiedAt
         ? { emailVerifiedAt: new Date(), emailVerificationToken: null, emailVerificationExpiresAt: null }
         : {}),
@@ -580,14 +583,6 @@ export class AuthService {
   /** auth.last_admin (400) when no other admin is left. */
   private async keepAnAdmin(userId: UserId): Promise<void> {
     if ((await this.store.countAdmins(userId)) === 0) authFail('auth.last_admin', 400);
-  }
-
-  /** Grants or takes the admin role; the last admin cannot lose it. */
-  async setAdmin(userId: UserId, isAdmin: boolean): Promise<AuthUserRecord> {
-    const user = await this.requireUser(userId);
-    if (user.isAdmin && !isAdmin) await this.keepAnAdmin(user.id);
-    if (user.isAdmin !== isAdmin) await this.store.updateUser(user.id, { isAdmin });
-    return this.requireUser(user.id);
   }
 
   // ---------------------------------------------------------------- MFA setup

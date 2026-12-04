@@ -35,6 +35,11 @@ export type AuthUserRecord = {
    * Optional, damit eigene Stores ohne Spalte weiter passen.
    */
   locale?: string | null;
+  /**
+   * Rollen dieses Projekts beim letzten Login über das zentrale Konto (z. B. `['admin', 'user']`); null ohne SSO-Login.
+   * Optional wie `locale`.
+   */
+  idpRoles?: string[] | null;
   createdAt: Date;
 };
 

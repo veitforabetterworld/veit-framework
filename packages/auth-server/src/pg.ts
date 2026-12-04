@@ -41,6 +41,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS idp_subject TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS picture_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS locale TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS idp_roles TEXT[];
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_idp_subject_key ON users (idp_subject) WHERE idp_subject IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email));
@@ -108,12 +109,13 @@ const USER_COLUMNS: Record<keyof AuthUserPatch, string> = {
   idpSubject: 'idp_subject',
   pictureUrl: 'picture_url',
   locale: 'locale',
+  idpRoles: 'idp_roles',
 };
 
 const USER_SELECT = `u.id::text AS id, u.email, u.first_name, u.last_name, u.password_hash, u.email_verified_at,
   u.email_verification_token, u.email_verification_expires_at, u.mfa_enabled, u.mfa_method, u.mfa_totp_secret_enc,
   u.mfa_totp_setup_secret_enc, u.mfa_totp_setup_expires_at, u.mfa_email_setup_code_hash,
-  u.mfa_email_setup_expires_at, u.is_admin, u.idp_subject, u.picture_url, u.locale, u.created_at`;
+  u.mfa_email_setup_expires_at, u.is_admin, u.idp_subject, u.picture_url, u.locale, u.idp_roles, u.created_at`;
 
 /** Deleted users (soft delete) are never found. */
 const ACTIVE = `u.deleted_at IS NULL`;
@@ -138,6 +140,7 @@ type UserRow = {
   idp_subject: string | null;
   picture_url: string | null;
   locale: string | null;
+  idp_roles: string[] | null;
   created_at: Date;
 };
 
@@ -163,6 +166,7 @@ function toUser(row: UserRow | undefined): AuthUserRecord | null {
     idpSubject: row.idp_subject,
     pictureUrl: row.picture_url,
     locale: row.locale,
+    idpRoles: row.idp_roles,
     createdAt: row.created_at,
   };
 }
@@ -217,7 +221,7 @@ export function createPgAuthStore(pool: Pool, options: PgAuthStoreOptions = {}):
                   password_hash = '', email_verification_token = NULL, email_verification_expires_at = NULL,
                   mfa_enabled = false, mfa_method = NULL, mfa_totp_secret_enc = NULL, mfa_totp_setup_secret_enc = NULL,
                   mfa_totp_setup_expires_at = NULL, mfa_email_setup_code_hash = NULL, mfa_email_setup_expires_at = NULL,
-                  is_admin = false, idp_subject = NULL, picture_url = NULL, locale = NULL
+                  is_admin = false, idp_subject = NULL, picture_url = NULL, locale = NULL, idp_roles = NULL
            WHERE id = $1`,
           [id],
         );

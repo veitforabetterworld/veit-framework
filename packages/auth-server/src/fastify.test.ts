@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { generateSync } from 'otplib';
 import pg from 'pg';
 import { AuthError } from './errors.js';
-import { getAuthUser, registerFastifyAuth } from './fastify.js';
+import { getAuthUser, registerFastifyAdminUsers, registerFastifyAuth, zitadelConsoleUrl, type AdminUsersResponse } from './fastify.js';
 import { AUTH_SCHEMA_SQL, createPgAuthStore } from './pg.js';
 import { createAesGcmSecretBox } from './secretBox.js';
 import { AuthService } from './service.js';
@@ -287,10 +287,9 @@ describe('Admins und Löschen über postgres', { skip: databaseUrl ? false : 'DA
     const second = await service.register({ email: 'zweit@example.org', password, firstName: 'Z', lastName: 'B' }, req);
     assert.equal(first.user.isAdmin, true);
     assert.equal(second.user.isAdmin, false);
-    await assert.rejects(service.setAdmin(first.user.id, false), { code: 'auth.last_admin' });
     await assert.rejects(service.deleteAccount(first.user.id), { code: 'auth.last_admin' });
-    assert.equal((await service.setAdmin(second.user.id, true)).isAdmin, true);
-    assert.equal((await service.setAdmin(first.user.id, false)).isAdmin, false);
+    // Die Rolle vergibt sonst das zentrale Konto beim Login (signInWithIdp).
+    await pool.query(`UPDATE users SET is_admin = (id = $1) WHERE id IN ($1, $2)`, [second.user.id, first.user.id]);
   });
 
   it('Soft-Delete: Zeile bleibt, Adresse wird frei, Sitzung endet', async () => {
@@ -381,5 +380,91 @@ describe('SSO-Konten über postgres', { skip: databaseUrl ? false : 'DATABASE_UR
     assert.notEqual(await service.userForSession(s2.session.token), null);
     assert.ok((await service.logoutFromIdp({ subject: 'sub-ada' })) >= 1);
     assert.equal(await service.userForSession(s2.session.token), null);
+  });
+});
+
+describe('Benutzerliste des Adminbereichs über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
+  const schema = `auth_admin_users_${randomBytes(4).toString('hex')}`;
+  let pool: pg.Pool;
+  let app: FastifyInstance;
+  let adminToken = '';
+  let userToken = '';
+  let userId = '';
+  const noMail = async () => {};
+  const req = { ip: '127.0.0.1', userAgent: null, origin: 'http://localhost' };
+  const person = { emailVerified: true, lastName: 'L', sid: null };
+
+  before(async () => {
+    const admin = new pg.Pool({ connectionString: databaseUrl });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    await admin.end();
+    pool = new pg.Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
+    await pool.query(AUTH_SCHEMA_SQL);
+    const service = new AuthService({
+      store: createPgAuthStore(pool, { softDelete: true }),
+      mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
+      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      totpIssuer: 'Test',
+    });
+    const a = await service.signInWithIdp({ ...person, subject: 'sub-a', email: 'a@example.org', firstName: 'Anna', isAdmin: true, roles: ['admin', 'user'] }, req);
+    const b = await service.signInWithIdp({ ...person, subject: 'sub-b', email: 'b@example.org', firstName: 'Bert', isAdmin: false, roles: ['user'] }, req);
+    await service.register({ email: 'lokal@example.org', password: `Lokal-${randomBytes(9).toString('base64url')}`, firstName: 'Lo', lastName: 'K' }, req);
+    await pool.query(`DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE email = 'lokal@example.org')`);
+    adminToken = a.session.token;
+    userToken = b.session.token;
+    userId = String(b.user.id);
+    app = Fastify({ logger: false });
+    const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1' });
+    registerFastifyAdminUsers(app, {
+      auth,
+      db: pool,
+      prefix: '/v1/admin/',
+      manageUrl: zitadelConsoleUrl('https://account.example.org/'),
+      extend: async (ids) => new Map(ids.map((id) => [id, { lamp_count: Number(id) * 10, id: 'überschrieben' }])),
+      allowDelete: true,
+    });
+    await app.ready();
+  });
+  after(async () => {
+    await app.close();
+    await pool.query(`DROP SCHEMA ${schema} CASCADE`);
+    await pool.end();
+  });
+
+  it('listet Konten mit Rollen, letzter Anmeldung und eigenen Spalten, nur für Admins', async () => {
+    assert.equal((await app.inject({ method: 'GET', url: '/v1/admin/users' })).statusCode, 401);
+    assert.equal((await app.inject({ method: 'GET', url: '/v1/admin/users', headers: { cookie: `sid=${userToken}` } })).statusCode, 403);
+    const res = await app.inject({ method: 'GET', url: '/v1/admin/users', headers: { cookie: `sid=${adminToken}` } });
+    assert.equal(res.statusCode, 200);
+    const body = res.json() as AdminUsersResponse;
+    assert.equal(body.manage_url, 'https://account.example.org/ui/console');
+    assert.equal(body.users.length, 3);
+    const anna = body.users.find((u) => u.email === 'a@example.org')!;
+    assert.deepEqual(anna.roles, ['admin', 'user']);
+    assert.equal(anna.is_admin, true);
+    assert.equal(anna.sso, true);
+    assert.notEqual(anna.last_login_at, null);
+    assert.equal(anna.lamp_count, Number(anna.id) * 10);
+    assert.notEqual(anna.id, 'überschrieben');
+    const lokal = body.users.find((u) => u.email === 'lokal@example.org')!;
+    assert.deepEqual(lokal.roles, []);
+    assert.equal(lokal.sso, false);
+    assert.equal(lokal.last_login_at, null);
+    // Ohne Sitzung ans Ende.
+    assert.equal(body.users.at(-1)!.email, 'lokal@example.org');
+  });
+
+  it('löscht fremde Konten, nicht das eigene; Gelöschte fehlen in der Liste', async () => {
+    const cookie = `sid=${adminToken}`;
+    const list = (await app.inject({ method: 'GET', url: '/v1/admin/users', headers: { cookie } })).json<AdminUsersResponse>();
+    const annaId = list.users.find((u) => u.email === 'a@example.org')!.id;
+    const self = await app.inject({ method: 'DELETE', url: `/v1/admin/users/${annaId}`, headers: { cookie } });
+    assert.equal(self.statusCode, 400);
+    assert.equal(self.json().code, 'auth.admin_delete_self');
+    assert.equal((await app.inject({ method: 'DELETE', url: '/v1/admin/users/999999', headers: { cookie } })).json().code, 'auth.user_not_found');
+    assert.equal((await app.inject({ method: 'DELETE', url: `/v1/admin/users/${userId}`, headers: { cookie: `sid=${userToken}` } })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'DELETE', url: `/v1/admin/users/${userId}`, headers: { cookie } })).statusCode, 204);
+    const after = (await app.inject({ method: 'GET', url: '/v1/admin/users', headers: { cookie } })).json<AdminUsersResponse>();
+    assert.deepEqual(after.users.map((u) => u.email).sort(), ['a@example.org', 'lokal@example.org']);
   });
 });

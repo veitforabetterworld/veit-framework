@@ -34,6 +34,12 @@ export type ZitadelClientOptions = {
   token: string | (() => string | Promise<string>);
   /** Default organisation for management calls (`x-zitadel-orgid`). */
   orgId?: string;
+  /**
+   * Extra headers on every call. Behind a reverse proxy the API talks to ZITADEL on loopback and names the instance
+   * and the public host itself: `{ 'x-zitadel-instance-host': 'account.plenivo.de', 'x-zitadel-public-host':
+   * 'account.plenivo.de' }`. The public host is also the origin ZITADEL checks passkey (WebAuthn) responses against.
+   */
+  headers?: Record<string, string>;
   fetch?: typeof fetch;
 };
 
@@ -64,6 +70,23 @@ export type SessionChecks = {
 export type SessionChallenges = {
   otpEmail?: { returnCode?: Record<string, never>; sendCode?: { urlTemplate?: string } };
   webAuthN?: { domain: string; userVerificationRequirement?: 'USER_VERIFICATION_REQUIREMENT_REQUIRED' | 'USER_VERIFICATION_REQUIREMENT_PREFERRED' };
+};
+
+export type SessionUserAgent = {
+  fingerprintId?: string;
+  ip?: string;
+  description?: string;
+  header?: Record<string, { values: string[] }>;
+};
+
+export type CreateSession = {
+  checks: SessionChecks;
+  challenges?: SessionChallenges;
+  /** e.g. `'1209600s'` (14 days); without it the session does not expire by time. */
+  lifetime?: string;
+  userAgent?: SessionUserAgent;
+  /** Values are base64 encoded by the client. */
+  metadata?: Record<string, string>;
 };
 
 export type SessionResult = {
@@ -101,6 +124,7 @@ export function createZitadelClient(options: ZitadelClientOptions) {
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(orgId ? { 'x-zitadel-orgid': orgId } : {}),
+        ...options.headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -162,6 +186,8 @@ export function createZitadelClient(options: ZitadelClientOptions) {
       removePasskey: (userId: string, passkeyId: string) => call('DELETE', `/v2/users/${userId}/passkeys/${passkeyId}`),
       setMetadata: (userId: string, key: string, value: string) =>
         call('POST', `/management/v1/users/${userId}/metadata/${encodeURIComponent(key)}`, { value: Buffer.from(value).toString('base64') }),
+      /** Removes the profile picture (management API; uploading one needs a token of the user, `/assets/v1/users/me/avatar`). */
+      removeAvatar: (orgId: string, userId: string) => call('DELETE', `/management/v1/users/${userId}/avatar`, undefined, { orgId }),
       deactivate: (userId: string) => call('POST', `/v2/users/${userId}/deactivate`, {}),
       remove: (userId: string) => call('DELETE', `/v2/users/${userId}`),
     },
@@ -169,6 +195,14 @@ export function createZitadelClient(options: ZitadelClientOptions) {
     sessions: {
       create: (checks: SessionChecks, challenges?: SessionChallenges, lifetime?: string) =>
         call<SessionResult>('POST', '/v2/sessions', { checks, ...(challenges ? { challenges } : {}), ...(lifetime ? { lifetime } : {}) }),
+      /** Like create, with user agent (shown in session lists) and metadata. */
+      createWith: (session: CreateSession) =>
+        call<SessionResult>('POST', '/v2/sessions', {
+          ...session,
+          ...(session.metadata
+            ? { metadata: Object.fromEntries(Object.entries(session.metadata).map(([k, v]) => [k, Buffer.from(v).toString('base64')])) }
+            : {}),
+        }),
       update: (sessionId: string, sessionToken: string, checks: SessionChecks, challenges?: SessionChallenges) =>
         call<SessionResult>('PATCH', `/v2/sessions/${sessionId}`, { sessionToken, checks, ...(challenges ? { challenges } : {}) }),
       get: (sessionId: string, sessionToken?: string) =>
@@ -212,10 +246,27 @@ export function createZitadelClient(options: ZitadelClientOptions) {
             { orgId },
           )
         ).result ?? [],
+      roles: async (orgId: string, projectId: string) =>
+        (await call<{ result?: Array<{ key: string; displayName?: string }> }>('POST', `/management/v1/projects/${projectId}/roles/_search`, {}, { orgId }))
+          .result ?? [],
       addRoles: (orgId: string, projectId: string, roles: Array<{ key: string; displayName: string }>) =>
         call('POST', `/management/v1/projects/${projectId}/roles/_bulk`, { roles: roles.map((r) => ({ key: r.key, displayName: r.displayName })) }, { orgId }),
       addOidcApp: (orgId: string, projectId: string, app: Json) =>
         call<{ appId: string; clientId: string; clientSecret?: string }>('POST', `/management/v1/projects/${projectId}/apps/oidc`, app, { orgId }),
+      apps: async (orgId: string, projectId: string) =>
+        (
+          await call<{ result?: Array<{ id: string; name: string; oidcConfig?: { clientId: string } & Json } & Json> }>(
+            'POST',
+            `/management/v1/projects/${projectId}/apps/_search`,
+            {},
+            { orgId },
+          )
+        ).result ?? [],
+      updateOidcConfig: (orgId: string, projectId: string, appId: string, config: Json) =>
+        call('PUT', `/management/v1/projects/${projectId}/apps/${appId}/oidc_config`, config, { orgId }),
+      /** New client secret of an OIDC app (the old one stops working). */
+      regenerateOidcSecret: (orgId: string, projectId: string, appId: string) =>
+        call<{ clientSecret: string }>('POST', `/management/v1/projects/${projectId}/apps/${appId}/oidc_config/_generate_client_secret`, {}, { orgId }),
       grantToOrg: (orgId: string, projectId: string, grantedOrgId: string, roleKeys: string[]) =>
         call<{ grantId: string }>('POST', `/management/v1/projects/${projectId}/grants`, { grantedOrgId, roleKeys }, { orgId }),
     },

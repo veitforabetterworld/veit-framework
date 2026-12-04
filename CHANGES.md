@@ -12,7 +12,9 @@ Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md).
   - `registerFastifyAuth`: Option `localLogin: false` (lokale Kontowege 403 `auth.sso_only`); die Rückgabe hat `setSession`, `clearSession`, `sessionToken`, `service`. `/me` und die Login-Antworten enthalten `picture_url` und `sso`.
 - `@veit/react-auth`: `createOidcAuthClient`, `VeitSsoLogin`, `ProtectedRoute` mit `external`; Texte `auth.sso_*`.
 - `@veit/react-account`: `VeitSsoAccountSettings`; Texte `ssoManagedHint`, `ssoManage`, `ssoSessionsHint`.
-- `docs/hosts.md`: Bereich 3060–3069 für `account`.
+- `docs/hosts.md`: Bereich 3070–3079 für `account` (3060–3069 ist lampdesigner).
+- `@veit/oidc-client`: `oidcOptionsFromEnv()` liest `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` (in Produktion Pflicht, `https`).
+- `release.sh`: `REQUIRED_VARS` dürfen auch aus `STATE_DIR/env` kommen (dort legt `provision.ts` den Client ab).
 
 ## Ein Kontomodul für alle Hosts
 

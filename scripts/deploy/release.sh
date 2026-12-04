@@ -460,7 +460,12 @@ else
 fi
 
 load_conf "$CHECK_DIR/$CONF_REL"
-veit_require_vars "${REQUIRED_VARS[@]}"
+# Pflichtvariablen aus der Instanz-Datei oder STATE_DIR/env (dort z. B. SSO_CLIENT_ID/SSO_CLIENT_SECRET aus
+# veit-konto/scripts/provision.ts); die Instanz-Datei hat Vorrang wie beim Start der App.
+(
+  [ ! -f "$STATE_DIR/env" ] || veit_load_env_file --keep "$STATE_DIR/env"
+  veit_require_vars "${REQUIRED_VARS[@]}"
+) || exit 1
 for f in "${REQUIRED_STATE_FILES[@]}"; do
   [ -e "$STATE_DIR/$f" ] || veit_die "Pflichtdatei fehlt: $STATE_DIR/$f"
 done

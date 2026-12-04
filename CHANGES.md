@@ -1,5 +1,11 @@
 # Änderungen
 
+## Sprache: nachgeladene Sprachen
+
+Stand 2026-12-04.
+
+- `@veit/react-i18n`: `VeitLocaleProvider` bestimmt die Sprache neu, wenn sich `locales` ändert (Plenivo lädt die Liste vom Server); eine gespeicherte Wahl greift, sobald die App sie kennt. `migrateVeitLocaleLegacyKeys(keys)` übernimmt jedes Sprach-Tag ohne Abgleich (**brechend:** kein zweites Argument mehr), neu `normalizeVeitLocaleTag`.
+
 ## Eine Sprachsteuerung für alle Apps
 
 Stand 2026-12-04. Siehe [packages/react-i18n/README.md](packages/react-i18n/README.md).

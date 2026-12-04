@@ -7,6 +7,7 @@ export {
   getActiveLocale,
   matchVeitLocale,
   nextVeitLocale,
+  normalizeVeitLocaleTag,
   type VeitLocale,
 } from './core.js';
 export { veitI18nTexts, veitI18nTextsFor, type VeitI18nTexts } from './texts.js';

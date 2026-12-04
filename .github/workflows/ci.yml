@@ -56,9 +56,9 @@ jobs:
       - name: Tests
         run: pnpm -r --if-present run test
 
-  react-theme:
-    # @veit/react-theme mit vitest/jsdom; react-controls und seine Workspace-Abhängigkeiten nur für den Import von
-    # VeitIconButton. React-Typen einheitlich wie in den Hosts (pnpm.overrides).
+  react:
+    # @veit/react-theme und @veit/react-i18n mit vitest/jsdom; react-controls, react-auth und ihre Workspace-
+    # Abhängigkeiten für die Importe. React-Typen einheitlich wie in den Hosts (pnpm.overrides).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -73,22 +73,25 @@ jobs:
           cat > pnpm-workspace.yaml <<'EOF'
           packages:
             - packages/intl
+            - packages/password-policy
+            - packages/react-auth
             - packages/react-controls
             - packages/react-dialog
             - packages/react-dnd
             - packages/react-upload
             - packages/react-theme
+            - packages/react-i18n
           EOF
           cat > package.json <<'EOF'
           { "name": "veit-framework-ci", "private": true,
-            "pnpm": { "overrides": { "react": "^19.0.0", "react-dom": "^19.0.0", "@types/react": "^19.0.2", "@types/react-dom": "^19.0.2" } } }
+            "pnpm": { "overrides": { "react": "^19.0.0", "react-dom": "^19.0.0", "@types/react": "^19.0.2", "@types/react-dom": "^19.0.2", "react-router-dom": "^7.18.0" } } }
           EOF
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl run build
+          pnpm --filter @veit/intl --filter @veit/password-policy run build
       - name: Typecheck
-        run: pnpm --filter @veit/react-controls --filter @veit/react-theme run typecheck
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-theme --filter @veit/react-i18n run typecheck
       - name: Tests
-        run: pnpm --filter @veit/react-theme run test
+        run: pnpm --filter @veit/react-theme --filter @veit/react-i18n run test
 
   scripts:
     runs-on: ubuntu-latest

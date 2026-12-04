@@ -127,6 +127,8 @@ export type VeitWireUser = {
   mfa_enabled: boolean;
   mfa_method: 'totp' | 'email' | null;
   is_admin: boolean;
+  /** Sprache des zentralen Kontos (SSO), z. B. `de`; null ohne Angabe. `@veit/react-i18n` nimmt sie als UI-Sprache. */
+  locale?: string | null;
   created_at: string;
   [extra: string]: unknown;
 };

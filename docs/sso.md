@@ -19,7 +19,7 @@ Stand 2026-12-04. Konten liegen zentral in ZITADEL auf `account.plenivo.de`. Anm
 3. ZITADEL schickt den Browser an veit-konto (`/anmelden?authRequest=…`). veit-konto prüft Passwort, TOTP, E-Mail-Code oder Passkey über die Session-API und schließt den Auth-Request ab.
 4. `/auth/callback` tauscht den Code, liest die Claims und ruft `signInWithIdp`:
    - Konto über `users.idp_subject`, sonst über eine **bestätigte** E-Mail verknüpfen, sonst neu anlegen (ohne Passwort).
-   - Name, E-Mail, `picture_url` und `is_admin` (Projektrolle `admin`) folgen bei jedem Login dem IdP.
+   - Name, E-Mail, `picture_url` und `is_admin` (Projektrolle `admin`) folgen bei jedem Login dem IdP. `locale` (Claim `locale`, in ZITADEL `preferredLanguage`) auch, wenn der Claim kommt; ohne Claim bleibt die gespeicherte. `@veit/react-i18n` nimmt sie als Sprache der Oberfläche, siehe [packages/react-i18n/README.md](../packages/react-i18n/README.md#woher-die-sprache-kommt).
    - Die Sitzung merkt sich `sid` für den Back-Channel-Logout.
 5. `requiredRoles` (z. B. `['user']`) macht einen Dienst nur mit Rolle nutzbar; sonst `?sso_error=no_access`.
 

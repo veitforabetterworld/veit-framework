@@ -220,6 +220,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
           firstName: String(claims.given_name ?? claims.name ?? ''),
           lastName: String(claims.family_name ?? ''),
           pictureUrl: typeof claims.picture === 'string' ? claims.picture : null,
+          locale: typeof claims.locale === 'string' ? claims.locale : null,
           isAdmin: roles.includes(adminRole),
           sid: typeof claims.sid === 'string' ? claims.sid : null,
         },

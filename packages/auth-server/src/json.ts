@@ -13,6 +13,7 @@ export function userJson(user: AuthUserRecord) {
     mfa_method: user.mfaMethod,
     is_admin: user.isAdmin,
     picture_url: user.pictureUrl,
+    locale: user.locale ?? null,
     sso: user.idpSubject !== null,
     created_at: user.createdAt.toISOString(),
   };

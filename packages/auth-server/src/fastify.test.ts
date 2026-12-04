@@ -338,19 +338,22 @@ describe('SSO-Konten über postgres', { skip: databaseUrl ? false : 'DATABASE_UR
 
   it('verknüpft ein lokales Konto über die bestätigte Adresse und übernimmt Profil und Rolle', async () => {
     const local = await service.register({ email: 'ada@example.org', password, firstName: 'Alt', lastName: 'Name' }, req);
-    const first = await service.signInWithIdp({ ...ada, isAdmin: true, pictureUrl: 'https://a/p.png' }, req);
+    const first = await service.signInWithIdp({ ...ada, isAdmin: true, pictureUrl: 'https://a/p.png', locale: 'en_US' }, req);
     assert.equal(first.user.id, local.user.id);
     assert.equal(first.created, false);
     assert.equal(first.user.idpSubject, 'sub-ada');
     assert.equal(first.user.firstName, 'Ada');
     assert.equal(first.user.isAdmin, true);
     assert.equal(first.user.pictureUrl, 'https://a/p.png');
+    assert.equal(first.user.locale, 'en-us');
     assert.notEqual(first.user.emailVerifiedAt, null);
     // Beim nächsten Login über sub, auch mit neuer Adresse.
     const again = await service.signInWithIdp({ ...ada, email: 'ada@neu.example', isAdmin: false }, req);
     assert.equal(again.user.id, local.user.id);
     assert.equal(again.user.email, 'ada@neu.example');
     assert.equal(again.user.isAdmin, false);
+    // Ohne Claim bleibt die Sprache des Kontos.
+    assert.equal(again.user.locale, 'en-us');
   });
 
   it('legt neue Konten ohne Passwort an und verlangt eine bestätigte Adresse', async () => {

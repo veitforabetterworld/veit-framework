@@ -1,5 +1,16 @@
 # Änderungen
 
+## Eine Sprachsteuerung für alle Apps
+
+Stand 2026-12-04. Siehe [packages/react-i18n/README.md](packages/react-i18n/README.md).
+
+- Neu: `@veit/react-i18n`: `createVeitI18n({ catalogs, legacyStorageKeys })` (→ `I18nProvider`, `useI18n`, `tr`, `trFormat`, `errorTexts`, `getActiveLocale`), `VeitLocaleProvider`/`useVeitLocale` für Kataloge zur Laufzeit, `VeitLocaleSwitch`, `veitErrorText`, `veitErrorDetail`. Ersetzt `I18nProvider.tsx`, `locale.ts`, `translate.ts`, den Sprachknopf und den Fallback in `errors.ts` der Apps. Speicher `veit-locale` (Wahl im Tab: `sessionStorage["veit-locale-session"]`); alte Keys über `legacyStorageKeys`.
+- Angemeldet gilt die Sprache des zentralen Kontos; der Knopf schaltet in den Apps sofort, aber nur für den Tab.
+- `@veit/auth-server`: `AUTH_SCHEMA_SQL` ergänzt `users.locale` (auch auf bestehenden Tabellen). `AuthUserRecord.locale?` (optional, eigene Stores passen weiter), `signInWithIdp({ locale })`, `normalizeLocaleClaim`. `/me`, `/auth/session` und die Login-Antworten enthalten `locale`.
+- `@veit/oidc-client`: übernimmt den Claim `locale` beim Login.
+- `@veit/react-auth`: `VeitWireUser.locale`.
+- `@veit/react-controls`: `VeitAppHeader` hat den Slot `localeSwitch` (nach `themeSwitch`, vor `tools`).
+
 ## Admin-Einstellungen: kein 404 mehr durch den Schrägstrich
 
 Stand 2026-12-04.

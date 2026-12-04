@@ -1,5 +1,11 @@
 # Änderungen
 
+## VeitSelect in eigenem Modul
+
+Stand 2026-12-03. Exporte unverändert.
+
+- `@veit/react-controls`: `VeitSelect` (mit `VeitSelectOption`, `VeitSelectProps`) liegt jetzt in `VeitSelect.tsx` statt in `VeitFormPrimitives.tsx`. Ein Bundle, das nur `VeitInput`, `VeitField` oder eine der Klassen-Konstanten nutzt, zieht damit nicht mehr Radix Select samt Floating UI mit (in lampdesigner gut 85 kB auf der Startseite). Der Import über `@veit/react-controls` bleibt gleich.
+
 ## Einheitliche Darstellung System/Hell/Dunkel (`@veit/react-theme`)
 
 Stand 2026-12-03. Neues Paket, additiv; Projekte stellen nacheinander um (Anleitung in `packages/react-theme/README.md`).

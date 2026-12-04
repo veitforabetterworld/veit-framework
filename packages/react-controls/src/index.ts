@@ -134,7 +134,6 @@ export {
   VeitField,
   VeitInput,
   VeitTextarea,
-  VeitSelect,
   VeitDialogDetailField,
   VeitDialogFormField,
   VeitDialogDetailSection,
@@ -156,8 +155,6 @@ export {
   type VeitFieldProps,
   type VeitInputProps,
   type VeitTextareaProps,
-  type VeitSelectOption,
-  type VeitSelectProps,
   type VeitDialogDetailFieldProps,
   type VeitDialogDetailSectionProps,
   type VeitDialogDetailSectionTitleProps,
@@ -167,6 +164,7 @@ export {
   type VeitDialogDashedCtaProps,
   type VeitDialogStickyActionsProps,
 } from './VeitFormPrimitives.js';
+export { VeitSelect, type VeitSelectOption, type VeitSelectProps } from './VeitSelect.js';
 export {
   VeitStatusBadge,
   type VeitStatusBadgeProps,

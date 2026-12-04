@@ -275,3 +275,27 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
     });
   });
 }
+
+/** What a host reads from its environment for `registerFastifyOidc`. */
+export type OidcEnvOptions = Pick<FastifyOidcOptions, 'issuer' | 'clientId' | 'clientSecret' | 'allowInsecureIssuer'>;
+
+/**
+ * `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` of the instance (`veit-konto/scripts/provision.ts` writes the
+ * client into `STATE_DIR/env`). Missing values: an error under `NODE_ENV=production`, otherwise null (development and
+ * tests run without single sign-on). An `http://` issuer is only allowed outside production.
+ *
+ *   const sso = oidcOptionsFromEnv();
+ *   if (sso) registerFastifyOidc(app, { ...sso, auth, prefix: '/v1', redirectUri, postLogoutRedirectUri });
+ */
+export function oidcOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): OidcEnvOptions | null {
+  const issuer = env.SSO_ISSUER?.trim();
+  const clientId = env.SSO_CLIENT_ID?.trim();
+  const clientSecret = env.SSO_CLIENT_SECRET?.trim();
+  const production = env.NODE_ENV === 'production';
+  if (!issuer || !clientId || !clientSecret) {
+    if (production) throw new Error('SSO_ISSUER, SSO_CLIENT_ID and SSO_CLIENT_SECRET are required');
+    return null;
+  }
+  if (issuer.startsWith('http://') && production) throw new Error('SSO_ISSUER must be https in production');
+  return { issuer, clientId, clientSecret, allowInsecureIssuer: issuer.startsWith('http://') };
+}

@@ -197,7 +197,7 @@ export class AuthService {
     return user;
   }
 
-  private async newSession(userId: UserId, req: RequestInfo): Promise<{ token: string; expiresAt: Date }> {
+  private async newSession(userId: UserId, req: RequestInfo, idpSid: string | null = null): Promise<{ token: string; expiresAt: Date }> {
     const token = newToken();
     const expiresAt = new Date(Date.now() + this.o.sessionLifetimeSec * 1000);
     await this.store.createSession({
@@ -207,6 +207,7 @@ export class AuthService {
       ipAddress: req.ip?.slice(0, 45) ?? null,
       userAgent: req.userAgent?.slice(0, 512) ?? null,
       deviceName: req.deviceName ?? null,
+      idpSid,
     });
     return { token, expiresAt };
   }
@@ -391,6 +392,68 @@ export class AuthService {
     return this.newSession(userId, req);
   }
 
+  // ---------------------------------------------------------------- single sign-on
+
+  /**
+   * A login the identity provider has proven (OIDC callback): finds the account by `sub`, else links an account with
+   * the same, confirmed address, else creates one. Name, address, picture and the admin role always follow the
+   * identity provider. Opens a session that remembers the provider's session id for back-channel logout.
+   */
+  async signInWithIdp(
+    identity: {
+      subject: string;
+      email: string;
+      emailVerified: boolean;
+      firstName: string;
+      lastName: string;
+      pictureUrl?: string | null;
+      isAdmin: boolean;
+      sid?: string | null;
+    },
+    req: RequestInfo,
+  ): Promise<{ user: AuthUserRecord; session: { token: string; expiresAt: Date }; created: boolean }> {
+    const email = normalizeEmail(identity.email);
+    if (!identity.subject || !EMAIL_RE.test(email)) authFail('auth.sso_identity_invalid', 400);
+    let user = await this.store.findUserByIdpSubject(identity.subject);
+    let created = false;
+    if (!user) {
+      // Only a confirmed address may take over an existing local account.
+      const byEmail = identity.emailVerified ? await this.store.findUserByEmail(email) : null;
+      if (byEmail && byEmail.idpSubject && byEmail.idpSubject !== identity.subject) authFail('auth.sso_account_taken', 409);
+      if (byEmail) {
+        user = byEmail;
+      } else {
+        if (!identity.emailVerified) authFail('auth.sso_email_not_verified', 403);
+        const id = await this.store.insertSsoUser({
+          idpSubject: identity.subject,
+          email,
+          firstName: identity.firstName.trim().slice(0, 255) || email,
+          lastName: identity.lastName.trim().slice(0, 255),
+        });
+        user = await this.requireUser(id);
+        created = true;
+      }
+    }
+    await this.store.updateUser(user.id, {
+      idpSubject: identity.subject,
+      email,
+      firstName: identity.firstName.trim().slice(0, 255) || user.firstName,
+      lastName: identity.lastName.trim().slice(0, 255),
+      pictureUrl: identity.pictureUrl ?? null,
+      isAdmin: identity.isAdmin,
+      ...(identity.emailVerified && !user.emailVerifiedAt
+        ? { emailVerifiedAt: new Date(), emailVerificationToken: null, emailVerificationExpiresAt: null }
+        : {}),
+    });
+    const session = await this.newSession(user.id, req, identity.sid ?? null);
+    return { user: await this.requireUser(user.id), session, created };
+  }
+
+  /** Back-channel logout of the identity provider: ends the matching sessions. */
+  async logoutFromIdp(input: { sid?: string | null; subject?: string | null }): Promise<number> {
+    return this.store.revokeSessionsByIdp(input);
+  }
+
   async logout(token: string | null | undefined): Promise<void> {
     if (token) await this.store.revokeSessionByToken(token);
   }
@@ -459,6 +522,7 @@ export class AuthService {
   ): Promise<{ token: string; expiresAt: Date }> {
     const user = await this.requireUser(userId);
     await strongPassword(newPassword);
+    if (!user.passwordHash) authFail('auth.sso_only', 403);
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) authFail('auth.wrong_password', 400);
     await this.store.updateUser(user.id, { passwordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) });
     await this.store.revokeAllSessions(user.id);
@@ -579,6 +643,7 @@ export class AuthService {
 
   async disableMfa(userId: UserId, currentPassword: string): Promise<void> {
     const user = await this.requireUser(userId);
+    if (!user.passwordHash) authFail('auth.sso_only', 403);
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) authFail('auth.wrong_password', 400);
     if (user.mfaEnabled) await this.store.updateUser(user.id, MFA_RESET);
   }

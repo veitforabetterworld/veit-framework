@@ -12,6 +12,8 @@ export function userJson(user: AuthUserRecord) {
     mfa_enabled: user.mfaEnabled,
     mfa_method: user.mfaMethod,
     is_admin: user.isAdmin,
+    picture_url: user.pictureUrl,
+    sso: user.idpSubject !== null,
     created_at: user.createdAt.toISOString(),
   };
 }

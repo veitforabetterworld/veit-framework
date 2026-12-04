@@ -308,3 +308,75 @@ describe('Admins und Löschen über postgres', { skip: databaseUrl ? false : 'DA
     assert.notEqual(again.user.id, user!.id);
   });
 });
+
+describe('SSO-Konten über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
+  const schema = `auth_sso_test_${randomBytes(4).toString('hex')}`;
+  let pool: pg.Pool;
+  let service: AuthService;
+  const password = `Kanal-${randomBytes(9).toString('base64url')}-Aisch`;
+  const noMail = async () => {};
+  const req = { ip: '127.0.0.1', userAgent: null, origin: 'http://localhost' };
+  const ada = { subject: 'sub-ada', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'L', isAdmin: false, sid: 'sid-1' };
+
+  before(async () => {
+    const admin = new pg.Pool({ connectionString: databaseUrl });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    await admin.end();
+    pool = new pg.Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
+    await pool.query(AUTH_SCHEMA_SQL);
+    service = new AuthService({
+      store: createPgAuthStore(pool),
+      mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
+      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      totpIssuer: 'Test',
+    });
+  });
+  after(async () => {
+    await pool.query(`DROP SCHEMA ${schema} CASCADE`);
+    await pool.end();
+  });
+
+  it('verknüpft ein lokales Konto über die bestätigte Adresse und übernimmt Profil und Rolle', async () => {
+    const local = await service.register({ email: 'ada@example.org', password, firstName: 'Alt', lastName: 'Name' }, req);
+    const first = await service.signInWithIdp({ ...ada, isAdmin: true, pictureUrl: 'https://a/p.png' }, req);
+    assert.equal(first.user.id, local.user.id);
+    assert.equal(first.created, false);
+    assert.equal(first.user.idpSubject, 'sub-ada');
+    assert.equal(first.user.firstName, 'Ada');
+    assert.equal(first.user.isAdmin, true);
+    assert.equal(first.user.pictureUrl, 'https://a/p.png');
+    assert.notEqual(first.user.emailVerifiedAt, null);
+    // Beim nächsten Login über sub, auch mit neuer Adresse.
+    const again = await service.signInWithIdp({ ...ada, email: 'ada@neu.example', isAdmin: false }, req);
+    assert.equal(again.user.id, local.user.id);
+    assert.equal(again.user.email, 'ada@neu.example');
+    assert.equal(again.user.isAdmin, false);
+  });
+
+  it('legt neue Konten ohne Passwort an und verlangt eine bestätigte Adresse', async () => {
+    const fresh = await service.signInWithIdp({ ...ada, subject: 'sub-bob', email: 'bob@example.org', sid: 'sid-2' }, req);
+    assert.equal(fresh.created, true);
+    assert.equal(fresh.user.passwordHash, null);
+    await assert.rejects(service.changePassword(fresh.user.id, 'x', password, req), { code: 'auth.sso_only' });
+    await assert.rejects(service.login('bob@example.org', '', req), { code: 'auth.login_credentials_required' });
+    await assert.rejects(service.login('bob@example.org', password, req), { code: 'auth.invalid_credentials' });
+    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-eve', email: 'eve@example.org', emailVerified: false }, req), {
+      code: 'auth.sso_email_not_verified',
+    });
+    // Unbestätigt übernimmt kein vorhandenes Konto.
+    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-mallory', email: 'bob@example.org', emailVerified: false }, req), {
+      code: 'auth.sso_email_not_verified',
+    });
+    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-other', email: 'bob@example.org' }, req), { code: 'auth.sso_account_taken' });
+  });
+
+  it('Back-Channel-Logout widerruft die Sitzungen des sid bzw. des sub', async () => {
+    const s1 = await service.signInWithIdp({ ...ada, sid: 'sid-x' }, req);
+    const s2 = await service.signInWithIdp({ ...ada, sid: 'sid-y' }, req);
+    assert.equal(await service.logoutFromIdp({ sid: 'sid-x' }), 1);
+    assert.equal(await service.userForSession(s1.session.token), null);
+    assert.notEqual(await service.userForSession(s2.session.token), null);
+    assert.ok((await service.logoutFromIdp({ subject: 'sub-ada' })) >= 1);
+    assert.equal(await service.userForSession(s2.session.token), null);
+  });
+});

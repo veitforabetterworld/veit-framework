@@ -48,4 +48,5 @@ Host-Check: `veit-health.timer` (alle 5 Min.), Konfiguration `/etc/veit/health.e
 | 3030–3039 | tracker |
 | 3040–3049 | hochwasserdienst (heute 3001, wechselt in Phase F) |
 | 3050–3059 | scangut |
+| 3060–3069 | account (zentrales Konto: veit-konto 3060, ZITADEL 3062) |
 | 3100–3199 | Entwicklungs-Instanzen (gleiche Reihenfolge +100) |

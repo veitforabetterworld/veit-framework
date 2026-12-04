@@ -1,5 +1,19 @@
 # Änderungen
 
+## Single Sign-on (ZITADEL)
+
+Stand 2026-12-04. Siehe [docs/sso.md](docs/sso.md).
+
+- Neu: `@veit/oidc-client` (`registerFastifyOidc`) und `@veit/zitadel`.
+- `@veit/auth-server`:
+  - `AUTH_SCHEMA_SQL` ergänzt `users.idp_subject` (unique), `users.picture_url`, `user_sessions.idp_sid`; `password_hash` darf NULL sein. Auch auf bestehenden Tabellen.
+  - `AuthService.signInWithIdp` und `logoutFromIdp`. Konten ohne Passwort antworten bei Passwortänderung und MFA-Abschaltung mit 403 `auth.sso_only`.
+  - **Brechend für eigene Stores:** `AuthStore` hat `findUserByIdpSubject`, `insertSsoUser`, `revokeSessionsByIdp`; `AuthUserRecord` hat `idpSubject`, `pictureUrl`; `passwordHash` ist `string | null`.
+  - `registerFastifyAuth`: Option `localLogin: false` (lokale Kontowege 403 `auth.sso_only`); die Rückgabe hat `setSession`, `clearSession`, `sessionToken`, `service`. `/me` und die Login-Antworten enthalten `picture_url` und `sso`.
+- `@veit/react-auth`: `createOidcAuthClient`, `VeitSsoLogin`, `ProtectedRoute` mit `external`; Texte `auth.sso_*`.
+- `@veit/react-account`: `VeitSsoAccountSettings`; Texte `ssoManagedHint`, `ssoManage`, `ssoSessionsHint`.
+- `docs/hosts.md`: Bereich 3060–3069 für `account`.
+
 ## Ein Kontomodul für alle Hosts
 
 Stand 2026-12-04. Hosts bauen keine eigene Anmeldung, Admin-Prüfung oder Sitzungstabelle mehr. Alles läuft über `@veit/auth-server` mit `createPgAuthStore` und `registerFastifyAuth`, im Browser über `@veit/react-auth` und `@veit/react-account`.

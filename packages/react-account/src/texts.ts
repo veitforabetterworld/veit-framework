@@ -41,6 +41,10 @@ export type VeitAccountTexts = {
   deleteDescription: string;
   deleteButton: string;
   deleteConfirm: string;
+  /** SSO: account data lives on the central account page. */
+  ssoManagedHint: string;
+  ssoManage: string;
+  ssoSessionsHint: string;
 };
 
 export const veitAccountTexts: Record<'de' | 'en', VeitAccountTexts> = {
@@ -86,6 +90,9 @@ export const veitAccountTexts: Record<'de' | 'en', VeitAccountTexts> = {
     deleteDescription: 'Löscht dein Konto mit allen zugehörigen Daten. Das lässt sich nicht rückgängig machen.',
     deleteButton: 'Konto löschen',
     deleteConfirm: 'Konto mit allen Daten endgültig löschen?',
+    ssoManagedHint: 'Name, E-Mail, Profilbild, Passwort und Anmeldung verwaltest du zentral in deinem Plenivo-Konto.',
+    ssoManage: 'Konto verwalten',
+    ssoSessionsHint: 'Abmelden gilt hier nur für diesen Dienst.',
   },
   en: {
     profileTitle: 'Profile',
@@ -129,5 +136,8 @@ export const veitAccountTexts: Record<'de' | 'en', VeitAccountTexts> = {
     deleteDescription: 'Deletes your account with all its data. This cannot be undone.',
     deleteButton: 'Delete account',
     deleteConfirm: 'Delete the account with all its data for good?',
+    ssoManagedHint: 'You manage name, e-mail, picture, password and sign-in centrally in your Plenivo account.',
+    ssoManage: 'Manage account',
+    ssoSessionsHint: 'Signing out here only affects this service.',
   },
 };

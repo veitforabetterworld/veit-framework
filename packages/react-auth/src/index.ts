@@ -6,6 +6,7 @@ export { LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordForm, Passwor
 export type { PasswordLoginFormProps } from './forms.js';
 export type { AuthClient, AuthLoginResult, AuthRegisterInput, AuthMfaMethod } from './types.js';
 export { VerifyEmailView } from './VerifyEmailView.js';
+export { createOidcAuthClient, VeitSsoLogin } from './sso.js';
 export {
   createRestAuthClient,
   isVeitNetworkError,

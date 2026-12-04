@@ -31,8 +31,8 @@ export type VeitAdminSettingsPageProps = {
   /** Gruppen der App vor dem Mailversand. */
   groups?: readonly VeitSettingsGroup[];
   /**
-   * Der Mailversand mit Test-Mail (`POST …/settings/test-mail` an den angemeldeten Admin); `false` ohne Mailversand.
-   * `keys` z. B. `VEIT_PLENIVO_SMTP_SETTING_KEYS`, `texts` überschreibt einzelne Texte.
+   * Der Mailversand mit Test-Mail; `false` ohne Mailversand. Die Test-Mail ist `onTestMail`, sonst `client.testMail`
+   * (`POST …/settings/test-mail`). `keys` z. B. `VEIT_PLENIVO_SMTP_SETTING_KEYS`, `texts` überschreibt einzelne Texte.
    */
   smtp?: false | { onTestMail?: () => Promise<unknown>; keys?: Partial<VeitSmtpSettingKeys>; texts?: Partial<VeitSmtpSettingsTexts> };
   /** Hinweise über der Liste, z. B. dass SMTP aus der Umgebung kommt. */
@@ -78,12 +78,12 @@ export function VeitAdminSettingsPage({
       list.push(
         veitSmtpSettingsGroup(
           { ...veitSmtpSettingsTexts[lang], ...smtp.texts },
-          { keys: smtp.keys, onTestMail: smtp.onTestMail, errorText: veitTestMailErrorText(errorText) },
+          { keys: smtp.keys, onTestMail: smtp.onTestMail ?? client.testMail, errorText: veitTestMailErrorText(errorText) },
         ),
       );
     }
     return list;
-  }, [errorText, groups, lang, smtp]);
+  }, [client.testMail, errorText, groups, lang, smtp]);
 
   const onSave = useCallback(async (patch: Record<string, string | null>) => setValues(await client.save(patch)), [client]);
 

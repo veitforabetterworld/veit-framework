@@ -9,8 +9,10 @@ Stand 2026-12-04. Siehe [docs/admin.md](docs/admin.md).
   - Neu in `/fastify`: `registerFastifyAdminUsers` (`GET {prefix}/users` mit `manage_url`, mit `allowDelete` `DELETE {prefix}/users/:id`, 400 `auth.admin_delete_self`), `listAdminUsers(db)`, `zitadelConsoleUrl(issuer)`.
   - `AUTH_SCHEMA_SQL` ergänzt `users.idp_roles TEXT[]`; `AuthUserRecord.idpRoles?`; `signInWithIdp({ roles })` speichert die Projektrollen.
   - **Brechend:** `AuthService.setAdmin` entfällt. Die Admin-Rolle kommt bei jedem Login aus dem zentralen Konto; ein lokaler Schalter wäre beim nächsten Login überschrieben. Hosts entfernen ihre Routen dafür (z. B. `adminPatchUser`, `setAccountAdmin`).
+- `@veit/app-settings/fastify`: Option `testMail` (`POST {prefix}/test-mail`, 400 `settings.smtp_missing`, 502 `settings.test_mail_failed` mit `detail`), `testMailMessage`. Ersetzt die Test-Mail-Routen der Apps.
+- `@veit/react-app-settings`: `createRestAppSettingsClient(…).testMail()`.
 - `@veit/oidc-client`: gibt alle Rollen des Projekts an `signInWithIdp` weiter.
-- `@veit/react-auth`: Text für `auth.admin_delete_self`.
+- `@veit/react-auth`: Texte für `auth.admin_delete_self` und die Codes `settings.*` (Fallback von `veitErrorText`).
 - CI: `oidc-client`, `zitadel`, `react-app-settings` und `react-admin` laufen mit (Build, Typecheck, Tests).
 
 ## Sprache: nachgeladene Sprachen

@@ -16,12 +16,15 @@ registerFastifyAdminUsers(app, {
   extend: async (ids) => lampCounts(ids),                     // eigene Spalten, optional
   allowDelete: true,                                          // DELETE /v1/admin/users/:id, optional
 });
-registerFastifyAppSettings(app, { settings, keys, prefix: '/v1/admin/settings', guard: auth.requireAdmin });
-app.post('/v1/admin/settings/test-mail', { preHandler: auth.requireAdmin }, …);   // Test-Mail an den Admin
+registerFastifyAppSettings(app, {
+  settings, keys, prefix: '/v1/admin/settings', guard: auth.requireAdmin,
+  testMail: { sender: createSmtpSender(smtp), to: (req) => getAuthUser(req)?.email, appName: 'Tracker' },  // POST …/test-mail
+});
 ```
 
 - Admin-Routen schützt immer `auth.requireAdmin` (401 `auth.unauthenticated`, 403 `auth.admin_required`), kein eigenes `isAdmin`/`requireAdmin` im Host.
 - `GET {prefix}/users` → `{ users: AdminUserJson[], manage_url }`, Konten ohne `deleted_at`, mit `roles`, `sso`, `last_login_at` (jüngste Sitzung). `listAdminUsers(pool)` liefert dieselbe Liste für Hosts ohne REST (oRPC).
+- Fehlertexte für `auth.*` und `settings.*` bringt das Framework mit (`veitErrorText` aus `@veit/react-i18n` fällt auf `@veit/react-auth` zurück); Apps tragen dafür keine eigenen ein.
 - `allowDelete`: löscht über `AuthService.deleteAccount` (mit `beforeDeleteUser`, Soft-Delete des Stores). Eigenes Konto 400 `auth.admin_delete_self`, letzter Admin 400 `auth.last_admin`.
 
 ## Web (`@veit/react-admin`)
@@ -39,16 +42,16 @@ const settingsClient = createRestAppSettingsClient(`${API_BASE}/admin/settings`,
     <Route path="benutzer" element={<VeitAdminUsersPage client={usersClient} locale={locale} errorText={errorText} />} />
     <Route path="lampen" element={<LampsPage />} />
     <Route path="einstellungen" element={<VeitAdminSettingsPage client={settingsClient} locale={locale} errorText={errorText}
-        groups={appGroups} smtp={{ onTestMail: adminApi.testMail }} />} />
+        groups={appGroups} />} />
   </Route>
 </Route>
 ```
 
 - `VeitAdminLayout`: ohne Sitzung zum Login (`ProtectedRoute external`), ohne `is_admin` überall dieselbe Meldung „Kein Zugriff“, Reiter aus `items`, `/admin` führt zum ersten Reiter. `fill` für Kartenseiten (volle Höhe).
 - `VeitAdminUsersPage`: Tabelle (Person, E-Mail, Rollen, eigene `columns`, letzte Anmeldung), Link „Rollen im Konto verwalten“, Löschen nur mit `client.remove` und nie beim eigenen Konto.
-- `VeitAdminSettingsPage`: `VeitSettingsGroups` mit den Gruppen der App und dem SMTP-Abschnitt samt Test-Mail (Fehler mit der Antwort des Mailservers), `notice` darüber, `children` darunter. Client ist ein `VeitAppSettingsClient` (REST oder eigener).
+- `VeitAdminSettingsPage`: `VeitSettingsGroups` mit den Gruppen der App und dem SMTP-Abschnitt samt Test-Mail (Fehler mit der Antwort des Mailservers), `notice` darüber, `children` darunter. Client ist ein `VeitAppSettingsClient` (REST oder eigener); die Test-Mail kommt aus `client.testMail` oder `smtp.onTestMail`.
 - Texte de/en in `veitAdminTexts`, einzelne über `texts` überschreibbar; `locale` steuert auch die Zeitangaben.
 
 ## Einbinden
 
-Wie die anderen React-Pakete als Quelltext: `"@veit/react-admin": "workspace:*"` in `apps/web/package.json`, Vite- und TS-Alias auf `veit-framework/packages/react-admin/src/index.ts`, `@source` in der Tailwind-Datei, falls die App die Framework-Quellen einzeln aufzählt.
+Wie die anderen React-Pakete als Quelltext: `"@veit/react-admin": "workspace:*"` in `apps/web/package.json` (Export zeigt auf `src/index.ts`; wo die App Aliase pflegt, dort ergänzen) und `@source "…/veit-framework/packages/react-admin/src"` in der Tailwind-Datei.

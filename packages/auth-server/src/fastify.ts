@@ -6,11 +6,11 @@ import type { AuthUserRecord, RequestInfo } from './types.js';
 import { describeUserAgent, sessionClientFromUserAgent } from './userAgent.js';
 
 /**
- * Fastify-Anbindung eines AuthService, gleiche Routen und gleiches JSON wie `@veit/auth-server/express`. Ein Host kann
- * so von Express auf Fastify wechseln, ohne dass sich für Web-App oder Android-App etwas ändert.
+ * Die eine HTTP-Anbindung eines AuthService: Routen `/auth/*` und `/me/*`, Session-Cookie, Admin-Rolle, Login-Limit.
  *
  *   const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1' });
  *   app.get('/v1/stations', { preHandler: auth.requireUser }, async (req) => list(getAuthUser(req)!.id));
+ *   app.get('/v1/admin/users', { preHandler: auth.requireAdmin }, …);
  *
  * Braucht keinen Cookie-Plugin: das Session-Cookie wird direkt gelesen und gesetzt.
  */
@@ -21,7 +21,7 @@ export type FastifyAuthOptions = {
   prefix?: string;
   /** Public origin of the web app for mail links; default from X-Forwarded-Proto/Host. */
   origin?: (req: FastifyRequest) => string;
-  /** Extra fields of GET /me and the login answers, e.g. { is_admin }. */
+  /** Extra fields of GET /me and the login answers (is_admin is already there). */
   extendUser?: (user: AuthUserRecord) => Promise<Record<string, unknown>> | Record<string, unknown>;
   deviceName?: (req: FastifyRequest) => string | null;
   /** Device names of the host's own apps (from `deviceName`); their sessions are listed with `client_kind: 'app'`. */
@@ -32,14 +32,43 @@ export type FastifyAuthOptions = {
    * `attachUser` selbst.
    */
   attachEverywhere?: boolean;
+  /**
+   * When it returns true, an account without a confirmed address may only sign in and out, confirm, ask for the link
+   * again and reset the password: requireUser and requireAdmin answer 403 `auth.email_not_verified`. Admins are
+   * exempt. Default: off.
+   */
+  requireVerifiedEmail?: () => boolean | Promise<boolean>;
+  /**
+   * Limit of the open account routes (login, second factor, register, reset, confirm) per IP and window, and of
+   * logins per address. Default { max: 10, windowMs: 15 min }; false turns it off (tests only).
+   */
+  rateLimit?: { max: number; windowMs: number } | false;
 };
 
 export type FastifyAuth = {
   /** Löst das Session-Cookie auf (`getAuthUser(req)`); idempotent. */
   attachUser: preHandlerAsyncHookHandler;
-  /** 401 ohne angemeldeten Nutzer; löst ihn bei Bedarf selbst auf. */
+  /** 401 ohne angemeldeten Nutzer, 403 `auth.email_not_verified` (siehe requireVerifiedEmail); löst ihn selbst auf. */
   requireUser: preHandlerAsyncHookHandler;
+  /** Wie requireUser, dazu 403 `auth.admin_required` ohne Admin-Rolle. */
+  requireAdmin: preHandlerAsyncHookHandler;
 };
+
+/** Fixed-window counter in memory, one per key. */
+function createLimiter(max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  return (key: string): number => {
+    const now = Date.now();
+    if (hits.size > 10_000) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+    let entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      entry = { count: 0, resetAt: now + windowMs };
+      hits.set(key, entry);
+    }
+    entry.count += 1;
+    return entry.count > max ? Math.ceil((entry.resetAt - now) / 1000) : 0;
+  };
+}
 
 const users = new WeakMap<FastifyRequest, AuthUserRecord | null>();
 
@@ -97,7 +126,7 @@ function str(value: unknown): string {
 type Body = Record<string, unknown>;
 const body = (req: FastifyRequest): Body => (req.body && typeof req.body === 'object' ? (req.body as Body) : {});
 
-/** Registriert `/auth/*` und `/me/*` (wie `createExpressAuth`) und liefert die Hooks für eigene Routen. */
+/** Registriert `/auth/*` und `/me/*` und liefert die Hooks für eigene Routen. */
 export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOptions): FastifyAuth {
   const { service, cookieName } = options;
   const origin = options.origin ?? defaultOrigin;
@@ -135,17 +164,47 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     users.set(req, await service.userForSession(readCookie(req, cookieName)));
   };
 
+  const deny = (reply: FastifyReply, status: number, code: string) => reply.status(status).send({ error: code, code });
+
+  /** Signed in, address not checked: for the routes an unconfirmed account may still use. */
+  const signedIn: preHandlerAsyncHookHandler = async (req, reply) => {
+    await attachUser.call(app, req, reply);
+    if (!getAuthUser(req)) return deny(reply, 401, 'auth.unauthenticated');
+  };
+
   const requireUser: preHandlerAsyncHookHandler = async (req, reply) => {
     await attachUser.call(app, req, reply);
-    if (!getAuthUser(req)) {
-      return reply.status(401).send({ error: 'auth.unauthenticated', code: 'auth.unauthenticated' });
+    const user = getAuthUser(req);
+    if (!user) return deny(reply, 401, 'auth.unauthenticated');
+    if (!user.emailVerifiedAt && !user.isAdmin && (await options.requireVerifiedEmail?.())) {
+      return deny(reply, 403, 'auth.email_not_verified');
     }
+  };
+
+  const requireAdmin: preHandlerAsyncHookHandler = async (req, reply) => {
+    await requireUser.call(app, req, reply);
+    if (reply.sent) return reply;
+    if (!getAuthUser(req)!.isAdmin) return deny(reply, 403, 'auth.admin_required');
   };
 
   if (options.attachEverywhere !== false) app.addHook('onRequest', attachUser);
 
+  const limit = options.rateLimit === false ? null : (options.rateLimit ?? { max: 10, windowMs: 15 * 60_000 });
+  const byIp = limit ? createLimiter(limit.max, limit.windowMs) : null;
+  const byEmail = limit ? createLimiter(limit.max, limit.windowMs) : null;
+  /** Counts the request against the IP (and the address of a login); 429 `auth.rate_limited` over the limit. */
+  const limited: preHandlerAsyncHookHandler = async (req, reply) => {
+    if (!byIp || !byEmail) return;
+    const email = req.url.split('?')[0].endsWith('/auth/login') ? str(body(req).email).trim().toLowerCase() : '';
+    const wait = Math.max(byIp(`${req.ip}`), email ? byEmail(email) : 0);
+    if (wait > 0) {
+      void reply.header('retry-after', String(wait));
+      return deny(reply, 429, 'auth.rate_limited');
+    }
+  };
+
   type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
-  /** AuthErrors become their status, everything else 500 (like the express adapter). */
+  /** AuthErrors become their status, everything else 500. */
   const handle =
     (fn: Handler): Handler =>
     async (req, reply) => {
@@ -161,10 +220,12 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     };
   const me = (req: FastifyRequest) => getAuthUser(req)!;
   const open = { preHandler: attachUser };
+  const guarded = { preHandler: [limited, attachUser] };
+  const unverified = { preHandler: signedIn };
   const auth = { preHandler: requireUser };
   const p = (path: string) => `${prefix}${path}`;
 
-  app.post(p('/auth/register'), open, handle(async (req, reply) => {
+  app.post(p('/auth/register'), guarded, handle(async (req, reply) => {
     const b = body(req);
     const result = await service.register(
       { email: str(b.email), password: str(b.password), firstName: str(b.first_name), lastName: str(b.last_name) },
@@ -181,19 +242,19 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     });
   }));
 
-  app.post(p('/auth/login'), open, handle(async (req, reply) => {
+  app.post(p('/auth/login'), guarded, handle(async (req, reply) => {
     const result = await service.login(str(body(req).email), str(body(req).password), info(req));
     if (!result.mfaRequired) setSession(req, reply, result.session);
     return loginJson(result);
   }));
 
-  app.post(p('/auth/login/mfa'), open, handle(async (req, reply) => {
+  app.post(p('/auth/login/mfa'), guarded, handle(async (req, reply) => {
     const result = await service.loginMfa(str(body(req).mfa_token), str(body(req).code), info(req));
     if (!result.mfaRequired) setSession(req, reply, result.session);
     return loginJson(result);
   }));
 
-  app.post(p('/auth/login/mfa/email'), open, handle(async (req) => {
+  app.post(p('/auth/login/mfa/email'), guarded, handle(async (req) => {
     await service.sendLoginMfaEmail(str(body(req).mfa_token));
     return { ok: true, message: 'auth.mfa_email_sent' };
   }));
@@ -204,22 +265,22 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return { ok: true };
   }));
 
-  app.post(p('/auth/verify-email'), open, handle(async (req) => {
+  app.post(p('/auth/verify-email'), guarded, handle(async (req) => {
     const user = await service.verifyEmail(str(body(req).token));
     return { user: await fullUser(user), message: 'auth.verification_success' };
   }));
 
-  app.post(p('/auth/verification/resend'), auth, handle(async (req) => {
+  app.post(p('/auth/verification/resend'), unverified, handle(async (req) => {
     await service.resendVerification(me(req).id, info(req));
     return { message: 'auth.verification_email_sent' };
   }));
 
-  app.post(p('/auth/password-reset'), open, handle(async (req) => {
+  app.post(p('/auth/password-reset'), guarded, handle(async (req) => {
     await service.requestPasswordReset(str(body(req).email), info(req));
     return { message: 'auth.password_reset_email_sent' };
   }));
 
-  app.post(p('/auth/password-reset/confirm'), open, handle(async (req) => {
+  app.post(p('/auth/password-reset/confirm'), guarded, handle(async (req) => {
     await service.confirmPasswordReset(str(body(req).token), str(body(req).new_password));
     return { message: 'auth.password_reset_success' };
   }));
@@ -315,5 +376,5 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return { ok: true };
   }));
 
-  return { attachUser, requireUser };
+  return { attachUser, requireUser, requireAdmin };
 }

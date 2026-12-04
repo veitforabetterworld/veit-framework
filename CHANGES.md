@@ -1,5 +1,22 @@
 # Änderungen
 
+## Ein Kontomodul für alle Hosts
+
+Stand 2026-12-04. Hosts bauen keine eigene Anmeldung, Admin-Prüfung oder Sitzungstabelle mehr. Alles läuft über `@veit/auth-server` mit `createPgAuthStore` und `registerFastifyAuth`, im Browser über `@veit/react-auth` und `@veit/react-account`.
+
+- **Brechend:** `@veit/auth-server/express` ist entfernt. Hosts nutzen `@veit/auth-server/fastify`.
+- **Brechend:** `AuthUserRecord.isAdmin` und die Store-Methoden `countAdmins` und `makeFirstAdmin` sind neu. Eigene `AuthStore`-Implementierungen entfallen; `createPgAuthStore` ist der eine Store.
+- `AUTH_SCHEMA_SQL` legt `users.is_admin` und `users.deleted_at` an, auch auf bestehenden Tabellen (`ADD COLUMN IF NOT EXISTS`). Gelöschte Nutzer werden nie gefunden.
+- `createPgAuthStore(pool, { softDelete: true })`: Die Zeile bleibt für Fremdschlüssel, Adresse, Namen, Passwort und MFA werden geleert, die Adresse ist wieder frei. Personendaten in Host-Tabellen räumt `beforeDeleteUser` ab.
+- `AuthService`: `firstAccountIsAdmin` macht das erste Konto zum Admin, ohne auf die Bestätigung zu warten. Der letzte Admin kann weder gelöscht werden noch die Rolle verlieren (`auth.last_admin`). `setAdmin(userId, on)` vergibt die Rolle. Hosts streichen ihre eigenen `afterRegister`- und `beforeDeleteUser`-Admin-Regeln.
+- Login mit unbekannter Adresse dauert so lange wie mit falschem Passwort; die Antwortzeit verrät keine Konten.
+- `registerFastifyAuth`:
+  - `requireAdmin` (401, 403 `auth.admin_required`) ersetzt Host-Middleware wie `adminAuth.ts`.
+  - `is_admin` steht in `/me`, `/auth/session` und den Login-Antworten; `extendUser` dafür entfällt.
+  - `requireVerifiedEmail: () => boolean`: Unbestätigte Konten (außer Admins) bekommen 403 `auth.email_not_verified` von `requireUser` und `requireAdmin`. Anmelden, Abmelden, Bestätigen, Link neu anfordern und Passwort zurücksetzen bleiben offen.
+  - Login-Limit: Login, zweiter Faktor, Registrierung, Bestätigung und Reset höchstens 10-mal je IP in 15 Minuten, Logins zusätzlich je Adresse; danach 429 `auth.rate_limited` mit `Retry-After`. Option `rateLimit`.
+- `@veit/react-auth`: `VeitWireUser.is_admin`; Texte für `auth.rate_limited`, `auth.email_not_verified`, `auth.admin_required`.
+
 ## VeitSelect in eigenem Modul
 
 Stand 2026-12-03. Exporte unverändert.

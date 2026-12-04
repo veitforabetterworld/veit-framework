@@ -12,10 +12,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./express": {
-      "types": "./dist/express.d.ts",
-      "import": "./dist/express.js"
-    },
     "./fastify": {
       "types": "./dist/fastify.d.ts",
       "import": "./dist/fastify.js"
@@ -39,7 +35,6 @@
     "@veit/password-policy": "workspace:*",
     "@veit/secret-box": "workspace:*",
     "bcryptjs": "^3.0.2",
-    "express": "^4.21.2",
     "nodemailer": "^10.3.1",
     "otplib": "^13.4.0"
   },
@@ -48,11 +43,14 @@
     "pg": ">=8"
   },
   "peerDependenciesMeta": {
-    "fastify": { "optional": true },
-    "pg": { "optional": true }
+    "fastify": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^8.0.0",
     "@types/pg": "^8.11.10",

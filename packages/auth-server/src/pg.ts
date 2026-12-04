@@ -11,8 +11,9 @@ import type {
 } from './types.js';
 
 /**
- * Tables of createPgAuthStore. Hosts copy this into a migration (it is idempotent) and may add their own columns to
- * users (e.g. is_admin). Session cookies are stored as sha256, never in plain text.
+ * Tables of createPgAuthStore. Hosts copy this into a migration (it is idempotent, also on older installs: the ALTERs
+ * add is_admin and deleted_at) and may add their own columns to users. Session cookies are stored as sha256, never in
+ * plain text.
  */
 export const AUTH_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -31,8 +32,12 @@ CREATE TABLE IF NOT EXISTS users (
   mfa_totp_setup_expires_at TIMESTAMPTZ,
   mfa_email_setup_code_hash TEXT,
   mfa_email_setup_expires_at TIMESTAMPTZ,
+  is_admin BOOLEAN NOT NULL DEFAULT false,
+  deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email));
 CREATE UNIQUE INDEX IF NOT EXISTS users_verification_token_key ON users (email_verification_token)
   WHERE email_verification_token IS NOT NULL;
@@ -92,12 +97,16 @@ const USER_COLUMNS: Record<keyof AuthUserPatch, string> = {
   mfaTotpSetupExpiresAt: 'mfa_totp_setup_expires_at',
   mfaEmailSetupCodeHash: 'mfa_email_setup_code_hash',
   mfaEmailSetupExpiresAt: 'mfa_email_setup_expires_at',
+  isAdmin: 'is_admin',
 };
 
 const USER_SELECT = `u.id::text AS id, u.email, u.first_name, u.last_name, u.password_hash, u.email_verified_at,
   u.email_verification_token, u.email_verification_expires_at, u.mfa_enabled, u.mfa_method, u.mfa_totp_secret_enc,
   u.mfa_totp_setup_secret_enc, u.mfa_totp_setup_expires_at, u.mfa_email_setup_code_hash,
-  u.mfa_email_setup_expires_at, u.created_at`;
+  u.mfa_email_setup_expires_at, u.is_admin, u.created_at`;
+
+/** Deleted users (soft delete) are never found. */
+const ACTIVE = `u.deleted_at IS NULL`;
 
 type UserRow = {
   id: string;
@@ -115,6 +124,7 @@ type UserRow = {
   mfa_totp_setup_expires_at: Date | null;
   mfa_email_setup_code_hash: string | null;
   mfa_email_setup_expires_at: Date | null;
+  is_admin: boolean;
   created_at: Date;
 };
 
@@ -136,19 +146,30 @@ function toUser(row: UserRow | undefined): AuthUserRecord | null {
     mfaTotpSetupExpiresAt: row.mfa_totp_setup_expires_at,
     mfaEmailSetupCodeHash: row.mfa_email_setup_code_hash,
     mfaEmailSetupExpiresAt: row.mfa_email_setup_expires_at,
+    isAdmin: row.is_admin,
     createdAt: row.created_at,
   };
 }
 
+export type PgAuthStoreOptions = {
+  /**
+   * Soft delete: the row stays (other tables keep their foreign keys), is marked deleted_at, loses its address,
+   * names, password and MFA, and its sessions, challenges and resets are removed. Default: DELETE (ON DELETE CASCADE).
+   * Personal data in the host's own tables goes in AuthServiceOptions.beforeDeleteUser.
+   */
+  softDelete?: boolean;
+};
+
 /** AuthStore on the tables of AUTH_SCHEMA_SQL. */
-export function createPgAuthStore(pool: Pool): AuthStore {
+export function createPgAuthStore(pool: Pool, options: PgAuthStoreOptions = {}): AuthStore {
   const one = async (sql: string, params: unknown[]) => toUser((await pool.query<UserRow>(sql, params)).rows[0]);
 
   return {
-    findUserById: (id: UserId) => one(`SELECT ${USER_SELECT} FROM users u WHERE u.id = $1`, [id]),
-    findUserByEmail: (email: string) => one(`SELECT ${USER_SELECT} FROM users u WHERE lower(u.email) = $1`, [email]),
+    findUserById: (id: UserId) => one(`SELECT ${USER_SELECT} FROM users u WHERE u.id = $1 AND ${ACTIVE}`, [id]),
+    findUserByEmail: (email: string) =>
+      one(`SELECT ${USER_SELECT} FROM users u WHERE lower(u.email) = $1 AND ${ACTIVE}`, [email]),
     findUserByVerificationToken: (token: string) =>
-      one(`SELECT ${USER_SELECT} FROM users u WHERE u.email_verification_token = $1`, [token]),
+      one(`SELECT ${USER_SELECT} FROM users u WHERE u.email_verification_token = $1 AND ${ACTIVE}`, [token]),
 
     async insertUser(user: NewAuthUser) {
       const result = await pool.query<{ id: string }>(
@@ -168,7 +189,48 @@ export function createPgAuthStore(pool: Pool): AuthStore {
     },
 
     async deleteUser(id) {
-      await pool.query(`DELETE FROM users WHERE id = $1`, [id]);
+      if (!options.softDelete) {
+        await pool.query(`DELETE FROM users WHERE id = $1`, [id]);
+        return;
+      }
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE users SET deleted_at = NOW(), email = 'deleted-' || id || '@invalid', first_name = '', last_name = '',
+                  password_hash = '', email_verification_token = NULL, email_verification_expires_at = NULL,
+                  mfa_enabled = false, mfa_method = NULL, mfa_totp_secret_enc = NULL, mfa_totp_setup_secret_enc = NULL,
+                  mfa_totp_setup_expires_at = NULL, mfa_email_setup_code_hash = NULL, mfa_email_setup_expires_at = NULL,
+                  is_admin = false
+           WHERE id = $1`,
+          [id],
+        );
+        await client.query(`DELETE FROM user_sessions WHERE user_id = $1`, [id]);
+        await client.query(`DELETE FROM user_mfa_challenges WHERE user_id = $1`, [id]);
+        await client.query(`DELETE FROM user_password_resets WHERE user_id = $1`, [id]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+
+    async countAdmins(exceptUserId) {
+      const result = await pool.query<{ n: string }>(
+        `SELECT count(*)::text AS n FROM users u WHERE u.is_admin AND ${ACTIVE} AND ($1::bigint IS NULL OR u.id <> $1::bigint)`,
+        [exceptUserId ?? null],
+      );
+      return Number(result.rows[0]?.n ?? 0);
+    },
+
+    async makeFirstAdmin(userId) {
+      const result = await pool.query(
+        `UPDATE users SET is_admin = true WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.is_admin AND ${ACTIVE})`,
+        [userId],
+      );
+      return (result.rowCount ?? 0) > 0;
     },
 
     async createSession(session) {
@@ -182,7 +244,7 @@ export function createPgAuthStore(pool: Pool): AuthStore {
     findSessionUser: (token: string) =>
       one(
         `SELECT ${USER_SELECT} FROM user_sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()`,
+         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND ${ACTIVE}`,
         [sha256hex(token)],
       ),
 

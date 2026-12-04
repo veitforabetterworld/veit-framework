@@ -7,6 +7,7 @@ import { appSettingsErrorBody, listSettings, saveSettings } from './routes.js';
  *   GET  {prefix}              { settings: { key: value | { stored } } }
  *   PUT  {prefix}              body { key: value }; Geheimnisse: '' behält, null löscht. Antwort wie GET.
  *   GET  {prefix}/:key/secret  { value } eines Geheimnisses, nicht gecacht.
+ *   POST {prefix}/test-mail    mit `testMail`: Test-Mail an den angemeldeten Admin, { ok: true }.
  *
  *   registerFastifyAppSettings(app, { settings, keys, prefix: '/v1/admin/settings', guard: requireAdmin });
  */
@@ -25,7 +26,27 @@ export type FastifyAppSettingsOptions = {
   ): Promise<{ code: string; key?: string } | null> | { code: string; key?: string } | null;
   /** After a save, e.g. to drop a cached SMTP transport. */
   onSaved?: (keys: string[]) => void | Promise<void>;
+  /**
+   * `POST {prefix}/test-mail`: schickt mit den gültigen SMTP-Einstellungen eine Test-Mail an `to(req)` (die Adresse
+   * des angemeldeten Admins, z. B. `getAuthUser(req)?.email`). 400 `settings.smtp_missing` ohne Einrichtung,
+   * 502 `settings.test_mail_failed` mit der Antwort des Mailservers als `detail`.
+   */
+  testMail?: {
+    /** z. B. `createSmtpSender(smtpSettingsFromAppSettings(settings))` aus `@veit/auth-server/smtp`. */
+    sender: { configured(): Promise<boolean>; send(message: { to: string; subject: string; text: string }): Promise<unknown> };
+    to: (req: FastifyRequest) => string | null | undefined;
+    /** Name der App im Betreff und Text. */
+    appName: string;
+  };
 };
+
+/** Betreff und Text der Test-Mail. */
+export function testMailMessage(appName: string): { subject: string; text: string } {
+  return {
+    subject: `${appName}: Test-Mail`,
+    text: `Diese Test-Mail kommt aus dem Adminbereich von ${appName}. Der Mailversand ist richtig eingerichtet.`,
+  };
+}
 
 export function registerFastifyAppSettings(app: FastifyInstance, options: FastifyAppSettingsOptions): void {
   const { settings } = options;
@@ -75,4 +96,22 @@ export function registerFastifyAppSettings(app: FastifyInstance, options: Fastif
       return { value };
     }),
   );
+
+  const testMail = options.testMail;
+  if (testMail) {
+    app.post(`${prefix}/test-mail`, route, async (req, reply) => {
+      const to = testMail.to(req);
+      if (!to) return reply.status(401).send({ error: 'auth.unauthenticated', code: 'auth.unauthenticated' });
+      if (!(await testMail.sender.configured())) {
+        return reply.status(400).send({ error: 'settings.smtp_missing', code: 'settings.smtp_missing' });
+      }
+      try {
+        await testMail.sender.send({ to, ...testMailMessage(testMail.appName) });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        return reply.status(502).send({ error: 'settings.test_mail_failed', code: 'settings.test_mail_failed', detail });
+      }
+      return { ok: true };
+    });
+  }
 }

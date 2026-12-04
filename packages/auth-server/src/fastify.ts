@@ -5,6 +5,16 @@ import type { AuthService, LoginResult } from './service.js';
 import type { AuthUserRecord, RequestInfo } from './types.js';
 import { describeUserAgent, sessionClientFromUserAgent } from './userAgent.js';
 
+export {
+  listAdminUsers,
+  registerFastifyAdminUsers,
+  zitadelConsoleUrl,
+  type AdminUserJson,
+  type AdminUsersDb,
+  type AdminUsersResponse,
+  type FastifyAdminUsersOptions,
+} from './adminUsers.js';
+
 /**
  * Die eine HTTP-Anbindung eines AuthService: Routen `/auth/*` und `/me/*`, Session-Cookie, Admin-Rolle, Login-Limit.
  *

@@ -48,6 +48,8 @@ jobs:
             - packages/password-policy
             - packages/secret-box
             - packages/web-push
+            - packages/oidc-client
+            - packages/zitadel
           EOF
           echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
@@ -57,7 +59,7 @@ jobs:
         run: pnpm -r --if-present run test
 
   react:
-    # @veit/react-theme und @veit/react-i18n mit vitest/jsdom; react-controls, react-auth und ihre Workspace-
+    # @veit/react-theme, @veit/react-i18n und @veit/react-admin mit vitest/jsdom; react-controls, react-auth und ihre Workspace-
     # Abhängigkeiten für die Importe. React-Typen einheitlich wie in den Hosts (pnpm.overrides).
     runs-on: ubuntu-latest
     steps:
@@ -81,6 +83,8 @@ jobs:
             - packages/react-upload
             - packages/react-theme
             - packages/react-i18n
+            - packages/react-app-settings
+            - packages/react-admin
           EOF
           cat > package.json <<'EOF'
           { "name": "veit-framework-ci", "private": true,
@@ -89,9 +93,9 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm --filter @veit/intl --filter @veit/password-policy run build
       - name: Typecheck
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-theme --filter @veit/react-i18n run typecheck
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin run typecheck
       - name: Tests
-        run: pnpm --filter @veit/react-theme --filter @veit/react-i18n run test
+        run: pnpm --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin run test
 
   scripts:
     runs-on: ubuntu-latest

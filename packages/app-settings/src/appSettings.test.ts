@@ -238,4 +238,45 @@ describe('fastify routes', () => {
       await app.close();
     }
   });
+
+  it('Test-Mail an den Admin: fehlt SMTP 400, Fehler des Servers 502 mit detail', async () => {
+    const db = fakeTable({});
+    const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: [] });
+    const sent: Array<{ to: string; subject: string }> = [];
+    let configured = false;
+    let fail = false;
+    const app = Fastify({ logger: false });
+    registerFastifyAppSettings(app, {
+      settings,
+      prefix: '/v1/admin/settings/',
+      keys: [],
+      guard: async () => undefined,
+      testMail: {
+        sender: {
+          configured: async () => configured,
+          send: async (mail) => {
+            if (fail) throw new Error('535 Auth failed');
+            sent.push(mail);
+          },
+        },
+        to: (req) => (req.headers['x-user'] as string | undefined) ?? null,
+        appName: 'Tracker',
+      },
+    });
+    const post = (user?: string) =>
+      app.inject({ method: 'POST', url: '/v1/admin/settings/test-mail', headers: user ? { 'x-user': user } : {}, payload: {} });
+    try {
+      assert.equal((await post()).statusCode, 401);
+      assert.deepEqual((await post('a@example.org')).json(), { error: 'settings.smtp_missing', code: 'settings.smtp_missing' });
+      configured = true;
+      assert.deepEqual((await post('a@example.org')).json(), { ok: true });
+      assert.deepEqual(sent.map((m) => [m.to, m.subject]), [['a@example.org', 'Tracker: Test-Mail']]);
+      fail = true;
+      const failed = await post('a@example.org');
+      assert.equal(failed.statusCode, 502);
+      assert.equal(failed.json().detail, '535 Auth failed');
+    } finally {
+      await app.close();
+    }
+  });
 });

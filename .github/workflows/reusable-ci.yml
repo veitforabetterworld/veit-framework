@@ -9,6 +9,9 @@
 #         build-command: pnpm build
 #
 # Mit `postgres: true` läuft ein PostgreSQL-17-Dienst; DATABASE_URL zeigt darauf. Geheimnisse braucht die CI keine.
+#
+# Runner: ubuntu-latest, außer die Repo-Variable CI_RUNNER ist gesetzt (z. B. veit-pi für den self-hosted Runner auf dem Pi).
+# Der Postgres-Dienst bekommt deshalb einen zufälligen Host-Port; auf dem Pi ist 5432 vom echten PostgreSQL belegt.
 name: Reusable CI
 
 on:
@@ -46,7 +49,7 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     services:
       postgres:
         # Leeres Image = kein Dienst
@@ -56,15 +59,16 @@ jobs:
           POSTGRES_PASSWORD: app
           POSTGRES_DB: app
         ports:
-          - 5432:5432
+          - '5432'
         options: >-
           --health-cmd "pg_isready -U app"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      DATABASE_URL: ${{ inputs.postgres && 'postgresql://app:app@localhost:5432/app' || '' }}
     steps:
+      - name: DATABASE_URL
+        if: inputs.postgres
+        run: echo "DATABASE_URL=postgresql://app:app@localhost:${{ job.services.postgres.ports['5432'] }}/app" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
         with:
           submodules: recursive
@@ -85,7 +89,7 @@ jobs:
         run: pnpm audit --audit-level high --prod
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     needs: check
     steps:
       - uses: actions/checkout@v5

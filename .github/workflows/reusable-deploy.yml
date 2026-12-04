@@ -27,6 +27,11 @@
 # post-deploy-command immer am Ende mit DEPLOY_OUTCOME=success, failure oder skipped (Build gescheitert).
 # Per workflow_dispatch: with: { force: ${{ inputs.force }}, dry-run: ${{ inputs.dry-run }} } durchreichen.
 # cache-path/cache-key: ein Actions-Cache für Build-Zwischenstände (z. B. ein Rust-Cross-Compile im build-command).
+#
+# Runner: ubuntu-latest, außer die Repo-Variable CI_RUNNER ist gesetzt (z. B. veit-pi). Läuft der Runner auf dem
+# Zielhost selbst, setzt die Repo-Variable DEPLOY_SSH_CONNECT_HOST (z. B. 127.0.0.1) die Verbindungsadresse; der
+# Host-Schlüssel wird weiter unter SSH_HOST geprüft (HostKeyAlias). Schlüssel und known_hosts liegen nur in
+# RUNNER_TEMP und werden am Ende gelöscht, damit auf einem self-hosted Runner nichts liegen bleibt.
 name: Reusable Deploy
 
 on:
@@ -108,7 +113,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     environment: ${{ inputs.environment }}
     concurrency:
       group: deploy-${{ inputs.instance }}
@@ -174,6 +179,7 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_PORT: ${{ inputs.ssh-port }}
+          CONNECT_HOST: ${{ vars.DEPLOY_SSH_CONNECT_HOST }}
           INSTANCE: ${{ inputs.instance }}
           FRAMEWORK: ${{ inputs.framework-path }}
           RELEASE_ARGS: ${{ inputs.release-args }}
@@ -193,22 +199,28 @@ jobs:
           EXTRA=()
           [ "$FORCE" != true ] || EXTRA+=(--force)
           [ "$DRY_RUN" != true ] || EXTRA+=(--dry-run)
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          # Schlüssel und known_hosts nur in RUNNER_TEMP (wird am Ende gelöscht), nie im Home des Runners.
+          KEYDIR="$RUNNER_TEMP/deploy-ssh"
+          rm -rf "$KEYDIR"; mkdir -m 700 "$KEYDIR"
+          printf '%s\n' "$SSH_KEY" > "$KEYDIR/key"
+          chmod 600 "$KEYDIR/key"
+          TARGET="${CONNECT_HOST:-$SSH_HOST}"
+          [[ "$TARGET" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "DEPLOY_SSH_CONNECT_HOST ungültig"; exit 1; }
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > "$KEYDIR/known_hosts"
           else
             echo "::warning::SSH_KNOWN_HOSTS fehlt, Host-Schlüssel per ssh-keyscan geholt"
-            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            # Unter dem Namen SSH_HOST ablegen, weil HostKeyAlias danach sucht.
+            ssh-keyscan -p "$SSH_PORT" "$TARGET" 2>/dev/null | awk -v h="$SSH_HOST" '{ $1 = h; print }' > "$KEYDIR/known_hosts"
           fi
-          SSH=(ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          OPTS=(-i "$KEYDIR/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
+                -o UserKnownHostsFile="$KEYDIR/known_hosts" -o HostKeyAlias="$SSH_HOST")
+          SSH=(ssh -p "$SSH_PORT" "${OPTS[@]}")
           REMOTE_ARCHIVE="/tmp/veit-release-$INSTANCE-$GITHUB_SHA.tar.gz"
-          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "$RUNNER_TEMP/release.tar.gz" "$SSH_USER@$SSH_HOST:$REMOTE_ARCHIVE"
+          scp -P "$SSH_PORT" "${OPTS[@]}" "$RUNNER_TEMP/release.tar.gz" "$SSH_USER@$TARGET:$REMOTE_ARCHIVE"
           # release.sh aus dem neuen Stand holen (nur scripts/deploy) und mit dem Archiv aufrufen.
           # shellcheck disable=SC2086
-          "${SSH[@]}" "$SSH_USER@$SSH_HOST" bash -s -- "$INSTANCE" "$GITHUB_SHA" "$REMOTE_ARCHIVE" "$FRAMEWORK" "${#FORWARD[@]}" "${FORWARD[@]}" "${EXTRA[@]}" $RELEASE_ARGS <<'REMOTE'
+          "${SSH[@]}" "$SSH_USER@$TARGET" bash -s -- "$INSTANCE" "$GITHUB_SHA" "$REMOTE_ARCHIVE" "$FRAMEWORK" "${#FORWARD[@]}" "${FORWARD[@]}" "${EXTRA[@]}" $RELEASE_ARGS <<'REMOTE'
           set -euo pipefail
           instance="$1"; commit="$2"; archive="$3"; framework="$4"; n="$5"; shift 5
           for _ in $(seq 1 "$n"); do export "$1"; shift; done
@@ -219,6 +231,10 @@ jobs:
           tar -xzf "$archive" -C "$tmp" "./$framework/docs/hosts.md" 2>/dev/null || tar -xzf "$archive" -C "$tmp" "$framework/docs/hosts.md" 2>/dev/null || true
           bash "$tmp/$framework/scripts/deploy/release.sh" --instance "$instance" --archive "$archive" --commit "$commit" "$@"
           REMOTE
+
+      - name: SSH-Schlüssel entfernen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/deploy-ssh" "$RUNNER_TEMP/release.tar.gz"
 
       - name: Nach dem Deploy (Projekt)
         if: always() && inputs.post-deploy-command != ''

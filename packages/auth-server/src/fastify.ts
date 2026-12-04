@@ -43,6 +43,12 @@ export type FastifyAuthOptions = {
    * logins per address. Default { max: 10, windowMs: 15 min }, off with NODE_ENV=test; false turns it off.
    */
   rateLimit?: { max: number; windowMs: number } | false;
+  /**
+   * false: accounts live at the identity provider (SSO, `@veit/oidc-client`). Registration, password login, reset,
+   * MFA and changes of name, address or password answer 403 `auth.sso_only`; sign out, the session, `/me` and the
+   * session list stay. Default true. A host keeps a break-glass login by passing e.g. `process.env.LOCAL_LOGIN === '1'`.
+   */
+  localLogin?: boolean;
 };
 
 export type FastifyAuth = {
@@ -52,6 +58,14 @@ export type FastifyAuth = {
   requireUser: preHandlerAsyncHookHandler;
   /** Wie requireUser, dazu 403 `auth.admin_required` ohne Admin-Rolle. */
   requireAdmin: preHandlerAsyncHookHandler;
+  /** Setzt das Session-Cookie (z. B. nach dem SSO-Callback von `@veit/oidc-client`). */
+  setSession: (req: FastifyRequest, reply: FastifyReply, session: { token: string }) => void;
+  /** Löscht das Session-Cookie. */
+  clearSession: (req: FastifyRequest, reply: FastifyReply) => void;
+  /** Das Session-Cookie der Anfrage. */
+  sessionToken: (req: FastifyRequest) => string | null;
+  /** Der Dienst, an dem die Routen hängen. */
+  service: AuthService;
 };
 
 /** Fixed-window counter in memory, one per key. */
@@ -249,13 +263,16 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
       }
     };
   const me = (req: FastifyRequest) => getAuthUser(req)!;
+  const ssoOnly: preHandlerAsyncHookHandler = async (_req, reply) => deny(reply, 403, 'auth.sso_only');
+  /** Route options of a local account flow: closed while accounts live at the identity provider. */
+  const local = <T>(routeOptions: T) => (options.localLogin === false ? { preHandler: ssoOnly } : routeOptions);
   const open = { preHandler: attachUser };
   const guarded = { preHandler: [limited, attachUser] };
   const unverified = { preHandler: signedIn };
   const auth = { preHandler: requireUser };
   const p = (path: string) => `${prefix}${path}`;
 
-  app.post(p('/auth/register'), guarded, handle(async (req, reply) => {
+  app.post(p('/auth/register'), local(guarded), handle(async (req, reply) => {
     const b = body(req);
     const result = await service.register(
       { email: str(b.email), password: str(b.password), firstName: str(b.first_name), lastName: str(b.last_name) },
@@ -272,19 +289,19 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     });
   }));
 
-  app.post(p('/auth/login'), guarded, handle(async (req, reply) => {
+  app.post(p('/auth/login'), local(guarded), handle(async (req, reply) => {
     const result = await service.login(str(body(req).email), str(body(req).password), info(req));
     if (!result.mfaRequired) setSession(req, reply, result.session);
     return loginJson(result);
   }));
 
-  app.post(p('/auth/login/mfa'), guarded, handle(async (req, reply) => {
+  app.post(p('/auth/login/mfa'), local(guarded), handle(async (req, reply) => {
     const result = await service.loginMfa(str(body(req).mfa_token), str(body(req).code), info(req));
     if (!result.mfaRequired) setSession(req, reply, result.session);
     return loginJson(result);
   }));
 
-  app.post(p('/auth/login/mfa/email'), guarded, handle(async (req) => {
+  app.post(p('/auth/login/mfa/email'), local(guarded), handle(async (req) => {
     await service.sendLoginMfaEmail(str(body(req).mfa_token));
     return { ok: true, message: 'auth.mfa_email_sent' };
   }));
@@ -295,27 +312,27 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return { ok: true };
   }));
 
-  app.post(p('/auth/verify-email'), guarded, handle(async (req) => {
+  app.post(p('/auth/verify-email'), local(guarded), handle(async (req) => {
     const user = await service.verifyEmail(str(body(req).token));
     return { user: await fullUser(user), message: 'auth.verification_success' };
   }));
 
-  app.post(p('/auth/verification/resend'), unverified, handle(async (req) => {
+  app.post(p('/auth/verification/resend'), local(unverified), handle(async (req) => {
     await service.resendVerification(me(req).id, info(req));
     return { message: 'auth.verification_email_sent' };
   }));
 
-  app.post(p('/auth/password-reset'), guarded, handle(async (req) => {
+  app.post(p('/auth/password-reset'), local(guarded), handle(async (req) => {
     await service.requestPasswordReset(str(body(req).email), info(req));
     return { message: 'auth.password_reset_email_sent' };
   }));
 
-  app.post(p('/auth/password-reset/confirm'), guarded, handle(async (req) => {
+  app.post(p('/auth/password-reset/confirm'), local(guarded), handle(async (req) => {
     await service.confirmPasswordReset(str(body(req).token), str(body(req).new_password));
     return { message: 'auth.password_reset_success' };
   }));
 
-  app.get(p('/auth/suggest-password'), open, handle(async () => ({ password: await service.suggestPassword() })));
+  app.get(p('/auth/suggest-password'), local(open), handle(async () => ({ password: await service.suggestPassword() })));
 
   // The signed-in user or null, always 200: lets a page ask without an error for anonymous visitors.
   app.get(p('/auth/session'), open, handle(async (req) => {
@@ -325,7 +342,7 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
 
   app.get(p('/me'), auth, handle(async (req) => fullUser(me(req))));
 
-  app.patch(p('/me'), auth, handle(async (req) => {
+  app.patch(p('/me'), local(auth), handle(async (req) => {
     const b = body(req);
     const user = await service.patchProfile(
       me(req).id,
@@ -339,7 +356,7 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return fullUser(user);
   }));
 
-  app.post(p('/me/password'), auth, handle(async (req, reply) => {
+  app.post(p('/me/password'), local(auth), handle(async (req, reply) => {
     const session = await service.changePassword(me(req).id, str(body(req).current_password), str(body(req).new_password), info(req));
     setSession(req, reply, session);
     return { ok: true };
@@ -375,36 +392,36 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return { mfa_enabled: user.mfaEnabled, mfa_method: user.mfaMethod };
   }));
 
-  app.post(p('/me/mfa/totp/start'), auth, handle(async (req) => {
+  app.post(p('/me/mfa/totp/start'), local(auth), handle(async (req) => {
     const setup = await service.startTotpSetup(me(req).id);
     return { secret_base32: setup.secretBase32, otpauth_uri: setup.otpauthUri };
   }));
 
-  app.post(p('/me/mfa/totp/confirm'), auth, handle(async (req) => {
+  app.post(p('/me/mfa/totp/confirm'), local(auth), handle(async (req) => {
     await service.confirmTotpSetup(me(req).id, str(body(req).code));
     return { ok: true };
   }));
 
-  app.post(p('/me/mfa/email/start'), auth, handle(async (req) => {
+  app.post(p('/me/mfa/email/start'), local(auth), handle(async (req) => {
     await service.startEmailMfaSetup(me(req).id);
     return { ok: true, message: 'auth.mfa_setup_email_sent' };
   }));
 
-  app.post(p('/me/mfa/email/confirm'), auth, handle(async (req) => {
+  app.post(p('/me/mfa/email/confirm'), local(auth), handle(async (req) => {
     await service.confirmEmailMfaSetup(me(req).id, str(body(req).code));
     return { ok: true };
   }));
 
-  app.post(p('/me/mfa/disable'), auth, handle(async (req) => {
+  app.post(p('/me/mfa/disable'), local(auth), handle(async (req) => {
     await service.disableMfa(me(req).id, str(body(req).current_password));
     return { ok: true };
   }));
 
-  app.delete(p('/me'), auth, handle(async (req, reply) => {
+  app.delete(p('/me'), local(auth), handle(async (req, reply) => {
     await service.deleteAccount(me(req).id);
     clearSession(req, reply);
     return { ok: true };
   }));
 
-  return { attachUser, requireUser, requireAdmin };
+  return { attachUser, requireUser, requireAdmin, setSession, clearSession, sessionToken: (req) => readCookie(req, cookieName), service };
 }

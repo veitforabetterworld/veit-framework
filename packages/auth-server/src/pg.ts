@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL,
   first_name TEXT NOT NULL,
   last_name TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,
   email_verified_at TIMESTAMPTZ,
   email_verification_token TEXT,
   email_verification_expires_at TIMESTAMPTZ,
@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS idp_subject TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS picture_url TEXT;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_idp_subject_key ON users (idp_subject) WHERE idp_subject IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email));
 CREATE UNIQUE INDEX IF NOT EXISTS users_verification_token_key ON users (email_verification_token)
   WHERE email_verification_token IS NOT NULL;
@@ -55,6 +59,8 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   device_name TEXT
 );
 CREATE INDEX IF NOT EXISTS user_sessions_user ON user_sessions (user_id);
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS idp_sid TEXT;
+CREATE INDEX IF NOT EXISTS user_sessions_idp_sid ON user_sessions (idp_sid) WHERE idp_sid IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS user_mfa_challenges (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -98,12 +104,14 @@ const USER_COLUMNS: Record<keyof AuthUserPatch, string> = {
   mfaEmailSetupCodeHash: 'mfa_email_setup_code_hash',
   mfaEmailSetupExpiresAt: 'mfa_email_setup_expires_at',
   isAdmin: 'is_admin',
+  idpSubject: 'idp_subject',
+  pictureUrl: 'picture_url',
 };
 
 const USER_SELECT = `u.id::text AS id, u.email, u.first_name, u.last_name, u.password_hash, u.email_verified_at,
   u.email_verification_token, u.email_verification_expires_at, u.mfa_enabled, u.mfa_method, u.mfa_totp_secret_enc,
   u.mfa_totp_setup_secret_enc, u.mfa_totp_setup_expires_at, u.mfa_email_setup_code_hash,
-  u.mfa_email_setup_expires_at, u.is_admin, u.created_at`;
+  u.mfa_email_setup_expires_at, u.is_admin, u.idp_subject, u.picture_url, u.created_at`;
 
 /** Deleted users (soft delete) are never found. */
 const ACTIVE = `u.deleted_at IS NULL`;
@@ -113,7 +121,7 @@ type UserRow = {
   email: string;
   first_name: string;
   last_name: string;
-  password_hash: string;
+  password_hash: string | null;
   email_verified_at: Date | null;
   email_verification_token: string | null;
   email_verification_expires_at: Date | null;
@@ -125,6 +133,8 @@ type UserRow = {
   mfa_email_setup_code_hash: string | null;
   mfa_email_setup_expires_at: Date | null;
   is_admin: boolean;
+  idp_subject: string | null;
+  picture_url: string | null;
   created_at: Date;
 };
 
@@ -147,6 +157,8 @@ function toUser(row: UserRow | undefined): AuthUserRecord | null {
     mfaEmailSetupCodeHash: row.mfa_email_setup_code_hash,
     mfaEmailSetupExpiresAt: row.mfa_email_setup_expires_at,
     isAdmin: row.is_admin,
+    idpSubject: row.idp_subject,
+    pictureUrl: row.picture_url,
     createdAt: row.created_at,
   };
 }
@@ -201,7 +213,7 @@ export function createPgAuthStore(pool: Pool, options: PgAuthStoreOptions = {}):
                   password_hash = '', email_verification_token = NULL, email_verification_expires_at = NULL,
                   mfa_enabled = false, mfa_method = NULL, mfa_totp_secret_enc = NULL, mfa_totp_setup_secret_enc = NULL,
                   mfa_totp_setup_expires_at = NULL, mfa_email_setup_code_hash = NULL, mfa_email_setup_expires_at = NULL,
-                  is_admin = false
+                  is_admin = false, idp_subject = NULL, picture_url = NULL
            WHERE id = $1`,
           [id],
         );
@@ -225,6 +237,30 @@ export function createPgAuthStore(pool: Pool, options: PgAuthStoreOptions = {}):
       return Number(result.rows[0]?.n ?? 0);
     },
 
+    findUserByIdpSubject: (subject: string) =>
+      one(`SELECT ${USER_SELECT} FROM users u WHERE u.idp_subject = $1 AND ${ACTIVE}`, [subject]),
+
+    async insertSsoUser(user) {
+      const result = await pool.query<{ id: string }>(
+        `INSERT INTO users (email, first_name, last_name, password_hash, email_verified_at, idp_subject)
+         VALUES ($1, $2, $3, NULL, NOW(), $4) RETURNING id::text`,
+        [user.email, user.firstName, user.lastName, user.idpSubject],
+      );
+      return result.rows[0].id;
+    },
+
+    async revokeSessionsByIdp({ sid, subject }) {
+      if (!sid && !subject) return 0;
+      const result = sid
+        ? await pool.query(`UPDATE user_sessions SET revoked_at = NOW() WHERE idp_sid = $1 AND revoked_at IS NULL`, [sid])
+        : await pool.query(
+            `UPDATE user_sessions s SET revoked_at = NOW() FROM users u
+             WHERE u.id = s.user_id AND u.idp_subject = $1 AND s.revoked_at IS NULL`,
+            [subject],
+          );
+      return result.rowCount ?? 0;
+    },
+
     async makeFirstAdmin(userId) {
       const result = await pool.query(
         `UPDATE users SET is_admin = true WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.is_admin AND ${ACTIVE})`,
@@ -235,9 +271,9 @@ export function createPgAuthStore(pool: Pool, options: PgAuthStoreOptions = {}):
 
     async createSession(session) {
       await pool.query(
-        `INSERT INTO user_sessions (user_id, token_hash, last_used_at, expires_at, ip_address, user_agent, device_name)
-         VALUES ($1, $2, NOW(), $3, $4, $5, $6)`,
-        [session.userId, sha256hex(session.token), session.expiresAt, session.ipAddress, session.userAgent, session.deviceName],
+        `INSERT INTO user_sessions (user_id, token_hash, last_used_at, expires_at, ip_address, user_agent, device_name, idp_sid)
+         VALUES ($1, $2, NOW(), $3, $4, $5, $6, $7)`,
+        [session.userId, sha256hex(session.token), session.expiresAt, session.ipAddress, session.userAgent, session.deviceName, session.idpSid ?? null],
       );
     },
 

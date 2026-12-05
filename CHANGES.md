@@ -1,5 +1,11 @@
 # Änderungen
 
+## TWA-Abgleich mit Boot-Plugin von `@veit/react-theme`
+
+Stand 2026-12-04.
+
+- `scripts/sync-twa-theme.mjs`: Bindet `vite.config` `veitThemeBoot` ein und hat `index.html` keine eigene `theme-color`-Meta, ist das kein Fehler mehr (das Plugin setzt die Farbe je Darstellung). Manifest und TWA behalten die Markenfarbe `TWA_THEME`. Eine vorhandene Meta wird wie bisher angeglichen. Test in `scripts/test/sync-twa-theme.test.mjs`.
+
 ## Ein Adminbereich für alle Apps
 
 Stand 2026-12-04. Siehe [docs/admin.md](docs/admin.md).

@@ -71,7 +71,7 @@ Das Plugin liefert `/veit-theme-boot.js` im Dev-Server und im Build aus (immer d
 <script src="/veit-theme-boot.js" data-legacy-keys="plenivo_theme"></script>
 ```
 
-Eine vorhandene `<meta name="theme-color">` in `index.html` wird ersetzt; am besten dort löschen. Mit `base` in der Vite-Konfiguration stimmt der Pfad automatisch.
+Eine vorhandene `<meta name="theme-color">` in `index.html` wird ersetzt; am besten dort löschen. Mit `base` in der Vite-Konfiguration stimmt der Pfad automatisch. Projekte mit Android-TWA: `scripts/sync-twa-theme.mjs` erkennt `veitThemeBoot` in `vite.config` und verlangt dann keine Meta in `index.html`; Web-Manifest und TWA behalten die feste Markenfarbe.
 
 **Ohne Vite** (oder eigenes Setup): `veit-framework/packages/react-theme/boot/veit-theme-boot.js` beim Build nach `public/` kopieren (z. B. im `prebuild`-Skript, nicht einchecken) und die zwei Zeilen oben selbst in den `<head>` schreiben, vor jedes andere Skript und Stylesheet. Kein `type="module"`, kein `defer`/`async`.
 

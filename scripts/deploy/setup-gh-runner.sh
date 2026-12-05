@@ -143,6 +143,9 @@ ConditionPathExists=$BASE/%i/.runner
 User=$RUSER
 Group=$RUSER
 WorkingDirectory=$BASE/%i
+# Eigenes HOME je Runner: Actions wie pnpm/action-setup installieren nach ~/setup-pnpm. Bei einem gemeinsamen HOME
+# überschreiben parallele Jobs verschiedener Repos sich gegenseitig die Installation (MODULE_NOT_FOUND).
+Environment=HOME=$BASE/%i/.home
 ExecStart=$BASE/%i/run.sh
 Slice=veit-ci.slice
 Nice=10
@@ -187,6 +190,9 @@ for REPO in "$@"; do
     install -d -o "$RUSER" -g "$RUSER" -m 750 "$DIR"
     runuser -u "$RUSER" -- tar -xzf "$PKG" -C "$DIR"
   fi
+  install -d -o "$RUSER" -g "$RUSER" -m 700 "$DIR/.home"
+  # Läuft der Runner schon, übernimmt er geänderte Unit-Einstellungen erst nach einem Neustart (bricht einen laufenden Job ab).
+  systemctl try-restart "veit-gh-runner@$REPO" >/dev/null 2>&1 || true
   if [ -z "$DEPS_DONE" ]; then "$DIR/bin/installdependencies.sh" >/dev/null; DEPS_DONE=1; fi
   systemctl enable --now "veit-gh-runner-register@$REPO.path" >/dev/null 2>&1
   register "$OWNER" "$REPO" || echo "   $REPO: wird registriert, sobald ein neues Token in $TOKEN_DIR/$REPO liegt"

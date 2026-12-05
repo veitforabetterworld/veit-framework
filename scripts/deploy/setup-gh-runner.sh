@@ -9,22 +9,64 @@
 # gh-runner ist in der Gruppe docker (für Service-Container wie Postgres in der CI); das ist root-gleich.
 # Deshalb nur für private Repos, in die ausschließlich der Besitzer pusht, nie für öffentliche Repos (Fork-PRs).
 #
-# Registrierungstokens (gültig 1 h): je Repo eine Datei $TOKEN_DIR/<repo>, z. B. erzeugt mit
+# Registrierung: je Repo eine Token-Datei $TOKEN_DIR/<repo> (Standard: ~/.gh-runner-tokens des sudo-Users), erzeugt mit
 #   gh api -X POST repos/<owner>/<repo>/actions/runners/registration-token -q .token
-# Die Dateien werden nach der Registrierung gelöscht. Danach im Repo die Variablen setzen:
-#   CI_RUNNER=veit-pi, DEPLOY_SSH_CONNECT_HOST=127.0.0.1 (siehe docs/deploy-release.md).
+# Tokens gelten nur eine Stunde. Deshalb registriert das Skript nicht nur sofort (falls Token da), sondern richtet je
+# Repo eine systemd-Path-Unit ein (veit-gh-runner-register@<repo>.path): Sobald später eine Token-Datei erscheint,
+# registriert sie den Runner, startet ihn und löscht die Datei. sudo ist also nur einmal nötig.
+# Danach im Repo die Variablen setzen: CI_RUNNER=veit-pi, DEPLOY_SSH_CONNECT_HOST=127.0.0.1 (docs/deploy-release.md).
 #
-# Wieder entfernen: systemctl disable --now veit-gh-runner@<repo>; im Repo CI_RUNNER löschen;
-#   sudo -u gh-runner /srv/gh-runner/<repo>/config.sh remove --token <Entfernungs-Token>
+# Wieder entfernen: systemctl disable --now veit-gh-runner@<repo> veit-gh-runner-register@<repo>.path; im Repo
+#   CI_RUNNER löschen; sudo -u gh-runner /srv/gh-runner/<repo>/config.sh remove --token <Entfernungs-Token>
 set -euo pipefail
 
-OWNER="${1:?Aufruf: setup-gh-runner.sh <owner> <repo> [<repo> ...]}"; shift
-[ "$#" -gt 0 ] || { echo "mindestens ein Repo angeben" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "als root ausführen (sudo)" >&2; exit 1; }
-[[ "$OWNER" =~ ^[A-Za-z0-9-]+$ ]] || { echo "owner ungültig" >&2; exit 1; }
 
 RUSER=gh-runner
 BASE=/srv/gh-runner
+CONF=/etc/veit/gh-runner.env
+SELF=/usr/local/sbin/veit-gh-runner-setup
+
+# Nur ein Lauf gleichzeitig (zwei parallele Läufe teilen sich sonst Download und Registrierung).
+exec 9>/run/lock/veit-gh-runner-setup.lock
+flock -w 600 9 || { echo "anderer Lauf blockiert die Sperre" >&2; exit 1; }
+
+# Einen Runner registrieren, falls ein Token da ist, und starten. Aufruf auch aus der Path-Unit.
+register() {
+  local owner="$1" repo="$2" dir="$BASE/$2" tf token
+  tf="$TOKEN_DIR/$repo"
+  if [ ! -f "$dir/.runner" ]; then
+    if [ ! -s "$tf" ]; then echo "   $repo: wartet auf Token ($tf)"; return 0; fi
+    token="$(tr -d '[:space:]' < "$tf")"
+    rm -f "$tf"
+    (cd "$dir" && runuser -u "$RUSER" -- ./config.sh --unattended --replace \
+      --url "https://github.com/$owner/$repo" --token "$token" \
+      --name "$(hostname -s)-$repo" --labels "$LABEL" --work _work >/dev/null) \
+      || { echo "   $repo: Registrierung gescheitert (Token abgelaufen?)" >&2; return 1; }
+    echo "   $repo: registriert als $(hostname -s)-$repo mit Label $LABEL"
+  else
+    rm -f "$tf"
+  fi
+  systemctl enable --now "veit-gh-runner@$repo" >/dev/null 2>&1
+  if systemctl is-active --quiet "veit-gh-runner@$repo"; then
+    echo "   $repo: läuft"
+  else
+    journalctl -u "veit-gh-runner@$repo" -n 20 --no-pager; return 1
+  fi
+}
+
+if [ "${1:-}" = "--register" ]; then
+  # shellcheck disable=SC1090
+  . "$CONF"
+  register "$OWNER" "${2:?Repo fehlt}"
+  exit $?
+fi
+
+OWNER="${1:?Aufruf: setup-gh-runner.sh <owner> <repo> [<repo> ...]}"; shift
+[ "$#" -gt 0 ] || { echo "mindestens ein Repo angeben" >&2; exit 1; }
+[[ "$OWNER" =~ ^[A-Za-z0-9-]+$ ]] || { echo "owner ungültig" >&2; exit 1; }
+for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungültig: $REPO" >&2; exit 1; }; done
+
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
 MEMORY_MAX="${RUNNER_MEMORY_MAX:-3G}"
@@ -42,8 +84,8 @@ apt-get update -q
 # Werkzeuge, die auf ubuntu-latest vorinstalliert sind und die CI der Projekte braucht.
 # chromium zieht die Bibliotheken für Playwrights Chromium mit (statt playwright install --with-deps mit sudo).
 apt-get install -y -q --no-install-recommends \
-  ca-certificates curl jq git tar gzip zip unzip xz-utils rsync openssh-client \
-  build-essential python3 python3-venv python3-pip python3-dev \
+  ca-certificates curl jq git tar gzip zstd zip unzip xz-utils rsync openssh-client iproute2 util-linux procps \
+  build-essential pkg-config python3 python3-venv python3-pip python3-dev \
   postgresql-client xvfb chromium fonts-liberation fonts-noto-color-emoji \
   ${EXTRA_PACKAGES:-}
 command -v docker >/dev/null || { echo "Docker fehlt: erst docker.io installieren" >&2; exit 1; }
@@ -54,6 +96,7 @@ if ! id "$RUSER" >/dev/null 2>&1; then
 fi
 usermod -aG docker "$RUSER"
 install -d -o "$RUSER" -g "$RUSER" -m 750 "$BASE" "$BASE/.cache"
+install -d -o "${SUDO_USER:-root}" -m 700 "$TOKEN_DIR"
 
 echo "== Runner-Paket"
 REL="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest)"
@@ -62,15 +105,23 @@ VER="$(jq -r .tag_name <<<"$REL")"; VER="${VER#v}"
 SHA="$(jq -r .body <<<"$REL" | grep -oP "<!-- BEGIN SHA linux-$ARCH -->\K[0-9a-f]{64}" | head -1)"
 [ -n "$SHA" ] || { echo "Prüfsumme für linux-$ARCH nicht in den Release-Notes" >&2; exit 1; }
 PKG="$BASE/.cache/actions-runner-linux-$ARCH-$VER.tar.gz"
-if [ ! -f "$PKG" ]; then
-  curl -fsSL -o "$PKG.part" "https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-$ARCH-$VER.tar.gz"
-  mv "$PKG.part" "$PKG"
+if ! { [ -f "$PKG" ] && echo "$SHA  $PKG" | sha256sum -c --quiet 2>/dev/null; }; then
+  TMP="$(mktemp "$BASE/.cache/download.XXXXXX")"
+  curl -fsSL -o "$TMP" "https://github.com/actions/runner/releases/download/v$VER/actions-runner-linux-$ARCH-$VER.tar.gz"
+  echo "$SHA  $TMP" | sha256sum -c --quiet || { rm -f "$TMP"; echo "Prüfsumme falsch" >&2; exit 1; }
+  mv -f "$TMP" "$PKG"
 fi
-echo "$SHA  $PKG" | sha256sum -c --quiet || { rm -f "$PKG"; echo "Prüfsumme falsch" >&2; exit 1; }
 chown "$RUSER:$RUSER" "$PKG"
 echo "   Version $VER ($ARCH), Prüfsumme ok"
 
 echo "== systemd"
+install -d -m 755 /etc/veit
+cat > "$CONF" <<EOF
+OWNER=$OWNER
+TOKEN_DIR=$TOKEN_DIR
+LABEL=$LABEL
+EOF
+install -m 755 "$0" "$SELF"
 cat > /etc/systemd/system/veit-ci.slice <<EOF
 [Unit]
 Description=GitHub-Actions-Runner (begrenzt, Produktivdienste haben Vorrang)
@@ -86,6 +137,7 @@ cat > /etc/systemd/system/veit-gh-runner@.service <<EOF
 Description=GitHub-Actions-Runner %i
 After=network-online.target docker.service
 Wants=network-online.target
+ConditionPathExists=$BASE/%i/.runner
 
 [Service]
 User=$RUSER
@@ -107,31 +159,36 @@ ProtectSystem=full
 [Install]
 WantedBy=multi-user.target
 EOF
+cat > /etc/systemd/system/veit-gh-runner-register@.service <<EOF
+[Unit]
+Description=GitHub-Actions-Runner %i registrieren (Token-Datei erschienen)
+
+[Service]
+Type=oneshot
+ExecStart=$SELF --register %i
+EOF
+cat > /etc/systemd/system/veit-gh-runner-register@.path <<EOF
+[Unit]
+Description=Auf Registrierungstoken für den Runner %i warten
+
+[Path]
+PathExists=$TOKEN_DIR/%i
+
+[Install]
+WantedBy=multi-user.target
+EOF
 systemctl daemon-reload
 
 DEPS_DONE=
 for REPO in "$@"; do
-  [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungültig: $REPO" >&2; exit 1; }
   DIR="$BASE/$REPO"
   echo "== $OWNER/$REPO"
-  if [ ! -f "$DIR/.runner" ]; then
+  if [ ! -f "$DIR/run.sh" ]; then
     install -d -o "$RUSER" -g "$RUSER" -m 750 "$DIR"
-    sudo -u "$RUSER" tar -xzf "$PKG" -C "$DIR"
-    if [ -z "$DEPS_DONE" ]; then "$DIR/bin/installdependencies.sh" >/dev/null; DEPS_DONE=1; fi
-    TF="$TOKEN_DIR/$REPO"
-    [ -s "$TF" ] || { echo "   Token fehlt: $TF" >&2; exit 1; }
-    TOKEN="$(tr -d '[:space:]' < "$TF")"
-    (cd "$DIR" && sudo -u "$RUSER" ./config.sh --unattended --replace \
-      --url "https://github.com/$OWNER/$REPO" --token "$TOKEN" \
-      --name "$(hostname -s)-$REPO" --labels "$LABEL" --work _work >/dev/null)
-    unset TOKEN
-    echo "   registriert als $(hostname -s)-$REPO mit Label $LABEL"
-  else
-    echo "   schon registriert"
+    runuser -u "$RUSER" -- tar -xzf "$PKG" -C "$DIR"
   fi
-  rm -f "$TOKEN_DIR/$REPO"
-  systemctl enable --now "veit-gh-runner@$REPO" >/dev/null 2>&1
-  systemctl is-active --quiet "veit-gh-runner@$REPO" && echo "   läuft" || { echo "   startet nicht:"; journalctl -u "veit-gh-runner@$REPO" -n 20 --no-pager; exit 1; }
+  if [ -z "$DEPS_DONE" ]; then "$DIR/bin/installdependencies.sh" >/dev/null; DEPS_DONE=1; fi
+  systemctl enable --now "veit-gh-runner-register@$REPO.path" >/dev/null 2>&1
+  register "$OWNER" "$REPO" || echo "   $REPO: wird registriert, sobald ein neues Token in $TOKEN_DIR/$REPO liegt"
 done
-rmdir "$TOKEN_DIR" 2>/dev/null || true
-echo "fertig. Jetzt je Repo die Variablen CI_RUNNER=$LABEL und DEPLOY_SSH_CONNECT_HOST=127.0.0.1 setzen."
+echo "fertig. Danach je Repo die Variablen CI_RUNNER=$LABEL und DEPLOY_SSH_CONNECT_HOST=127.0.0.1 setzen."

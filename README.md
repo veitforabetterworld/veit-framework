@@ -60,7 +60,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 
 | Skript | |
 |---|---|
-| `no-custom-css.mjs` | keine eigenen CSS-Dateien, kein `style=`, keine Arbitrary Values |
+| `no-custom-css.mjs` | keine eigenen CSS-Dateien, kein `style=`, keine Arbitrary Values, keine Farbwerte im TS/TSX-Code; Brand-Tokens je Modus (dunkle Fläche im hellen Modus, Kontrast der `-foreground`-Paare) über `check-theme-colors.mjs`; Ausnahme `theme-color-ignore` |
 | `check-page-loc.mjs` | Zeilenzahl von Seiten begrenzen (Wurzeln und Schwellen setzt der Host) |
 | `check-react-singleton.mjs` | nur ein React-Router-Kontext im Produktionsbundle |
 | `check-submodule-pins.mjs` | Submodul-Pin steht auf `origin/<branch>` |

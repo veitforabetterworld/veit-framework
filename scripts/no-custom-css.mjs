@@ -8,9 +8,12 @@
  *   --allow-style <rel>      style= bleibt erlaubt
  *   --allow-shell <rel>      Viewport-Höhe bleibt erlaubt (AppShell ist Default)
  *   --controls <dir>         weiteres Paket, nur auf native Formular-Elemente geprüft
+ * Farbwerte prüft check-theme-colors.mjs mit: Brand-Tokens je Modus (dunkle Fläche im hellen Modus, Kontrast der
+ * `-foreground`-Paare) und Hex/rgb/hsl im TS/TSX-Code. Ausnahme nur mit `theme-color-ignore` am Token bzw. an der Zeile.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { checkBrandTokens, findColorLiterals } from "./check-theme-colors.mjs";
 
 const DEFAULT_SOURCES = [
   './**/*.{tsx,ts}',
@@ -177,7 +180,9 @@ function cssImportAllowed(trimmed) {
 }
 
 function assertBrandFile(rel) {
-  const text = readFileSync(join(src, rel), "utf8")
+  const source = readFileSync(join(src, rel), "utf8");
+  errors.push(...checkBrandTokens(source, rel));
+  const text = source
     .replace(/\r\n/g, "\n")
     .replace(/\/\*[\s\S]*?\*\//g, "");
   let rest = text;
@@ -218,6 +223,7 @@ function walk(dir) {
     }
     if (!name.endsWith(".ts") && !name.endsWith(".tsx")) continue;
     const text = readFileSync(path, "utf8");
+    if (!/\.(?:test|spec)\.tsx?$/.test(name) && !name.endsWith(".d.ts")) errors.push(...findColorLiterals(text, rel));
     if (!allowStyle.has(rel) && /style\s*=\s*[{["']/.test(text)) errors.push(`${rel}: kein style-Attribut`);
     if (/<(?:button|input|select|textarea)\b/.test(text)) {
       errors.push(`${rel}: natives Formular-Element, Veit-Baustein nehmen`);

@@ -1,5 +1,17 @@
 # Änderungen
 
+## Farbwerte gegen das Theme prüfen
+
+Stand 2026-12-07. Siehe [docs/theme-tokens.md](docs/theme-tokens.md#prüfen).
+
+- Neu: `scripts/check-theme-colors.mjs` (`checkBrandTokens`, `findColorLiterals`, CLI mit `--src`/`--brand`). Test in `scripts/test/check-theme-colors.test.mjs`.
+- **Brechend:** `scripts/no-custom-css.mjs` meldet zusätzlich
+  - Flächen-Tokens der Brand-Datei (`--stage`, `--card`, `--<gruppe>-surface` …), die im hellen Modus dunkel sind (Luminanz unter 0,2),
+  - Paare `--x` / `--x-foreground` (bei Flächen auch `--x-text`) unter WCAG AA 4,5:1 in einem Modus,
+  - Hex-, `rgb()`- und `hsl()`-Literale in `.ts`/`.tsx` (z. B. `<color attach="background" args={["#0b0a09"]} />`).
+  Hosts setzen helle Werte in `[data-theme="light"]`, ziehen Farben in die Brand-Datei oder markieren bewusste Ausnahmen (Materialfarben, Logo-Vorgaben) mit `theme-color-ignore` und Grund.
+- Doku: das Beispiel „Bühne hinter einer 3D-Ansicht“ hat jetzt einen hellen Wert im hellen Modus und zeigt den transparenten Canvas über `bg-(--stage)`.
+
 ## TWA-Abgleich mit Boot-Plugin von `@veit/react-theme`
 
 Stand 2026-12-04.

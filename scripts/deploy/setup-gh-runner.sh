@@ -9,6 +9,12 @@
 # gh-runner ist in der Gruppe docker (für Service-Container wie Postgres in der CI); das ist root-gleich.
 # Deshalb nur für private Repos, in die ausschließlich der Besitzer pusht, nie für öffentliche Repos (Fork-PRs).
 #
+# Last: Auf dem Host läuft immer nur ein Job gleichzeitig, über alle Runner (Job-Hooks mit einer gemeinsamen Sperre,
+# weitere Jobs warten). Vier parallele Jobs samt Postgres-Containern haben einen Raspberry Pi mit 8 GB zum Hängen
+# gebracht. Die Speichergrenze der Slice greift nur mit dem Speicher-Controller der cgroups; Raspberry Pi OS schaltet
+# ihn ab (cgroup_disable=memory). Das Skript ergänzt dann cgroup_enable=memory in der Kernel-Kommandozeile, wirksam
+# nach dem nächsten Neustart. Service-Container laufen unter docker.service, nicht in der Slice.
+#
 # Registrierung: je Repo eine Token-Datei $TOKEN_DIR/<repo> (Standard: ~/.gh-runner-tokens des sudo-Users), erzeugt mit
 #   gh api -X POST repos/<owner>/<repo>/actions/runners/registration-token -q .token
 # Tokens gelten nur eine Stunde. Deshalb registriert das Skript nicht nur sofort (falls Token da), sondern richtet je
@@ -69,7 +75,9 @@ for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungülti
 
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
-MEMORY_MAX="${RUNNER_MEMORY_MAX:-3G}"
+MEMORY_MAX="${RUNNER_MEMORY_MAX:-2560M}"
+MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-2G}"
+HOOK_DIR=/usr/local/lib/veit-gh-runner
 CPU_QUOTA="${RUNNER_CPU_QUOTA:-300%}"
 
 case "$(uname -m)" in
@@ -122,12 +130,54 @@ TOKEN_DIR=$TOKEN_DIR
 LABEL=$LABEL
 EOF
 install -m 755 "$0" "$SELF"
+
+# Job-Hooks: nur ein Job gleichzeitig auf dem Host. job-started hält die Sperre mit einem eigenen flock-Prozess
+# (eigene Sitzung, PID in $HOME), job-completed beendet ihn. Wartende Jobs zeigen das im Log ihres Schritts „Set up job“.
+install -d -m 755 "$HOOK_DIR"
+cat > "$HOOK_DIR/job-started.sh" <<'EOF'
+#!/bin/bash
+set -u
+LOCK=/srv/gh-runner/.ci-job.lock
+PIDF="$HOME/.ci-job-lock.pid"
+if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; rm -f "$PIDF"; fi
+setsid flock "$LOCK" sleep infinity </dev/null >/dev/null 2>&1 &
+pid=$!
+echo "$pid" > "$PIDF"
+echo "Warte auf die CI-Sperre des Hosts (nur ein Job gleichzeitig) ..."
+waited=0
+until pgrep -P "$pid" -x sleep >/dev/null; do
+  kill -0 "$pid" 2>/dev/null || { echo "CI-Sperre: flock beendet" >&2; rm -f "$PIDF"; exit 1; }
+  sleep 2; waited=$((waited + 2))
+done
+echo "CI-Sperre nach ${waited}s erhalten"
+EOF
+cat > "$HOOK_DIR/job-completed.sh" <<'EOF'
+#!/bin/bash
+PIDF="$HOME/.ci-job-lock.pid"
+if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; fi
+rm -f "$PIDF"
+exit 0
+EOF
+chmod 755 "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh"
+
+# Speicher-Controller der cgroups (sonst greift MemoryMax der Slice nicht).
+CMDLINE=/boot/firmware/cmdline.txt
+REBOOT_NEEDED=
+if ! grep -qw memory /sys/fs/cgroup/cgroup.controllers; then
+  if [ -f "$CMDLINE" ] && ! grep -q 'cgroup_enable=memory' "$CMDLINE"; then
+    cp -a "$CMDLINE" "$CMDLINE.bak-$(date +%Y%m%d%H%M%S)"
+    sed -i '1 s/$/ cgroup_enable=memory/' "$CMDLINE"
+  fi
+  REBOOT_NEEDED=1
+fi
 cat > /etc/systemd/system/veit-ci.slice <<EOF
 [Unit]
 Description=GitHub-Actions-Runner (begrenzt, Produktivdienste haben Vorrang)
 
 [Slice]
+MemoryHigh=$MEMORY_HIGH
 MemoryMax=$MEMORY_MAX
+MemorySwapMax=512M
 CPUQuota=$CPU_QUOTA
 CPUWeight=20
 IOWeight=20
@@ -143,7 +193,13 @@ ConditionPathExists=$BASE/%i/.runner
 User=$RUSER
 Group=$RUSER
 WorkingDirectory=$BASE/%i
+# Eigenes HOME je Runner: Actions wie pnpm/action-setup installieren nach ~/setup-pnpm. Bei einem gemeinsamen HOME
+# überschreiben parallele Jobs verschiedener Repos sich gegenseitig die Installation (MODULE_NOT_FOUND).
+Environment=HOME=$BASE/%i/.home
+# Eine liegengebliebene Job-Sperre dieses Runners freigeben (Absturz, Neustart mitten im Job).
+ExecStartPre=-$HOOK_DIR/job-completed.sh
 ExecStart=$BASE/%i/run.sh
+ExecStopPost=-$HOOK_DIR/job-completed.sh
 Slice=veit-ci.slice
 Nice=10
 KillMode=process
@@ -187,8 +243,18 @@ for REPO in "$@"; do
     install -d -o "$RUSER" -g "$RUSER" -m 750 "$DIR"
     runuser -u "$RUSER" -- tar -xzf "$PKG" -C "$DIR"
   fi
+  install -d -o "$RUSER" -g "$RUSER" -m 700 "$DIR/.home"
+  # Der Runner liest $DIR/.env beim Start: Job-Hooks eintragen (vorhandene Zeilen ersetzen).
+  touch "$DIR/.env"
+  sed -i '/^ACTIONS_RUNNER_HOOK_JOB_\(STARTED\|COMPLETED\)=/d' "$DIR/.env"
+  printf 'ACTIONS_RUNNER_HOOK_JOB_STARTED=%s\nACTIONS_RUNNER_HOOK_JOB_COMPLETED=%s\n' \
+    "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh" >> "$DIR/.env"
+  chown "$RUSER:$RUSER" "$DIR/.env"
+  # Läuft der Runner schon, übernimmt er geänderte Unit-Einstellungen erst nach einem Neustart (bricht einen laufenden Job ab).
+  systemctl try-restart "veit-gh-runner@$REPO" >/dev/null 2>&1 || true
   if [ -z "$DEPS_DONE" ]; then "$DIR/bin/installdependencies.sh" >/dev/null; DEPS_DONE=1; fi
   systemctl enable --now "veit-gh-runner-register@$REPO.path" >/dev/null 2>&1
   register "$OWNER" "$REPO" || echo "   $REPO: wird registriert, sobald ein neues Token in $TOKEN_DIR/$REPO liegt"
 done
+[ -z "$REBOOT_NEEDED" ] || echo "Speichergrenze der Slice greift erst nach einem Neustart (cgroup_enable=memory in $CMDLINE)."
 echo "fertig. Danach je Repo die Variablen CI_RUNNER=$LABEL und DEPLOY_SSH_CONNECT_HOST=127.0.0.1 setzen."

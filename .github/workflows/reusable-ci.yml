@@ -72,7 +72,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           submodules: recursive
+      # pnpm und sein Store je Job in RUNNER_TEMP (siehe reusable-deploy.yml): action-setup löscht sein Ziel, und
+      # ~/setup-pnpm teilen sich alle Runner mit demselben HOME.
       - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ inputs.node-version }}
@@ -96,6 +100,8 @@ jobs:
         with:
           submodules: recursive
       - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ inputs.node-version }}

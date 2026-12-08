@@ -213,6 +213,11 @@ auf dem Pi laufen; ohne Repo-Variablen bleibt alles auf `ubuntu-latest`.
 3. Projekt-CI: Service-Container mit zufälligem Host-Port (`ports: ['5432']`, Port über
    `job.services.<name>.ports['5432']`), weil 5432 auf dem Host belegt ist; kein sudo/apt (Pakete installiert das
    Setup-Skript), `playwright install` ohne `--with-deps` auf self-hosted, pip nur in einem venv.
+4. pnpm: Die Reusable-Workflows installieren pnpm mit `pnpm/action-setup` nach `${{ runner.temp }}/setup-pnpm`, damit
+   liegt auch der Store (`$PNPM_HOME/store`) je Job. Das Standardziel `~/setup-pnpm` teilen sich alle Runner mit
+   demselben HOME, und action-setup löscht es vor der Installation; zwei gleichzeitige Jobs scheiterten dann mit
+   `ENOTEMPTY … setup-pnpm/node_modules/.bin/store`. Projekt-Workflows mit eigenem `action-setup` brauchen dasselbe
+   `dest`. Der Store kommt über `cache: pnpm` von `actions/setup-node` aus dem Actions-Cache.
 
 Nur für private Repos, in die ausschließlich der Besitzer pusht: Die Gruppe docker ist root-gleich, und ein Runner an
 einem öffentlichen Repo würde Code aus Fork-PRs auf dem Host ausführen. Zurück auf GitHub-Runner: `CI_RUNNER` löschen.

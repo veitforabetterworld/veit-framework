@@ -42,6 +42,12 @@ Stand 2026-12-11.
   statt neben dem Namen, Rechte, Ressource und „Zuletzt benutzt“ als eigene Teile (umbrechen nur zwischen Teilen).
   **Optik** geändert, API gleich.
 - Nicht brechend.
+## Designvorlagen: Phase 6 – Plenivo-Konto
+
+Stand 2026-12-11.
+
+- `VeitPersonAvatarThumb`: Größen `lg` (56 px) und `xl` (80 px) für Köpfe, Profil und Kontoübersicht (Konto-Konzept
+  „`size="xl"`“); Typ `VeitPersonAvatarSize`. Nicht brechend.
 
 ## Designvorlagen: Integration
 

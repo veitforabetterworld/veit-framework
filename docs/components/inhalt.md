@@ -60,3 +60,14 @@ Code zum Lesen und Kopieren (API-Doku, Key-Beispiel, Einbettungscode).
   `label`), damit Tastaturnutzer scrollen können.
 - Keine Syntaxhervorhebung, kein eigener Rahmen (Grundregel 2), nur eine ruhige `bg-muted`-Fläche.
 - Texte: `copy`, `copied`, `copyFailed`.
+
+## `VeitPersonAvatarThumb` (`@veit/react-controls`)
+
+```tsx
+<VeitPersonAvatarThumb src={me.avatarUrl} initial={veitPersonAvatarInitial(name)} size="xl"
+  previewAriaLabel={t('showPicture')} closeAriaLabel={t('close')} />
+```
+
+Rundes Profilbild (ohne Bild der Anfangsbuchstabe); ein Klick öffnet die Vorschau. `size`: `sm` (32 px) und `md`
+(40 px, Standard) in Listen, `lg` (56 px) in Köpfen, `xl` (80 px) für Profil und Kontoübersicht. Im Konto-Menü der
+Kopfzeile nicht verwenden (dort `account.leading` mit einem einfachen `<img>`).

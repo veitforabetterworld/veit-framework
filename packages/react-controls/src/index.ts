@@ -259,6 +259,7 @@ export {
   VeitPersonListRowProfile,
   type VeitPersonListRowProfileProps,
   VeitPersonAvatarThumb,
+  type VeitPersonAvatarSize,
 } from './VeitPersonListRow.js';
 export { veitPersonAvatarInitial } from './personDisplay.js';
 export {

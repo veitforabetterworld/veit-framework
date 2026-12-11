@@ -3,9 +3,14 @@ import { VeitImagePicker } from '@veit/react-upload';
 
 import { veitPersonAvatarInitial } from './personDisplay.js';
 
-const THUMB: Record<'sm' | 'md', string> = {
+/** Größen des Avatars: `sm`/`md` in Listen, `lg` in Köpfen, `xl` für Profil und Kontoübersicht. */
+export type VeitPersonAvatarSize = 'sm' | 'md' | 'lg' | 'xl';
+
+const THUMB: Record<VeitPersonAvatarSize, string> = {
   sm: 'h-8 w-8 shrink-0 text-xs font-medium',
   md: 'h-10 w-10 shrink-0 text-sm font-medium',
+  lg: 'h-14 w-14 shrink-0 text-lg font-semibold',
+  xl: 'h-20 w-20 shrink-0 text-2xl font-semibold',
 };
 
 export function VeitPersonAvatarThumb({
@@ -19,7 +24,7 @@ export function VeitPersonAvatarThumb({
 }: {
   src: string | null;
   initial: string;
-  size?: 'sm' | 'md';
+  size?: VeitPersonAvatarSize;
   className?: string;
   alt?: string;
   previewAriaLabel: string;

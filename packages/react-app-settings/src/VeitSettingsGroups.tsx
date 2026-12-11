@@ -348,7 +348,7 @@ function SettingsEditDialog({
           <SettingsField
             key={field.key}
             field={field}
-            value={field.key in draft ? draft[field.key] : ''}
+            value={field.key in draft ? (draft[field.key] ?? null) : ''}
             stored={veitSettingStored(values, field.key)}
             error={fieldErrors[field.key]}
             onChange={(value) => change(field.key, value)}
@@ -414,7 +414,7 @@ export function VeitSettingsGroups({ groups, values, title, description, ...dial
         list
       )}
       {/* Stays mounted; the overlay keeps its place in the history while open toggles. */}
-      {groups.length > 0 && (
+      {groups[0] && (
         <SettingsEditDialog
           {...dialog}
           open={values !== null && editing !== null}

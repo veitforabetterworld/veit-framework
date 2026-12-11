@@ -18,8 +18,12 @@ function arg(name) {
 const SUBMODULE = arg('--submodule');
 const TRACKING_BRANCH = arg('--branch');
 
+// In Git-Hooks setzt Git GIT_DIR, GIT_INDEX_FILE usw.; in Worktrees zeigen sie auf das Elternrepo. Ohne sie lesen die
+// Aufrufe im Submodul (git -C <submodule> …) dessen eigenen Stand.
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|PREFIX|OBJECT_DIRECTORY)$/.test(key)));
+
 function run(cmd) {
-  return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
+  return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv }).trimEnd();
 }
 
 let failed = false;

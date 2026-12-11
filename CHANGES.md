@@ -73,6 +73,37 @@ Stand 2026-12-11. Siehe [docs/header-bar.md](docs/header-bar.md) (Komponentenpla
 - Für Dienste mit Konto (Entscheidung zu Frage 2): „Konto“ aus dem Hauptmenü und „Konto“/„Abmelden“ aus `actions` ins
   Konto-Menü; Darstellung und Sprache bleiben außerhalb von Plenivo eigene Aktionen (auf Anmeldeseiten immer).
 - Nicht brechend.
+## Designvorlagen: Phase 1 – Reiter und Adminrahmen
+
+Stand 2026-12-11. Siehe [docs/components/navigation.md](docs/components/navigation.md).
+
+- `VeitTabBar` (`@veit/react-controls`) umgebaut:
+  - Gemessen statt `flex-wrap` (`overflow="measure"`, Standard): aktiver Reiter + so viele wie passen + „Mehr ▾“
+    (Menü, auf kompaktem Container als Sheet), nie zweizeilig. `overflow="scroll"`: wischbare Zeile mit Randschatten,
+    aktiver Reiter wird eingescrollt.
+  - `variant="underline|segmented"`, `size="sm|md"`, `semantics="tabs|choice|nav"` (tablist / radiogroup / nav mit
+    `aria-current`), `sticky`, `fullWidth`, `panelId`, `onNavigate`, `locale`/`texts` (`veitTabBarTexts`, de/en).
+    `segmented` wird zur Auswahlliste (`VeitSelect`), wenn die Gruppe nicht passt.
+  - Items mit `icon`, `count` (Zahl), `badge` (ReactNode), `href` (Routen-Reiter). Pfeiltasten, Pos1/Ende mit
+    Fokusführung; Trefferflächen 44 px bei Touch.
+  - Neu `VeitTabPanel` (`role="tabpanel"`, Anschlussstelle für `useVeitSwipe`), reine Funktionen
+    `resolveVeitTabBarOverflow`, `veitTabBarKeyTarget`, `veitTabBarNeighbors`, `veitTabId` (Tests in
+    `veitTabBarLayout.test.ts`).
+  - **Veraltet:** `badge` als Zahl (wirkt wie `count`), `ChoiceButtonGroup`/`ChoiceButton` mit `variant="segment"`
+    (→ `VeitTabBar variant="segmented"`).
+  - **Optik geändert:** Linie unter dem aktiven Reiter statt hinterlegter Pille, kein Umbruch mehr. Wer die Leiste als
+    Sortier-/Filterumschalter nutzt (`className="border-b-0 pb-0"`), stellt auf `variant="segmented"` um.
+  - `onChange` ist optional.
+- `VeitPage`: ohne `width` gilt die Breite des nächsten `VeitPageWidthProvider` (neu, mit `useVeitPageWidth`,
+  `VEIT_PAGE_WIDTH_CLASS`), sonst wie bisher `default`.
+- `VeitAdminLayout` (`@veit/react-admin`): Items mit `icon`, `count`, `badge`; `actions` neben den Reitern;
+  `width="narrow|default|wide|full"` für Reiter und Seiten (über `VeitPageWidthProvider`); `fill` setzt die Reiter
+  vollbreit. Reiter sind jetzt Links in einer `nav` (`aria-current="page"`, Mittelklick öffnet neuen Tab) statt
+  `tab`-Knöpfen, gemessen mit „Mehr“. Der Rahmen misst die Containerstufe und reicht sie weiter
+  (`VeitContainerStageProvider`). Kein eigener Zugangsschutz (Nutzerentscheidung: auch scanGut nutzt das zentrale
+  Konto).
+  - **Brechend (nur Tests/Automatisierung):** Die Reiter haben die Rolle `link` statt `tab` (`aria-current` statt
+    `aria-selected`). Die API bleibt kompatibel.
 
 ## Designvorlagen: Phase 0 – Fundament
 

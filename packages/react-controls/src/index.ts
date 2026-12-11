@@ -117,7 +117,26 @@ export { VeitRange, type VeitRangeProps } from './VeitRange.js';
 export { VeitScrollArea, type VeitScrollAreaProps } from './VeitScrollArea.js';
 export { VeitSwitch, type VeitSwitchProps } from './VeitSwitch.js';
 export { VeitColorInput, VEIT_COLOR_SWATCHES, normalizeHexColor, type VeitColorInputProps } from './VeitColorInput.js';
-export { VeitTabBar, type VeitTabBarItem, type VeitTabBarProps } from './VeitTabBar.js';
+export {
+  VeitTabBar,
+  VeitTabPanel,
+  type VeitTabBarItem,
+  type VeitTabBarProps,
+  type VeitTabBarVariant,
+  type VeitTabBarSize,
+  type VeitTabBarOverflowMode,
+  type VeitTabBarSemantics,
+  type VeitTabPanelProps,
+} from './VeitTabBar.js';
+export {
+  resolveVeitTabBarOverflow,
+  veitTabBarNeighbors,
+  veitTabBarKeyTarget,
+  veitTabId,
+  type VeitTabBarOverflowInput,
+} from './veitTabBarLayout.js';
+export { veitTabBarTexts, veitTabBarTextsFor, type VeitTabBarTexts, type VeitTabBarLocale } from './veitTabBarTexts.js';
+export { VeitPageWidthProvider, useVeitPageWidth, VEIT_PAGE_WIDTH_CLASS } from './veitPageWidth.js';
 export {
   VeitCountBadge,
   formatVeitCountBadge,

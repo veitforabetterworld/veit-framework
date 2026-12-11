@@ -9,15 +9,9 @@ import type { VeitMenuNavigate } from './VeitMenuBar.js';
 import { VeitPageHeader, type VeitPageHeaderSize } from './VeitPageHeader.js';
 import type { VeitPageTexts } from './veitPageTexts.js';
 
-export type VeitPageWidth = 'compact' | 'narrow' | 'default' | 'wide' | 'full';
+import { useVeitPageWidth, VEIT_PAGE_WIDTH_CLASS as WIDTH, type VeitPageWidth } from './veitPageWidth.js';
 
-const WIDTH: Record<VeitPageWidth, string> = {
-  compact: 'max-w-xl',
-  narrow: 'max-w-3xl',
-  default: 'max-w-6xl',
-  wide: 'max-w-7xl',
-  full: '',
-};
+export type { VeitPageWidth } from './veitPageWidth.js';
 
 /** Rand der Seite je Containerstufe: 16 / 24 / 32 px. */
 const PADDING: Record<VeitContainerStage, string> = {
@@ -64,6 +58,7 @@ export type VeitPageProps = {
   /** Spalte bleibt beim Scrollen stehen (nur nebeneinander). */
   asideSticky?: boolean;
   /** Höchstbreite der Seite (mit Begleitspalte). */
+  /** Ohne Angabe die Breite des Rahmens (`VeitPageWidthProvider`, z. B. `VeitAdminLayout width`), sonst `default`. */
   width?: VeitPageWidth;
   /** false: kein eigener Rand, wenn das umgebende Layout den Inhalt schon einrückt. */
   padded?: boolean;
@@ -112,11 +107,14 @@ export function VeitPage({
   asidePosition = 'end',
   asideWidth = 'sm',
   asideSticky = false,
-  width = 'default',
+  width: widthProp,
   padded = true,
   className = '',
   children,
 }: VeitPageProps) {
+  // Ohne eigene Breite gilt die des Rahmens (`VeitPageWidthProvider`, z. B. `VeitAdminLayout width`), sonst `default`.
+  const inheritedWidth = useVeitPageWidth();
+  const width = widthProp ?? inheritedWidth ?? 'default';
   // Gemessen wird die äußere Hülle ohne eigenes Padding: der Rand hängt von der Stufe ab und darf sie nicht ändern.
   const outerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);

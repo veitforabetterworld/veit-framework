@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,17 +25,17 @@ function withAuth(user: User | null) {
 
 const ITEMS = [
   { path: '/admin/benutzer', label: 'Benutzer' },
-  { path: '/admin/lampen', label: 'Lampen' },
+  { path: '/admin/lampen', label: 'Lampen', count: 3 },
   { path: '/admin/einstellungen', label: 'Einstellungen' },
 ];
 
-function renderAdmin(user: User | null, path: string) {
+function renderAdmin(user: User | null, path: string, extra: { actions?: ReactNode } = {}) {
   const Auth = withAuth(user);
   return render(
     <Auth>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/admin" element={<VeitAdminLayout items={ITEMS} loginUrl="/v1/auth/login" locale="de" />}>
+          <Route path="/admin" element={<VeitAdminLayout items={ITEMS} loginUrl="/v1/auth/login" locale="de" {...extra} />}>
             <Route path="benutzer" element={<p>Seite Benutzer</p>} />
             <Route path="lampen" element={<p>Seite Lampen</p>} />
           </Route>
@@ -50,9 +50,21 @@ describe('VeitAdminLayout', () => {
   it('zeigt Admins die Reiter und die Seite', async () => {
     renderAdmin({ id: '1', is_admin: true }, '/admin/lampen');
     expect(await screen.findByText('Seite Lampen')).toBeTruthy();
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Benutzer', 'Lampen', 'Einstellungen']);
-    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+    const nav = screen.getByRole('navigation', { name: 'Adminbereich' });
+    const tabs = within(nav).getAllByRole('link');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Benutzer', 'Lampen3', 'Einstellungen']);
+    expect(tabs.map((tab) => tab.getAttribute('href'))).toEqual(['/admin/benutzer', '/admin/lampen', '/admin/einstellungen']);
+    expect(tabs[1]!.getAttribute('aria-current')).toBe('page');
+    expect(tabs[0]!.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('wechselt den Reiter ohne Seitenwechsel und zeigt Aktionen neben den Reitern', async () => {
+    renderAdmin({ id: '1', is_admin: true }, '/admin/lampen', { actions: <button type="button">Abmelden</button> });
+    expect(await screen.findByText('Seite Lampen')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Benutzer' }));
+    expect(await screen.findByText('Seite Benutzer')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Benutzer' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('geht von /admin zum ersten Reiter', async () => {

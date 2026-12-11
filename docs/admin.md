@@ -47,7 +47,7 @@ const settingsClient = createRestAppSettingsClient(`${API_BASE}/admin/settings`,
 </Route>
 ```
 
-- `VeitAdminLayout`: ohne Sitzung zum Login (`ProtectedRoute external`), ohne `is_admin` überall dieselbe Meldung „Kein Zugriff“, Reiter aus `items`, `/admin` führt zum ersten Reiter. `fill` für Kartenseiten (volle Höhe).
+- `VeitAdminLayout`: ohne Sitzung zum Login (`ProtectedRoute external`), ohne `is_admin` überall dieselbe Meldung „Kein Zugriff“, Reiter aus `items` (mit `icon`, `count`, `badge`; gemessen mit Überlauf „Mehr“), `actions` neben den Reitern, `width` für Reiter und Seiten, `/admin` führt zum ersten Reiter. `fill` für Kartenseiten (volle Höhe, Reiter vollbreit). Kein eigener Zugangsschutz. Details in [components/navigation.md](components/navigation.md#veitadminlayout-veitreact-admin).
 - `VeitAdminUsersPage`: Tabelle (Person, E-Mail, Rollen, eigene `columns`, letzte Anmeldung), Link „Rollen im Konto verwalten“, Löschen nur mit `client.remove` und nie beim eigenen Konto.
 - `VeitAdminSettingsPage`: `VeitSettingsGroups` mit den Gruppen der App und dem SMTP-Abschnitt samt Test-Mail (Fehler mit der Antwort des Mailservers), `notice` darüber, `children` darunter. Client ist ein `VeitAppSettingsClient` (REST oder eigener); die Test-Mail kommt aus `client.testMail` oder `smtp.onTestMail`.
 - Texte de/en in `veitAdminTexts`, einzelne über `texts` überschreibbar; `locale` steuert auch die Zeitangaben.

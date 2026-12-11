@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
+/**
+ * `segment` ist veraltet: Ansichts- und Zeitraumwahl ist `VeitTabBar variant="segmented"` (misst und wird schmal zur
+ * Auswahlliste). `ChoiceButtonGroup` bleibt für Formularauswahl mit mehrzeiligen Knöpfen (`compact`, `filled`).
+ */
 export type ChoiceButtonVariant = 'segment' | 'compact' | 'filled';
 export type PickerChoiceRowVariant = 'row' | 'card' | 'plain' | 'grid';
 
@@ -9,7 +13,10 @@ type ChoiceButtonClassOptions = {
   extra?: string;
 };
 
-/** Einheitlicher Toggle-Button (segment = btn + btn-primary/btn-secondary + btn-sm). */
+/**
+ * Einheitlicher Toggle-Button (segment = btn + btn-primary/btn-secondary + btn-sm).
+ * Für Segment-Auswahl stattdessen `VeitTabBar variant="segmented"` nehmen (`segment` ist veraltet).
+ */
 export function choiceButtonClass(
   active: boolean,
   options?: ChoiceButtonClassOptions,

@@ -31,6 +31,28 @@ Stand 2026-12-11. Verbindet die Bausteine der Phasen 0–5 miteinander (offene P
 - `theme.css`: `--veit-auth-card` stand nach dem Zusammenführen versehentlich in `@keyframes veit-chat-dot`; jetzt in
   `:root` (`max-w-auth-card` wirkt wieder).
 - Nicht brechend für den Typcheck.
+## Designvorlagen: Phase 3 – Werkzeugleiste und Kanban-Spalten
+
+Stand 2026-12-11. Siehe [docs/components/werkzeuge.md](docs/components/werkzeuge.md).
+
+- Neu in `@veit/react-controls`:
+  - `VeitToolbar` (`items` mit `id`, `icon`, `label`, `group`, `pressed`, `disabled`, `priority`, `onClick`;
+    `floating`, `position="top|bottom|start"`, `orientation`, `ariaLabel`, `locale`, `texts`): Werkzeugleiste aus
+    Icon-Knöpfen (`role="toolbar"`, eine Tabulatorstelle, Pfeiltasten). Passt-Messung: Rest nach `priority` in „Mehr“
+    (Menü, kompakt Sheet), eingeschaltete Umschalter bleiben sichtbar; senkrecht nur, wenn die Fläche hoch genug ist.
+    Knöpfe 36 px, bei Touch 44 px. Ersetzt den geplanten `VeitFloatingToolbar` (= `VeitToolbar floating`). Reine
+    Logik `resolveVeitToolbarLayout`, `resolveVeitToolbarOverflow` u. a. (Tests in `veitToolbarLayout.test.ts`),
+    Texte `veitToolbarTexts`.
+  - `VeitBoardColumns` (`columns` mit `id`, `title`, `count`, `collapsed`, `actions`; `renderColumn`, `renderFooter`,
+    `onCollapse`, `dnd`, `ariaLabel`, `locale`, `texts`): Kanban-Spalten auf `VeitNestedBoardDndShell`. Kompakt eine
+    Spalte je Bildschirm mit Spalten-Reitern (`VeitTabBar overflow="scroll"` mit Zählern), mittel zwei, breit feste
+    19 rem und waagrecht scrollbar, eingeklappte Spalten als 44-px-Streifen. Steht in `@veit/react-controls` statt
+    `@veit/react-dnd` (sonst Kreis zwischen den Paketen). Reine Logik `veitBoardColumnsMode`,
+    `veitBoardActiveIndex` (Tests in `veitBoardColumns.test.ts`), Texte `veitBoardColumnsTexts`.
+- `theme.css`: `--veit-board-column` (19rem), `--veit-board-strip` (2.75rem), `--veit-board-gap` (0.75rem) mit
+  `w-board-column`, `w-board-strip`, `gap-board-gap`, `w-board-half`; Randabstände mit sicherer Zone
+  `top-overlay-safe-top`, `bottom-overlay-safe-bottom`, `left-overlay-safe-start`, `right-overlay-safe-end`.
+- Nicht brechend.
 
 ## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen
 

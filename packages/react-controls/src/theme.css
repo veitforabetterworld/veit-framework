@@ -81,6 +81,16 @@
   --spacing-overlay-target: var(--veit-overlay-target);
   --spacing-overlay-target-coarse: var(--veit-overlay-target-coarse);
   --spacing-overlay-inset: var(--veit-overlay-inset);
+  /* VeitToolbar position="top|bottom|start": Randabstand plus sichere Zone (Notch, Home-Balken). */
+  --spacing-overlay-safe-top: calc(var(--veit-overlay-inset) + env(safe-area-inset-top, 0px));
+  --spacing-overlay-safe-bottom: calc(var(--veit-overlay-inset) + env(safe-area-inset-bottom, 0px));
+  --spacing-overlay-safe-start: calc(var(--veit-overlay-inset) + env(safe-area-inset-left, 0px));
+  --spacing-overlay-safe-end: calc(var(--veit-overlay-inset) + env(safe-area-inset-right, 0px));
+  /* VeitBoardColumns: feste Spaltenbreite (breit), eingeklappter Streifen, Abstand, halbe Breite (mittel: 2 Spalten). */
+  --spacing-board-column: var(--veit-board-column);
+  --spacing-board-strip: var(--veit-board-strip);
+  --spacing-board-gap: var(--veit-board-gap);
+  --spacing-board-half: calc((100% - var(--veit-board-gap)) / 2);
   /* Diagramm und Zeit (docs/components/diagramm-zeit.md). */
   --spacing-time-scrubber: var(--veit-time-scrubber-max);
   --spacing-legend-overlay: var(--veit-legend-overlay);
@@ -254,6 +264,10 @@
   --veit-overlay-target-coarse: 2.75rem;
   --veit-overlay-inset: 0.75rem;
   --veit-glass-blur: 12px;
+  /* VeitBoardColumns: Spalte 19 rem (breit), eingeklappte Spalte als 44-px-Streifen, Abstand zwischen Spalten. */
+  --veit-board-column: 19rem;
+  --veit-board-strip: 2.75rem;
+  --veit-board-gap: 0.75rem;
   /* VeitTimeScrubber: höchste Breite als Overlay; VeitLegend collapsible: Breite; VeitChartFrame: Vollbild-Höhe. */
   --veit-time-scrubber-max: 35rem;
   --veit-legend-overlay: 13.75rem;

@@ -139,6 +139,39 @@ export {
 } from './veitTabBarLayout.js';
 export { VeitTabbedOverlayEditDialog, type VeitTabbedOverlayEditDialogProps } from './VeitTabbedOverlayEditDialog.js';
 export { veitTabBarTexts, veitTabBarTextsFor, type VeitTabBarTexts, type VeitTabBarLocale } from './veitTabBarTexts.js';
+export { VeitToolbar, type VeitToolbarItem, type VeitToolbarPosition, type VeitToolbarProps } from './VeitToolbar.js';
+export {
+  VEIT_TOOLBAR_VERTICAL_MIN_TOOLS,
+  resolveVeitToolbarLayout,
+  resolveVeitToolbarOverflow,
+  veitToolbarGroupBreaks,
+  veitToolbarKeyTarget,
+  veitToolbarNaturalSize,
+  veitToolbarParts,
+  veitToolbarPriorityOrder,
+  type VeitToolbarAxisSizes,
+  type VeitToolbarLayout,
+  type VeitToolbarLayoutInput,
+  type VeitToolbarLayoutItem,
+  type VeitToolbarOrientation,
+} from './veitToolbarLayout.js';
+export { veitToolbarTexts, veitToolbarTextsFor, type VeitToolbarLocale, type VeitToolbarTexts } from './veitToolbarTexts.js';
+export {
+  VeitBoardColumns,
+  type VeitBoardColumn,
+  type VeitBoardColumnsDnd,
+  type VeitBoardColumnsProps,
+} from './VeitBoardColumns.js';
+export {
+  veitBoardActiveIndex,
+  veitBoardColumnCollapsed,
+  veitBoardColumnsMode,
+  veitBoardColumnsTexts,
+  veitBoardColumnsTextsFor,
+  type VeitBoardColumnsLocale,
+  type VeitBoardColumnsMode,
+  type VeitBoardColumnsTexts,
+} from './veitBoardColumns.js';
 export { VeitPageWidthProvider, useVeitPageWidth, VEIT_PAGE_WIDTH_CLASS } from './veitPageWidth.js';
 export {
   VeitCountBadge,

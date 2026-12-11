@@ -154,6 +154,20 @@
   --color-tone-danger-surface: color-mix(in srgb, var(--destructive) 6%, var(--card));
 }
 
+/* Seitenlayouts (docs/components/layout.md): VeitSplitView (Liste ein Viertel, 260–360 px, Detail ab 440 px;
+   gleiche Werte wie VEIT_SPLIT_*_PX) und die Abschnittsliste von VeitSectionLayout (240 px). */
+@theme inline {
+  --grid-template-columns-veit-split: clamp(var(--veit-split-list-min), var(--veit-split-list-share), var(--veit-split-list-max)) minmax(0, 1fr);
+  --grid-template-columns-veit-section: var(--veit-section-nav) minmax(0, 1fr);
+  --spacing-section-nav: var(--veit-section-nav);
+}
+:root {
+  --veit-split-list-min: 16.25rem;
+  --veit-split-list-max: 22.5rem;
+  --veit-split-list-share: 25%;
+  --veit-section-nav: 15rem;
+}
+
 /* Dunkel ist der Standard; @veit/react-theme setzt data-theme="light|dark" an <html>. color-scheme folgt mit
    (Scrollbalken, Formular-Controls), damit dafür kein JS nötig ist. */
 :root {

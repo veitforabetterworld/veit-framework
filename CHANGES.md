@@ -80,6 +80,42 @@ Stand 2026-12-11. Siehe [docs/components/leisten.md](docs/components/leisten.md)
 - `theme.css`: `--veit-action-bar-bottom` (`pb-action-bar`), `pb-action-bar-inset` (`--veit-action-bar-h`, sonst 0).
   Behoben: `--veit-auth-card` stand versehentlich im `@keyframes veit-chat-dot` und war damit nicht gesetzt.
 - Nicht brechend.
+## Designvorlagen: Phase 2 – Liste/Detail, Abschnitte, Kontoabschnitte
+
+Stand 2026-12-11. Siehe [docs/components/layout.md](docs/components/layout.md).
+
+- Neu in `@veit/react-controls`:
+  - `VeitSplitView` (`list`, `listHeader`, `detail`, `detailHeader`, `selectedId`, `onBack`, `emptyDetail`,
+    `narrowDetail="page|sheet"`, `fill`): zwei Spalten ab 716 px Containerbreite (Liste 260–360 px, Detail ab 440 px),
+    sonst Liste bzw. Detail als eigene Ansicht mit Zurück (Wischen vom linken Rand = Zurück) oder Sheet. Kein
+    `listWidth`. Logik `resolveVeitSplitViewLayout` u. a. in `veitSplitView.ts` (Tests).
+  - `VeitSectionLayout` (`sections`, `mode="anchor|routes"`, `narrow="hub|select"`, `active`, `onNavigate`, `header`,
+    `asideExtra`, `minSections`): breit linke Abschnittsliste mit Scroll-Spy, mittel klebende Reiter, kompakt
+    Übersichtsliste mit Unterseiten oder Auswahl; Gefahrenzone immer zuletzt. Logik in `veitSectionLayout.ts` (Tests).
+  - Texte `veitLayoutTexts`/`veitLayoutTextsFor` (de/en).
+- `theme.css`: Tokens `--veit-split-list-min|max|share`, `--veit-section-nav` mit `grid-cols-veit-split`,
+  `grid-cols-veit-section`, `w-section-nav`.
+- `@veit/react-account` (Kontoabschnitte, Baustein 44):
+  - `VeitAccountSettings` und `VeitSsoAccountSettings` stehen auf `VeitSectionLayout` (Anker `#profil`,
+    `#sicherheit`, `#geraete`, `#loeschen`); Host-Abschnitte über `sections` mit `order`. **Darstellung geändert**
+    (Navigation, Passwort als Zeile mit Dialog, Zwei-Faktor als Methodenliste, Konto löschen mit Eintippen der Adresse
+    statt `window.confirm`); Props bleiben, `children` ist **veraltet** (eine Version, ohne Navigationseintrag).
+  - `VeitAccountPasswordSection`: neue Zeilen-API (`hasPassword`, `onChange`, `onSet` = Modus „setzen“); die alte
+    Formular-API ist **veraltet**.
+  - `VeitAccountMfaSection`: neue API `methods` (mehrere Methoden, Einrichten im `VeitWizardDialog`); `status`/
+    `setupSlot` sind **veraltet**.
+  - Neu `VeitAccountPasskeysSection`, `veitPasskeyCreation`, `veitPasskeyAssertion`, `VeitPasskeyError` (aus dem
+    zentralen Konto).
+  - `VeitAccountSessionsSection`: `since`/`lastSeen`, dieses Gerät zuerst, `onRevokeOthers`, `actions`,
+    `description`, `id`, `confirmRemove={true}`; Label-Props optional (Texte aus `texts`/`locale`).
+  - `VeitAccountDeletionSection`: `tone="danger"` statt `info` (**Optik**), neu `onDelete` + `confirmEmail`
+    (`VeitConfirmDialog confirmText`); `onRequestDeletion` ist **veraltet**.
+  - `AccountClient`: optional `setPassword`, `revokeOtherSessions`; `AccountSession`: `since`, `lastSeen`.
+    `createRestAccountClient` setzt `since`/`lastSeen` und meldet bei „Alle anderen abmelden“ jede andere Sitzung
+    einzeln ab; `detail` enthält nur noch die IP, `formatTime` ist **veraltet** (ungenutzt).
+  - `VeitAccountTexts` = bisherige Schlüssel + neue optionale (`veitAccountTextsFor(locale, texts)` füllt sie);
+    Deep-Links `veitAccountDeepLink(manageUrl, 'security')` → `…/sicherheit`, `VEIT_ACCOUNT_SECTION_IDS`.
+- Brechend nur in der Darstellung (siehe oben); TypeScript-API kompatibel.
 
 ## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen
 

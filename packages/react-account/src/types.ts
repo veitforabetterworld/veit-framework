@@ -27,6 +27,18 @@ export type AccountSession = {
   browser?: VeitBrowserKind;
   /** Small badges after the name, e.g. "Push aktiv". */
   badges?: readonly AccountSessionBadge[];
+  /** Signed in since; shown as "seit 11.12.2026, 09:14" when `detail` is not set. */
+  since?: Date | string | number;
+  /** Last activity; shown as "zuletzt aktiv vor 9 Tagen" after `detail`/`since`. */
+  lastSeen?: Date | string | number;
+};
+
+/** A passkey of the account (VeitAccountPasskeysSection). */
+export type AccountPasskey = {
+  id: string;
+  name: string;
+  /** Shown as "hinzugefügt am 03.10.2026". */
+  createdAt?: Date | string | number;
 };
 
 export type AccountProfilePatch = {
@@ -46,8 +58,12 @@ export type AccountProfilePatch = {
 export interface AccountClient {
   patchProfile: (patch: AccountProfilePatch) => Promise<void>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
+  /** Accounts without a password (passkey only): set one without the old password. */
+  setPassword?: (input: { newPassword: string }) => Promise<void>;
   listSessions: () => Promise<AccountSession[]>;
   revokeSession: (id: string | number) => Promise<void>;
+  /** Signs out every session but the current one ("Alle anderen abmelden"). */
+  revokeOtherSessions?: () => Promise<void>;
   getMfaStatus: () => Promise<AccountMfaStatus>;
   startTotpMfa?: () => Promise<{ otpauthUri: string; secretBase32: string }>;
   confirmTotpMfa?: (code: string) => Promise<void>;

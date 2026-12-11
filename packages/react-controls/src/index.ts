@@ -115,6 +115,40 @@ export {
 } from './VeitDescriptionList.js';
 export { VeitLog, type VeitLogProps } from './VeitLog.js';
 export { VeitPanel, type VeitPanelProps, type VeitPanelTone } from './VeitPanel.js';
+/** Seitenlayouts: Liste + Detail und Abschnitte mit Navigation (docs/components/layout.md). */
+export { VeitSplitView, type VeitSplitViewProps, type VeitSplitViewHeader } from './VeitSplitView.js';
+export {
+  VEIT_SPLIT_LIST_MIN_PX,
+  VEIT_SPLIT_LIST_MAX_PX,
+  VEIT_SPLIT_LIST_SHARE,
+  VEIT_SPLIT_DETAIL_MIN_PX,
+  VEIT_SPLIT_GAP_PX,
+  VEIT_SPLIT_TWO_COLUMN_PX,
+  VEIT_SPLIT_EDGE_SWIPE_PX,
+  resolveVeitSplitViewLayout,
+  veitSplitListWidth,
+  veitSplitEdgeSwipe,
+  type VeitSplitNarrowDetail,
+  type VeitSplitViewLayout,
+} from './veitSplitView.js';
+export { VeitSectionLayout, type VeitSection, type VeitSectionLayoutProps } from './VeitSectionLayout.js';
+export {
+  VEIT_SECTION_MIN_SECTIONS,
+  VEIT_SECTION_SPY_OFFSET_PX,
+  orderVeitSections,
+  resolveVeitSectionNav,
+  resolveVeitSectionSpy,
+  veitSectionGroups,
+  veitSectionNeighbors,
+  veitSectionFromHash,
+  veitScrolledToEnd,
+  type VeitSectionLike,
+  type VeitSectionMode,
+  type VeitSectionNarrow,
+  type VeitSectionNav,
+  type VeitSectionGroup,
+} from './veitSectionLayout.js';
+export { veitLayoutTexts, veitLayoutTextsFor, type VeitLayoutTexts, type VeitLayoutLocale } from './veitLayoutTexts.js';
 export { VeitRange, type VeitRangeProps } from './VeitRange.js';
 export { VeitScrollArea, type VeitScrollAreaProps } from './VeitScrollArea.js';
 export { VeitSwitch, type VeitSwitchProps } from './VeitSwitch.js';

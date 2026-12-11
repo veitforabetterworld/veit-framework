@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { AppWindow, Globe, HelpCircle, Monitor, Smartphone, TabletSmartphone } from 'lucide-react';
+import { AppWindow, Globe, HelpCircle, LogOut, Monitor, MonitorSmartphone, Smartphone, TabletSmartphone } from 'lucide-react';
 import { VeitAlert, VeitButton, VeitStatusBadge, VeitSettingsSection } from '@veit/react-controls';
 import { VeitConfirmDialog, type VeitDeleteConfirmConfig } from '@veit/react-dialog';
-import type { VeitBrowserKind, VeitClientKind } from '@veit/intl';
+import { formatLocalizedDateTime, formatRelativeTime, type VeitBrowserKind, type VeitClientKind } from '@veit/intl';
+import { veitAccountSessionLine } from './accountLogic.js';
 import { VEIT_BROWSER_BRAND_ICONS } from './browserBrandIcons.js';
+import { veitAccountFormat, veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
 import type { AccountSession } from './types.js';
 
 const CLIENT_ICONS: Record<VeitClientKind, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
@@ -69,38 +71,59 @@ export function VeitSessionClientIcon({ kind, browser, appIconSrc, className = '
 }
 
 export type VeitAccountSessionsSectionProps = {
-  /** Section title; in `embedded` mode a small heading above the list ('' hides it). */
-  title: string;
-  loadingLabel: string;
-  emptyLabel: string;
-  revokeLabel: string;
-  currentLabel: string;
+  /** Section title; in `embedded` mode a small heading above the list ('' hides it). Default from `texts`. */
+  title?: string;
+  /** Under the title, e.g. "Hier bist du gerade angemeldet." */
+  description?: React.ReactNode;
+  /** Section id (anchor/route in VeitSectionLayout, e.g. `geraete`). */
+  id?: string;
+  loadingLabel?: string;
+  emptyLabel?: string;
+  revokeLabel?: string;
+  currentLabel?: string;
   loading: boolean;
   error?: string | null;
   sessions: AccountSession[];
   /** May return a promise; with `confirmRemove` the dialog waits for it. */
   onRevoke: (id: string | number) => void | Promise<void>;
   busyId?: string | number | null;
-  /** Asks in a VeitConfirmDialog before onRevoke (e.g. "„Firefox · Windows“ abmelden?"). */
-  confirmRemove?: VeitDeleteConfirmConfig | ((session: AccountSession) => VeitDeleteConfirmConfig);
+  /**
+   * Asks in a VeitConfirmDialog before onRevoke (e.g. "„Firefox · Windows“ abmelden?"); `true` uses the texts
+   * `sessionRevokeTitle`/`sessionRevokeMessage`.
+   */
+  confirmRemove?: true | VeitDeleteConfirmConfig | ((session: AccountSession) => VeitDeleteConfirmConfig);
+  /**
+   * "Alle anderen abmelden" in the section head, with a confirmation; shown while another session is listed. The
+   * handler may run on the client (sign out each other session), see `createRestAccountClient`.
+   */
+  onRevokeOthers?: () => void | Promise<void>;
+  /** More buttons in the section head (before "Alle anderen abmelden"). */
+  actions?: React.ReactNode;
   /** Only the list, without the section card, e.g. inside a dialog or another section. */
   embedded?: boolean;
   /** The host's app icon for sessions of its own app (clientKind `app`), e.g. '/apple-touch-icon.png'. */
   appIconSrc?: string;
   /** Overrides the icon by `clientKind`; null hides it. */
   renderClientIcon?: (session: AccountSession) => React.ReactNode;
+  /** Formats `since`/`lastSeen` and picks the default texts. */
+  locale?: string;
+  texts?: Partial<VeitAccountTexts>;
 };
 
 /**
- * Signed-in sessions or devices with an icon by client kind, badges ("Push aktiv"), "this device" and a sign-out
- * button for the others. Rows without `clientKind` and without renderClientIcon have no icon, as before.
+ * Signed-in sessions or devices with an icon by client kind, badges ("Push aktiv"), "this device" (first) and a
+ * sign-out button for the others; second line "seit … · zuletzt aktiv …" from `since`/`lastSeen` (or `detail`).
+ * Optional "Alle anderen abmelden" (`onRevokeOthers`). Rows without `clientKind` and without renderClientIcon have no
+ * icon, as before. Labels default to `texts`/`locale`; the older label props still win.
  */
 export function VeitAccountSessionsSection({
-  title,
-  loadingLabel,
-  emptyLabel,
-  revokeLabel,
-  currentLabel,
+  title: titleProp,
+  description,
+  id,
+  loadingLabel: loadingProp,
+  emptyLabel: emptyProp,
+  revokeLabel: revokeProp,
+  currentLabel: currentProp,
   loading,
   error,
   sessions,
@@ -110,11 +133,58 @@ export function VeitAccountSessionsSection({
   embedded = false,
   appIconSrc,
   renderClientIcon,
+  onRevokeOthers,
+  actions,
+  locale = 'de',
+  texts: textOverrides,
 }: VeitAccountSessionsSectionProps) {
+  const t = veitAccountTextsFor(locale, textOverrides);
+  const title = titleProp ?? t.sessionsTitle;
+  const loadingLabel = loadingProp ?? t.loading;
+  const emptyLabel = emptyProp ?? t.sessionsEmpty;
+  const revokeLabel = revokeProp ?? t.sessionRevoke;
+  const currentLabel = currentProp ?? t.sessionCurrent;
   const [confirming, setConfirming] = useState<AccountSession | null>(null);
+  const [confirmOthers, setConfirmOthers] = useState(false);
   // The dialog closes before it calls onConfirm; the ref keeps the session for it.
   const pending = useRef<AccountSession | null>(null);
-  const confirmConfig = confirming && confirmRemove ? (typeof confirmRemove === 'function' ? confirmRemove(confirming) : confirmRemove) : null;
+  const defaultConfirm = (session: AccountSession): VeitDeleteConfirmConfig => ({
+    title: t.sessionRevokeTitle,
+    message: veitAccountFormat(t.sessionRevokeMessage, { name: session.summary }),
+    confirmLabel: revokeLabel,
+    cancelLabel: t.cancel,
+    destructive: true,
+  });
+  const confirmConfig =
+    confirming && confirmRemove
+      ? confirmRemove === true
+        ? defaultConfirm(confirming)
+        : typeof confirmRemove === 'function'
+          ? confirmRemove(confirming)
+          : confirmRemove
+      : null;
+  const line = (session: AccountSession) =>
+    veitAccountSessionLine(session, {
+      since: (value) => veitAccountFormat(t.sessionSince, { time: formatLocalizedDateTime(locale, value) }),
+      lastSeen: (value) => veitAccountFormat(t.sessionLastSeen, { time: formatRelativeTime(value, undefined, locale) }),
+    });
+  const hasOthers = sessions.some((s) => !s.isCurrent);
+  const revokeOthersButton =
+    onRevokeOthers && hasOthers ? (
+      <VeitButton type="button" variant="secondary" size="sm" onClick={() => setConfirmOthers(true)}>
+        <LogOut className="size-4" aria-hidden />
+        {t.sessionsRevokeOthers}
+      </VeitButton>
+    ) : null;
+  const headActions =
+    actions != null || revokeOthersButton != null ? (
+      <>
+        {actions}
+        {revokeOthersButton}
+      </>
+    ) : undefined;
+  // Current session first ("Dieses Gerät oben").
+  const ordered = [...sessions.filter((s) => s.isCurrent), ...sessions.filter((s) => !s.isCurrent)];
 
   const icon = (s: AccountSession): React.ReactNode => {
     if (renderClientIcon) return renderClientIcon(s);
@@ -127,30 +197,36 @@ export function VeitAccountSessionsSection({
       {error ? <VeitAlert variant="error">{error}</VeitAlert> : null}
       {!loading && !error && sessions.length === 0 ? <p className="m-0 text-sm text-muted-foreground">{emptyLabel}</p> : null}
       {sessions.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {sessions.map((s) => {
+        <ul className="m-0 flex list-none flex-col divide-y divide-border/60 p-0">
+          {ordered.map((s) => {
             const leading = icon(s);
+            const second = line(s);
             return (
-              <li key={String(s.id)} className="flex items-start justify-between gap-3 rounded-lg border border-border/60 px-3 py-2.5">
+              <li key={String(s.id)} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 items-start gap-3">
                   {leading}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">
                       <span className="min-w-0 break-words">{s.summary}</span>
-                      {s.isCurrent ? <span className="text-xs font-normal text-muted-foreground">({currentLabel})</span> : null}
+                      {s.isCurrent ? (
+                        <VeitStatusBadge variant="info" size="md">
+                          {currentLabel}
+                        </VeitStatusBadge>
+                      ) : null}
                       {s.badges?.map((badge, i) => (
                         <VeitStatusBadge key={i} variant={badge.variant ?? 'primary'} size="md" icon={badge.icon}>
                           {badge.label}
                         </VeitStatusBadge>
                       ))}
                     </div>
-                    {s.detail ? <p className="m-0 mt-0.5 text-xs text-muted-foreground">{s.detail}</p> : null}
+                    {second ? <p className="m-0 mt-0.5 text-xs text-muted-foreground">{second}</p> : null}
                   </div>
                 </div>
                 {!s.isCurrent ? (
                   <VeitButton
                     type="button"
                     variant="secondary"
+                    size="sm"
                     className="shrink-0"
                     disabled={busyId === s.id}
                     onClick={() => {
@@ -177,7 +253,7 @@ export function VeitAccountSessionsSection({
           title={confirmConfig?.title ?? ''}
           message={confirmConfig?.message ?? ''}
           confirmLabel={confirmConfig?.confirmLabel ?? revokeLabel}
-          cancelLabel={confirmConfig?.cancelLabel ?? ''}
+          cancelLabel={confirmConfig?.cancelLabel || t.cancel}
           destructive={confirmConfig?.destructive ?? true}
           closeAriaLabel={confirmConfig?.closeAriaLabel}
           backdropDismissLabel={confirmConfig?.backdropDismissLabel}
@@ -190,19 +266,38 @@ export function VeitAccountSessionsSection({
           }}
         />
       ) : null}
+      {onRevokeOthers ? (
+        <VeitConfirmDialog
+          open={confirmOthers}
+          onClose={() => setConfirmOthers(false)}
+          title={t.sessionsRevokeOthersTitle}
+          message={t.sessionsRevokeOthersMessage}
+          confirmLabel={t.sessionsRevokeOthers}
+          cancelLabel={t.cancel}
+          destructive
+          onConfirm={async () => {
+            await onRevokeOthers();
+          }}
+        />
+      ) : null}
     </>
   );
 
   if (embedded) {
     return (
-      <div className="flex flex-col gap-2">
-        {title ? <p className="m-0 text-sm font-semibold text-muted-foreground">{title}</p> : null}
+      <div id={id} className="flex flex-col gap-2">
+        {title || headActions ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {title ? <p className="m-0 text-sm font-semibold text-muted-foreground">{title}</p> : <span />}
+            {headActions}
+          </div>
+        ) : null}
         {content}
       </div>
     );
   }
   return (
-    <VeitSettingsSection title={title}>
+    <VeitSettingsSection id={id} title={title} description={description} icon={MonitorSmartphone} actions={headActions}>
       <div className="flex flex-col gap-2">{content}</div>
     </VeitSettingsSection>
   );

@@ -1,18 +1,18 @@
-import React from 'react';
-import { VeitButton, VeitInput, VeitPasswordField, veitInputClass } from '@veit/react-controls';
-import {
-  VeitSettingsSection,
-  VeitSettingsSubsection,
-  VEIT_SETTINGS_ACTIONS,
-} from '@veit/react-controls';
-import type { AccountClient, AccountMfaStatus } from './types.js';
+import React, { useState } from 'react';
+import { VeitAlert, VeitButton, VeitInput, VeitSettingsSection, VEIT_SETTINGS_ACTIONS } from '@veit/react-controls';
+import { VeitConfirmDialog } from '@veit/react-dialog';
+import { veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
+import type { AccountClient } from './types.js';
 
+/** A section of the account page (`VeitSettingsSection`); `id` is its anchor or route in VeitSectionLayout. */
 export function VeitAccountSection({
   title,
   children,
   description,
   icon,
   id,
+  actions,
+  tone,
   variant,
 }: {
   title: React.ReactNode;
@@ -20,76 +20,15 @@ export function VeitAccountSection({
   description?: React.ReactNode;
   icon?: React.ComponentProps<typeof VeitSettingsSection>['icon'];
   id?: string;
+  actions?: React.ReactNode;
+  tone?: React.ComponentProps<typeof VeitSettingsSection>['tone'];
+  /** @deprecated Alias of `tone`. */
   variant?: React.ComponentProps<typeof VeitSettingsSection>['variant'];
 }) {
   return (
-    <VeitSettingsSection id={id} title={title} description={description} icon={icon} variant={variant}>
+    <VeitSettingsSection id={id} title={title} description={description} icon={icon} actions={actions} tone={tone ?? variant}>
       {children}
     </VeitSettingsSection>
-  );
-}
-
-export function VeitAccountPasswordSection({
-  title,
-  currentPasswordLabel,
-  newPasswordLabel,
-  currentPassword,
-  newPassword,
-  submitting,
-  saveLabel,
-  onCurrentPasswordChange,
-  onNewPasswordChange,
-  onSubmit,
-  showPasswordLabel,
-  hidePasswordLabel,
-}: {
-  title: string;
-  currentPasswordLabel: string;
-  newPasswordLabel: string;
-  currentPassword: string;
-  newPassword: string;
-  submitting: boolean;
-  saveLabel: string;
-  showPasswordLabel: string;
-  hidePasswordLabel: string;
-  onCurrentPasswordChange: (value: string) => void;
-  onNewPasswordChange: (value: string) => void;
-  onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
-}) {
-  return (
-    <VeitAccountSection title={title}>
-      <form noValidate onSubmit={onSubmit} className="max-w-md space-y-3">
-        <div>
-          <label className="label">{currentPasswordLabel}</label>
-          <VeitPasswordField
-            showPasswordLabel={showPasswordLabel}
-            hidePasswordLabel={hidePasswordLabel}
-            value={currentPassword}
-            onChange={(e) => onCurrentPasswordChange(e.target.value)}
-            autoComplete="current-password"
-            className={veitInputClass}
-          />
-        </div>
-        <div>
-          <label className="label">{newPasswordLabel}</label>
-          <VeitPasswordField
-            showPasswordLabel={showPasswordLabel}
-            hidePasswordLabel={hidePasswordLabel}
-            value={newPassword}
-            onChange={(e) => onNewPasswordChange(e.target.value)}
-            autoComplete="new-password"
-            className={veitInputClass}
-          />
-        </div>
-        {(currentPassword.length > 0 || newPassword.length > 0) && (
-          <div className={VEIT_SETTINGS_ACTIONS}>
-            <VeitButton type="submit" disabled={submitting}>
-              {saveLabel}
-            </VeitButton>
-          </div>
-        )}
-      </form>
-    </VeitAccountSection>
   );
 }
 
@@ -182,104 +121,89 @@ export function VeitAccountEmailField({
   );
 }
 
-export function VeitAccountMfaSection({
-  title,
-  description,
-  loading,
-  loadingLabel,
-  status,
-  activeLabel,
-  methodEmailLabel,
-  methodTotpLabel,
-  disablePasswordLabel,
-  disableSubmitLabel,
-  disablePassword,
-  onDisablePasswordChange,
-  onDisable,
-  setupSlot,
-  submitting,
-  showPasswordLabel = 'Show',
-  hidePasswordLabel = 'Hide',
-}: {
-  title: string;
-  description?: string;
-  loading: boolean;
-  loadingLabel: string;
-  status: AccountMfaStatus | null;
-  activeLabel: string;
-  methodEmailLabel: string;
-  methodTotpLabel: string;
-  disablePasswordLabel: string;
-  disableSubmitLabel: string;
-  disablePassword: string;
-  onDisablePasswordChange: (value: string) => void;
-  onDisable: (e: React.SyntheticEvent<HTMLFormElement>) => void;
-  setupSlot?: React.ReactNode;
-  submitting?: boolean;
-  showPasswordLabel?: string;
-  hidePasswordLabel?: string;
-}) {
-  return (
-    <VeitAccountSection title={title} description={description}>
-      {loading || !status ? (
-        <p className="muted">{loadingLabel}</p>
-      ) : status.mfaEnabled ? (
-        <div className="space-y-4">
-          <p className="text-sm text-foreground">
-            {activeLabel}{' '}
-            <span className="font-medium">
-              {status.mfaMethod === 'email' ? methodEmailLabel : methodTotpLabel}
-            </span>
-          </p>
-          <form onSubmit={onDisable} className="max-w-md space-y-3">
-            <div>
-              <label className="label">{disablePasswordLabel}</label>
-              <VeitPasswordField
-                showPasswordLabel={showPasswordLabel}
-                hidePasswordLabel={hidePasswordLabel}
-                value={disablePassword}
-                onChange={(e) => onDisablePasswordChange(e.target.value)}
-                autoComplete="current-password"
-                className={veitInputClass}
-              />
-            </div>
-            <div className={VEIT_SETTINGS_ACTIONS}>
-              <VeitButton type="submit" variant="destructive" disabled={submitting}>
-                {disableSubmitLabel}
-              </VeitButton>
-            </div>
-          </form>
-        </div>
-      ) : (
-        setupSlot ?? null
-      )}
-    </VeitAccountSection>
-  );
-}
+export type VeitAccountDeletionSectionProps = {
+  title?: string;
+  description?: React.ReactNode;
+  /** Consequences under the description, e.g. a list of affected services. */
+  consequences?: React.ReactNode;
+  id?: string;
+  /**
+   * Deletes after a `VeitConfirmDialog` in which the person types `confirmEmail` (Komponentenplan Nr. 44). Throw to
+   * show the message in the section.
+   */
+  onDelete?: () => Promise<void>;
+  /** The address to type; without it the dialog asks without typing. */
+  confirmEmail?: string;
+  /** Text for an error thrown by `onDelete`. */
+  errorText?: (error: unknown) => string;
+  /** @deprecated Button label of the older API; default "Konto löschen…". */
+  confirmLabel?: string;
+  /** @deprecated Older API: called on click without a dialog. Use `onDelete`. */
+  onRequestDeletion?: () => void;
+  busy?: boolean;
+  locale?: string;
+  texts?: Partial<VeitAccountTexts>;
+};
 
+/** Danger zone "Konto löschen" (`tone="danger"`, always last in VeitSectionLayout). */
 export function VeitAccountDeletionSection({
   title,
   description,
+  consequences,
+  id,
+  onDelete,
+  confirmEmail,
+  errorText = (error) => (error instanceof Error ? error.message : String(error)),
   confirmLabel,
   onRequestDeletion,
   busy,
-}: {
-  title: string;
-  description?: string;
-  confirmLabel: string;
-  onRequestDeletion: () => void;
-  busy?: boolean;
-}) {
+  locale = 'de',
+  texts: textOverrides,
+}: VeitAccountDeletionSectionProps) {
+  const t = veitAccountTextsFor(locale, textOverrides);
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const label = confirmLabel ?? (onDelete ? t.deleteAction : t.deleteButton);
   return (
-    <VeitAccountSection title={title} description={description} variant="info">
-      <VeitSettingsSubsection>
-        <div className={VEIT_SETTINGS_ACTIONS}>
-          <VeitButton type="button" variant="destructive" disabled={busy} onClick={onRequestDeletion}>
-            {confirmLabel}
-          </VeitButton>
-        </div>
-      </VeitSettingsSubsection>
-    </VeitAccountSection>
+    <VeitSettingsSection id={id} title={title ?? t.deleteTitle} description={description ?? t.deleteDescription} tone="danger">
+      {consequences}
+      {error ? <VeitAlert variant="error">{error}</VeitAlert> : null}
+      <div className={VEIT_SETTINGS_ACTIONS}>
+        <VeitButton
+          type="button"
+          variant="destructive"
+          disabled={busy || deleting}
+          onClick={() => (onDelete ? setOpen(true) : onRequestDeletion?.())}
+        >
+          {label}
+        </VeitButton>
+      </div>
+      {onDelete ? (
+        <VeitConfirmDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          title={t.deleteTitle}
+          message={t.deleteConfirm}
+          confirmLabel={t.deleteButton}
+          cancelLabel={t.cancel}
+          destructive
+          disabled={deleting}
+          confirmText={confirmEmail ? { label: t.deleteConfirmLabel, expected: confirmEmail, caseInsensitive: true } : undefined}
+          onConfirm={async () => {
+            setDeleting(true);
+            setError(null);
+            try {
+              await onDelete();
+            } catch (err) {
+              setError(errorText(err));
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
+      ) : null}
+    </VeitSettingsSection>
   );
 }
 

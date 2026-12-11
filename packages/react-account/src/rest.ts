@@ -22,14 +22,36 @@ export type VeitRestAccountClient = AccountClient & {
 
 /**
  * AccountClient for the Express adapter of '@veit/auth-server' at baseUrl. fetchJson is veitFetchJson from
- * '@veit/react-auth' (passed in so this package does not depend on it). formatTime renders "last used" in sessions.
+ * '@veit/react-auth' (passed in so this package does not depend on it). Sessions carry `since`/`lastSeen`, which
+ * VeitAccountSessionsSection formats in its locale; `formatTime` is no longer used (kept for existing callers).
+ * "Alle anderen abmelden" runs on the client: it signs out every listed session but the current one.
  */
 export function createRestAccountClient(
   baseUrl: string,
   fetchJson: FetchJson,
-  formatTime: (iso: string) => string = (iso) => new Date(iso).toLocaleString(),
+  /** @deprecated Not used any more; the sessions section formats `since`/`lastSeen` itself. */
+  formatTime?: (iso: string) => string,
 ): VeitRestAccountClient {
+  void formatTime;
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
+  const listSessions = async (): Promise<AccountSession[]> => {
+    const { sessions } = await fetchJson<{ sessions: WireSession[] }>(url('/me/sessions'));
+    return sessions.map(
+      (s): AccountSession => ({
+        id: s.id,
+        isCurrent: s.is_current,
+        summary: s.device || s.ip_address || '—',
+        ...(s.device && s.ip_address ? { detail: s.ip_address } : {}),
+        since: s.login_time,
+        lastSeen: s.last_used_at,
+        ...(s.client_kind ? { clientKind: s.client_kind } : {}),
+        ...(s.browser ? { browser: s.browser } : {}),
+      }),
+    );
+  };
+  const revokeSession = async (id: string | number) => {
+    await fetchJson(url(`/me/sessions/${encodeURIComponent(String(id))}`), { method: 'DELETE' });
+  };
   return {
     patchProfile: async (patch) => {
       await fetchJson(url('/me'), {
@@ -43,21 +65,11 @@ export function createRestAccountClient(
         body: { current_password: currentPassword, new_password: newPassword },
       });
     },
-    listSessions: async () => {
-      const { sessions } = await fetchJson<{ sessions: WireSession[] }>(url('/me/sessions'));
-      return sessions.map(
-        (s): AccountSession => ({
-          id: s.id,
-          isCurrent: s.is_current,
-          summary: s.device || s.ip_address || '—',
-          detail: [formatTime(s.last_used_at), s.ip_address].filter(Boolean).join(' · '),
-          ...(s.client_kind ? { clientKind: s.client_kind } : {}),
-          ...(s.browser ? { browser: s.browser } : {}),
-        }),
-      );
-    },
-    revokeSession: async (id) => {
-      await fetchJson(url(`/me/sessions/${encodeURIComponent(String(id))}`), { method: 'DELETE' });
+    listSessions,
+    revokeSession,
+    revokeOtherSessions: async () => {
+      const sessions = await listSessions();
+      for (const session of sessions) if (!session.isCurrent) await revokeSession(session.id);
     },
     getMfaStatus: async () => {
       const s = await fetchJson<{ mfa_enabled: boolean; mfa_method: 'totp' | 'email' | null }>(url('/me/mfa'));

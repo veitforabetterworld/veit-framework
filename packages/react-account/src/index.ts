@@ -1,5 +1,6 @@
 export type {
   AccountClient,
+  AccountPasskey,
   AccountMfaMethod,
   AccountMfaStatus,
   AccountProfilePatch,
@@ -8,13 +9,40 @@ export type {
 } from './types.js';
 export {
   VeitAccountSection,
-  VeitAccountPasswordSection,
   VeitAccountProfileFields,
   VeitAccountEmailField,
-  VeitAccountMfaSection,
   VeitAccountDeletionSection,
   veitAccountChangePassword,
+  type VeitAccountDeletionSectionProps,
 } from './sections.js';
+export {
+  VeitAccountPasswordSection,
+  type VeitAccountPasswordSectionProps,
+  type VeitAccountPasswordRowProps,
+  type VeitAccountPasswordFormProps,
+} from './password.js';
+export {
+  VeitAccountMfaSection,
+  type VeitAccountMfaSectionProps,
+  type VeitAccountMfaListProps,
+  type VeitAccountMfaLegacyProps,
+  type VeitAccountMfaMethodItem,
+  type VeitAccountMfaSetup,
+} from './mfa.js';
+export { VeitAccountPasskeysSection, type VeitAccountPasskeysSectionProps } from './passkeys.js';
+export { veitPasskeyAssertion, veitPasskeyCreation, VeitPasskeyError } from './webauthn.js';
+export {
+  VEIT_ACCOUNT_SECTION_IDS,
+  VEIT_ACCOUNT_SECTION_ORDER,
+  VEIT_ACCOUNT_DEFAULT_ORDER,
+  veitAccountDeepLink,
+  sortVeitAccountSections,
+  veitAccountSessionLine,
+  veitAccountMfaFromStatus,
+  veitBase64UrlToBytes,
+  veitBytesToBase64Url,
+  type VeitAccountSectionKey,
+} from './accountLogic.js';
 export {
   VeitTotpSetupPanel,
   VeitEmailMfaSetupPanel,
@@ -23,7 +51,12 @@ export {
   type VeitEmailMfaSetupPanelProps,
   type VeitMfaSetupStartActionsProps,
 } from './mfaSetup.js';
-export { VeitAccountSettings, type VeitAccountSettingsUser } from './VeitAccountSettings.js';
+export {
+  VeitAccountSettings,
+  veitAccountSectionNode,
+  type VeitAccountSettingsUser,
+  type VeitAccountExtraSection,
+} from './VeitAccountSettings.js';
 export { VeitSsoAccountSettings, type VeitSsoAccountUser } from './VeitSsoAccountSettings.js';
 export {
   VeitAccountSessionsSection,
@@ -47,5 +80,12 @@ export {
   type VeitUserAgentInfo,
 } from '@veit/intl';
 export { VEIT_BROWSER_BRAND_ICONS, type VeitBrowserBrandIcon } from './browserBrandIcons.js';
-export { veitAccountTexts, type VeitAccountTexts } from './texts.js';
+export {
+  veitAccountTexts,
+  veitAccountTextsFor,
+  veitAccountFormat,
+  type VeitAccountTexts,
+  type VeitAccountBaseTexts,
+  type VeitAccountSectionTexts,
+} from './texts.js';
 export { createRestAccountClient, type VeitRestAccountClient } from './rest.js';

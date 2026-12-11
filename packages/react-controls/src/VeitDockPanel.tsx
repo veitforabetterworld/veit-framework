@@ -50,6 +50,8 @@ export type VeitDockStackEntry = {
   actions?: ReactNode;
   /** Inhalt des Sheets bei `peek` für diese Ebene. */
   peek?: ReactNode;
+  /** Leiste unten für diese Ebene (z. B. Speichern/Abbrechen eines Editors); ersetzt `footer` des Panels. */
+  footer?: ReactNode;
 };
 
 export type VeitDockPanelProps = {
@@ -151,6 +153,7 @@ export function VeitDockPanel({
   const shownTitle = top?.title ?? title;
   const shownActions = top ? (top.actions ?? (depth === 0 ? actions : null)) : actions;
   const shownPeek = top ? (top.peek ?? (depth === 0 ? peek : undefined)) : peek;
+  const shownFooter = top?.footer ?? footer;
   const sideHead =
     (shownTitle != null && shownTitle !== false && shownTitle !== '') ||
     Boolean(shownActions) ||
@@ -491,7 +494,7 @@ export function VeitDockPanel({
           </div>
         ) : null}
         <VeitScrollArea>{content}</VeitScrollArea>
-        {footer ? <div className="shrink-0 border-t border-border">{footer}</div> : null}
+        {shownFooter ? <div className="shrink-0 border-t border-border">{shownFooter}</div> : null}
       </section>
     );
   }
@@ -546,7 +549,7 @@ export function VeitDockPanel({
       ) : (
         <VeitScrollArea>{content}</VeitScrollArea>
       )}
-      {footer && snap !== 'peek' ? <div className="shrink-0 border-t border-border">{footer}</div> : null}
+      {shownFooter && snap !== 'peek' ? <div className="shrink-0 border-t border-border">{shownFooter}</div> : null}
     </section>
   );
 }

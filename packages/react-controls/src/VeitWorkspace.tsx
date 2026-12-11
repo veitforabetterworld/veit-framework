@@ -47,6 +47,8 @@ export type VeitWorkspacePanel = {
   onBack?: () => void;
   title?: ReactNode;
   actions?: ReactNode;
+  /** Leiste unten im Panel (z. B. Speichern/Abbrechen des Element-Editors); bei `peek` ausgeblendet. */
+  footer?: ReactNode;
   /** Sheet bei `peek`: Zusammenfassung unter dem Kopf. */
   peek?: ReactNode;
   /** Seitendock lässt sich zur schmalen Leiste einklappen. */
@@ -155,7 +157,7 @@ export function useVeitWorkspaceStageState(
 
 function panelEntries(region: VeitWorkspaceRegion, panel: VeitWorkspacePanel): readonly VeitDockStackEntry[] {
   if (panel.stack && panel.stack.length > 0) return panel.stack;
-  return [{ id: region, title: panel.title, content: panel.content, actions: panel.actions, peek: panel.peek }];
+  return [{ id: region, title: panel.title, content: panel.content, actions: panel.actions, peek: panel.peek, footer: panel.footer }];
 }
 
 /**

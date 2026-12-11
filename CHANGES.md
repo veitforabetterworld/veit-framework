@@ -1,5 +1,17 @@
 # Änderungen
 
+## Designvorlagen: Phase 6 – Plenivo Fach-Tools
+
+Stand 2026-12-11.
+
+- `VeitWorkspacePanel` und `VeitDockStackEntry`: neues Feld `footer` (Leiste unten im Panel bzw. für diese Ebene; bei
+  `peek` ausgeblendet). Damit steht ein Editor mit Speichern/Abbrechen als Detailspalte (`end`) im Arbeitsbereich
+  (Plenivo-Karte: Element bearbeiten). Der `footer` einer Ebene ersetzt den des Panels.
+- `VeitPeriodSwipeArea`: Hülle und verschobener Inhalt sind Spalten (`flex-col`, Inhalt `flex-1`); mit
+  `className="min-h-0 flex-1"` füllt ein Raster die Höhe (Kalender Monat/Woche/Tag in `content="locked"`).
+  Verhaltensänderung nur für Inhalte, die auf Blocklayout angewiesen waren (Ränder kollabieren nicht mehr).
+- Nicht brechend für den Typcheck.
+
 ## Designvorlagen: Phase 6 – Lampdesigner
 
 Stand 2026-12-11. Kleine Ergänzungen, die bei der Umstellung des Lampdesigners aufgefallen sind.

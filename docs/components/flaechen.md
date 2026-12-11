@@ -77,7 +77,7 @@ für alle.
 | `stage` | Bühne bei `top`: `{ compact: 'sticky'\|'static'\|'strip'\|'hidden', collapsed, onCollapsedChange, expandable, split }` |
 | `locale`, `texts` | `veitWorkspaceTexts` (Bühne ein-/ausblenden, Vergrößern/Verkleinern, Teiler, Reiter) |
 
-`VeitWorkspacePanel`: `content` oder `stack` (+ `onBack`), `title`, `actions`, `peek`, `collapsible` (+ `collapsed`/
+`VeitWorkspacePanel`: `content` oder `stack` (+ `onBack`), `title`, `actions`, `footer`, `peek`, `collapsible` (+ `collapsed`/
 `onCollapsedChange`, wenn der Host das Seitendock selbst einklappt, z. B. Brass im Bauplan),
 `compact: 'sheet'|'inline'|'tabs'` (Standard `sheet`), `snapValue`/`onSnapChange`, `open` (nur `end`, Standard
 `true`), `onClose`, `ariaLabel`. Keine Breiten, keine Rastpunkte.
@@ -154,12 +154,12 @@ Normalerweise wählt `VeitWorkspace` die Form. Von Hand (z. B. ein Panel über e
 | `placement` | `side` (Seitendock über die volle Höhe) oder `sheet` (nicht-modal, unten, ohne Backdrop) |
 | `side` | `start` / `end` (Schreibrichtung) |
 | `title`, `actions` | Kopf; je Ebene überschreibbar über `stack[i].title`/`.actions` |
-| `children` oder `stack` | Inhalt bzw. Drill-in `[{ id, title, content, back?, actions?, peek? }]`; die letzte Ebene ist sichtbar, `back` beschriftet ihren Zurück-Knopf |
+| `children` oder `stack` | Inhalt bzw. Drill-in `[{ id, title, content, back?, actions?, peek?, footer? }]`; die letzte Ebene ist sichtbar, `back` beschriftet ihren Zurück-Knopf, ihr `footer` ersetzt den des Panels |
 | `onBack` | eine Ebene zurück (Host nimmt die oberste vom Stapel) |
 | `peek` | Inhalt des Sheets bei `peek` (Zusammenfassung); ohne: Anfang des Inhalts, abgeschnitten |
 | `snapValue`, `onSnapChange` | Rastpunkt `peek`/`half`/`full` (ohne: intern, Start `peek`) |
 | `collapsible`, `collapsed`, `onCollapsedChange` | Seitendock zur Leiste einklappen |
-| `onClose`, `footer` | Schließen-Knopf; Leiste unten (bei `peek` ausgeblendet) |
+| `onClose`, `footer` | Schließen-Knopf; Leiste unten (bei `peek` ausgeblendet). Ein Panel von `VeitWorkspace` gibt seinen `footer` als Fuß seiner Ebene weiter (z. B. Speichern/Abbrechen eines Editors in der Detailspalte) |
 | `overlay` | Seitendock schwebt über einer Fläche und meldet seinen Rand (setzt `VeitWorkspace` bei `fill`) |
 | `history` | Browser-Zurück geht eine Ebene zurück (Standard an) |
 | `modal={false}`, `dragFrom="handle"` | fest: nie modal, gezogen wird nur an Griff und Kopf |

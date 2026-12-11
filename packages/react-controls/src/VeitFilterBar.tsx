@@ -454,8 +454,8 @@ export function VeitPeriodSwipeArea({ period, children, className = '' }: VeitPe
   });
   const { className: swipeClass, ...handlers } = bind;
   return (
-    <div className={`min-w-0 overflow-x-clip ${className}`.trim()}>
-      <div ref={ref} {...handlers} className={`min-w-0 ${swipeClass}`}>
+    <div className={`flex min-w-0 flex-col overflow-x-clip ${className}`.trim()}>
+      <div ref={ref} {...handlers} className={`flex min-h-0 min-w-0 flex-1 flex-col ${swipeClass}`}>
         {children}
       </div>
     </div>

@@ -105,6 +105,8 @@ Rest. Es gilt die erste Stufe, deren erste Zeile passt:
 | `canPrev`, `canNext` | Standard `true`; sonst Pfeil gesperrt, Wischen federt nur |
 
 - Darstellung: „‹ Heute ›“ und daneben die Beschriftung; ab `stacked` als eigene Zeile, Beschriftung mittig.
+- `VeitPeriodSwipeArea` ist eine Spalte (`flex-col`), ihr Inhalt füllt sie: Mit `className="min-h-0 flex-1"` füllt
+  ein Monats- oder Wochenraster die Höhe einer festen Fläche (`VeitToolShell content="locked"`).
 - **Wischen** (`useVeitSwipe` aus `@veit/react-dnd`, siehe [gesten.md](gesten.md)): über die Beschriftung, und mit
   `VeitPeriodSwipeArea` über den Inhalt des Zeitraums. Nach rechts = vorheriger, nach links = nächster Zeitraum;
   nur Touch/Stift, Schwellen fest. Die Pfeile bleiben immer.

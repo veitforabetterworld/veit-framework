@@ -63,3 +63,14 @@ test('Zusatz hinter dem Namen nur bei reichlich Platz', () => {
   assert.equal(resolveVeitHeaderBarRoomy({ ...base, available: 820 }, 300), true);
   assert.equal(resolveVeitHeaderBarRoomy(base, 160), false);
 });
+
+test('angeheftetes Konto-Menü und Glocke zählen mit und bleiben auf Stufe 3 stehen', () => {
+  // pinned = Primäraktion + Glocke + Avatar mit Namen (labeled) bzw. nur Avatar (Icon)
+  const withAccount = { ...base, pinnedLabeled: 260, pinnedIcon: 120 };
+  // Stufe 0: 160 + 300 + 200 + 260 + 3 * 8 = 944
+  assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 944 }), 0);
+  assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 900 }), 1);
+  // Stufe 2: 32 + 120 + 120 + 36 + 3 * 8 = 332
+  assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 332 }), 2);
+  assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 320 }), 3);
+});

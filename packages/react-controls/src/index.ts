@@ -16,6 +16,16 @@ export {
   type VeitMenuNavigate,
 } from './VeitMenuBar.js';
 export { veitHeaderTexts, veitHeaderTextsFor, type VeitHeaderTexts, type VeitHeaderLocale } from './veitHeaderTexts.js';
+export type { VeitHeaderBarAccount, VeitHeaderBarNotifications } from './VeitHeaderAccountMenu.js';
+export {
+  veitHeaderAccountSections,
+  veitHeaderNotificationsLabel,
+  veitHeaderAccountPresentation,
+  type VeitHeaderAccountEntry,
+  type VeitHeaderAccountGroup,
+  type VeitHeaderAccountSection,
+  type VeitHeaderAccountPresentation,
+} from './veitHeaderAccount.js';
 export { resolveVeitHeaderBarLevel, type VeitHeaderBarLevel, type VeitHeaderBarWidths } from './veitHeaderBarLayout.js';
 /** Fundament: Passt-Messung für Leisten und Containerstufen für Flächen (docs/components/fundament.md). */
 export {

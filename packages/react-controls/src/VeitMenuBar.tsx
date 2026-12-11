@@ -21,6 +21,11 @@ export type VeitMenuItem = {
   icon?: ReactNode;
   /** Zähler hinter dem Text; 0 oder leer blendet ihn aus. */
   badge?: number;
+  /**
+   * Auswählbarer Eintrag (nur im Konto-Menü von `VeitHeaderBar`, z. B. Organisation oder Wallet): `true` zeigt einen
+   * Haken und `aria-current`. Ein Abschnitt, in dem ein Eintrag `selected` setzt, gilt als Auswahl.
+   */
+  selected?: boolean;
   onSelect?: () => void;
 };
 
@@ -125,7 +130,7 @@ export function VeitMenuBurger({
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  useDismiss(open, rootRef, buttonRef, () => onOpenChange(false));
+  useVeitMenuDismiss(open, rootRef, buttonRef, () => onOpenChange(false));
   const label = open ? texts.menuClose : texts.menuOpen;
   return (
     <div ref={rootRef} className="shrink-0">
@@ -156,7 +161,8 @@ export function VeitMenuBurger({
   );
 }
 
-function useDismiss(
+/** Schließt eine aufgeklappte Fläche bei Escape (Fokus zurück auf den Knopf) und bei Klick außerhalb von `rootRef`. */
+export function useVeitMenuDismiss(
   open: boolean,
   rootRef: RefObject<HTMLElement | null>,
   buttonRef: RefObject<HTMLButtonElement | null>,

@@ -16,9 +16,18 @@ import { Slot } from '@radix-ui/react-slot';
 import type { VeitButtonVariant } from './VeitButton.js';
 import { VeitInlineActionLayoutProvider, useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 import { VeitInlineActionMenuProvider, useVeitInlineActionMenu } from './VeitInlineActionMenuContext.js';
+import {
+  VeitHeaderAccountMeasure,
+  VeitHeaderAccountMenu,
+  VeitHeaderNotificationsButton,
+  type VeitHeaderBarAccount,
+  type VeitHeaderBarNotifications,
+} from './VeitHeaderAccountMenu.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { VeitMenuBurger, VeitMenuItems, type VeitMenuItem, type VeitMenuNavigate } from './VeitMenuBar.js';
+import { useVeitContainerStage } from './useVeitContainerStage.js';
 import { useVeitFit } from './useVeitFit.js';
+import { veitHeaderAccountPresentation } from './veitHeaderAccount.js';
 import { readMinWidth, type VeitFitMeasurement } from './veitFit.js';
 import { resolveVeitHeaderBarLevel, resolveVeitHeaderBarRoomy, type VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
 import { veitHeaderTextsFor, type VeitHeaderTexts } from './veitHeaderTexts.js';
@@ -55,6 +64,17 @@ export type VeitHeaderBarProps = {
   actions?: ReactNode;
   /** Aktionen, die immer in der Leiste bleiben (z. B. Plus-Knopf); bei wenig Platz nur Icon. */
   pinned?: ReactNode;
+  /**
+   * Glocke mit Zähler, angeheftet rechts neben `pinned`. Den Zähler holt das Layout (die Messkopie lädt nichts) und
+   * reicht ihn als `count` herein.
+   */
+  notifications?: VeitHeaderBarNotifications;
+  /**
+   * Konto-Menü, angeheftet ganz rechts: Avatar (mit Namen, solange Platz ist), Menü mit „Konto“ (`href`), weiteren
+   * Einträgen, `extras` (z. B. Darstellung, Sprache) und „Abmelden“. Popover an der Leiste, auf kompaktem Container
+   * (< 700 px) als Sheet. Auch als Wallet-Menü ohne Konto (scanGut): `leading` Farbfeld, `items` mit `selected`.
+   */
+  account?: VeitHeaderBarAccount;
   /** `app`: Kopf der Seite mit Fläche und Linie; `panel`: Kopf einer Karte/eines Widgets ohne eigene Fläche. */
   variant?: 'app' | 'panel';
   /**
@@ -111,6 +131,8 @@ export function VeitHeaderBar({
   centerClassName = 'min-w-40',
   actions,
   pinned,
+  notifications,
+  account,
   variant = 'app',
   surfaceClassName,
   locale,
@@ -125,6 +147,7 @@ export function VeitHeaderBar({
   const hasMenu = menu.length > 0;
   const hasActions = actions != null && actions !== false;
   const hasCenter = center != null;
+  const hasPinned = pinned != null || notifications != null || account != null;
   const {
     level: { level, roomy },
     rootRef,
@@ -136,6 +159,25 @@ export function VeitHeaderBar({
     read: READ,
     deps: [hasMenu, hasActions, hasCenter],
   });
+
+  // Popover oder Sheet fürs Konto-Menü: Stufe des Containers (die Leiste ist so breit wie ihr Container).
+  const stage = useVeitContainerStage(rootRef);
+  const accountPresentation = veitHeaderAccountPresentation(stage);
+
+  const pinnedContent = (
+    <>
+      {pinned}
+      {notifications != null ? <VeitHeaderNotificationsButton notifications={notifications} texts={t} /> : null}
+      {account != null ? <VeitHeaderAccountMenu account={account} presentation={accountPresentation} onNavigate={onNavigate} texts={t} /> : null}
+    </>
+  );
+  const pinnedMeasure = (
+    <>
+      {pinned}
+      {notifications != null ? <VeitHeaderNotificationsButton notifications={notifications} texts={t} measure /> : null}
+      {account != null ? <VeitHeaderAccountMeasure account={account} /> : null}
+    </>
+  );
 
   const menuInPanel = hasMenu && level >= 1;
   const actionsInPanel = hasActions && level >= 3;
@@ -171,7 +213,7 @@ export function VeitHeaderBar({
           {actions}
         </div>
         <div ref={measure('pinnedLabeled')} className="flex w-max items-center gap-1">
-          {pinned}
+          {pinnedMeasure}
         </div>
       </ActionsSurface>
       <ActionsSurface surface="inline" labels={false} close={close}>
@@ -179,7 +221,7 @@ export function VeitHeaderBar({
           {actions}
         </div>
         <div ref={measure('pinnedIcon')} className="flex w-max items-center gap-1">
-          {pinned}
+          {pinnedMeasure}
         </div>
       </ActionsSurface>
       <div ref={measure('burger')} className="w-max">
@@ -213,9 +255,9 @@ export function VeitHeaderBar({
             <div className="flex shrink-0 items-center gap-1">{actions}</div>
           </ActionsSurface>
         ) : null}
-        {pinned != null ? (
+        {hasPinned ? (
           <ActionsSurface surface="inline" labels={!compact} close={close}>
-            <div className="flex shrink-0 items-center gap-1">{pinned}</div>
+            <div className="flex shrink-0 items-center gap-1">{pinnedContent}</div>
           </ActionsSurface>
         ) : null}
         {showBurger ? (

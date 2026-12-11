@@ -54,6 +54,25 @@ Stand 2026-12-11. Siehe [docs/components/seite.md](docs/components/seite.md).
     doppelte id); der Abschnitt ist darüber benannt. Wer `#<id>` als Anker nutzt, ist nicht betroffen.
   - `tone="info"` tönt die Kartenfläche (`--primary` zu 5 % in `--card`) statt durchsichtig über dem Seitenhintergrund.
   - `VeitPage` misst seinen Container: der Rand ist erst ab 1100 px Seitenbreite 32 px.
+## Designvorlagen: Phase 1 – Kopfzeile mit Konto-Menü und Benachrichtigungen
+
+Stand 2026-12-11. Siehe [docs/header-bar.md](docs/header-bar.md) (Komponentenplan Nr. 9, K12).
+
+- `VeitHeaderBar`: neue Props `account` (Konto-Menü: `label`, `description?`, `leading?` Avatar/Farbfeld, `href?`
+  → Eintrag „Konto“, `items?` mit Gruppen und auswählbaren Einträgen, `extras?` wie im Hamburger, `onLogout?`,
+  `ariaLabel?`) und `notifications` (Glocke: `count`, `link?`/`onClick?`, `active?`). Beide immer angeheftet und in
+  der Messung enthalten; Menü als Popover, auf kompaktem Container (< 700 px) als `VeitSheetDialog`.
+- `VeitMenuItem.selected?` (nur im Konto-Menü: Auswahl mit Haken und `aria-current`).
+- `VeitHeaderTexts` hat neue Felder `accountMenu`, `account`, `logout`, `notifications`, `notificationsUnread`, `close`
+  (de/en). Eigene vollständige Textobjekte vom Typ `VeitHeaderTexts` brauchen sie ebenfalls; `texts` an
+  `VeitHeaderBar`/`VeitMenuBar` bleibt `Partial` (nicht brechend für Props).
+- Neue Exporte: Typen `VeitHeaderBarAccount`, `VeitHeaderBarNotifications`, `VeitHeaderAccountEntry`,
+  `VeitHeaderAccountGroup`, `VeitHeaderAccountSection`, `VeitHeaderAccountPresentation`; reine Funktionen
+  `veitHeaderAccountSections`, `veitHeaderNotificationsLabel`, `veitHeaderAccountPresentation` (Tests in
+  `veitHeaderAccount.test.ts`).
+- Für Dienste mit Konto (Entscheidung zu Frage 2): „Konto“ aus dem Hauptmenü und „Konto“/„Abmelden“ aus `actions` ins
+  Konto-Menü; Darstellung und Sprache bleiben außerhalb von Plenivo eigene Aktionen (auf Anmeldeseiten immer).
+- Nicht brechend.
 
 ## Designvorlagen: Phase 0 – Fundament
 

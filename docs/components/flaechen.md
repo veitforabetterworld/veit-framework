@@ -86,7 +86,7 @@ für alle.
 
 | Stufe | Panels | Fläche und `main` |
 |---|---|---|
-| **kompakt** < 700 px | `start` und `end` zusammen in **einem** Sheet (`end` liegt auf dem Stapel von `start`; Zurück bzw. Browser-Zurück führt zu `start`). `compact: 'inline'` steht unter der Fläche und scrollt mit (nicht bei `fill` oder `mainFill`), `compact: 'tabs'` wird ein Reiter neben `mainTabs`. | `fill`: Fläche vollflächig. `top`: eine Spalte – Fläche nach `stage.compact`, darunter inline-Panels, Reiter (klebend), `main`. Mit `mainFill` füllt `main` den Rest. |
+| **kompakt** < 700 px | `start` und `end` zusammen in **einem** Sheet (`end` liegt auf dem Stapel von `start`; Zurück bzw. Browser-Zurück führt zu `start`). `compact: 'inline'` steht unter der Fläche und scrollt mit (nicht bei `fill` oder `mainFill`), `compact: 'tabs'` wird ein Reiter neben `mainTabs`. Inline und als Reiter hat der Inhalt denselben festen Innenabstand wie im `VeitDockPanel`; Hosts legen keinen eigenen Rand um `content`. | `fill`: Fläche vollflächig. `top`: eine Spalte – Fläche nach `stage.compact`, darunter inline-Panels, Reiter (klebend), `main`. Mit `mainFill` füllt `main` den Rest. |
 | **mittel** 700–1099 px | ein Seitendock: `end`, wenn gesetzt und offen (dann liegt `start` als Stapel darin), sonst `start` (einklappbar). `start` mit `compact: 'tabs'` bleibt ein Reiter. | Fläche oben, `main` darunter, Teiler verschiebbar (Pfeiltasten, gemerkt mit `stage.split`). Ohne `main` füllt die Fläche die Mitte. |
 | **breit** ≥ 1100 px | `start` links und `end` rechts gleichzeitig (Frage 6: zwei Panels auf breiten Kartenseiten); `collapsible` klappt zur Leiste. | wie mittel |
 

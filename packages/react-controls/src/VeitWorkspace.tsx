@@ -331,7 +331,12 @@ export function VeitWorkspace({
       </div>
     ) : null;
   const regionPanel = activeRegionTab ? (activeRegionTab === 'start' ? start : end) : null;
-  const mainBody = regionPanel ? panelEntries(activeRegionTab as VeitWorkspaceRegion, regionPanel).at(-1)?.content : main;
+  // Panel als Reiter: gleicher Innenabstand wie im VeitDockPanel und inline, damit Panels in jeder Form gleich aussehen.
+  const mainBody = regionPanel ? (
+    <div className="min-w-0 px-4 pb-4 pt-3">{panelEntries(activeRegionTab as VeitWorkspaceRegion, regionPanel).at(-1)?.content}</div>
+  ) : (
+    main
+  );
   const mainNode =
     tabItems.length > 0 ? (
       // Eine Zeichenfläche (`mainFill`) wertet Gesten selbst aus: dort kein Wischen zum Nachbarreiter (und keine

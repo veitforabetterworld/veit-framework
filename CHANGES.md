@@ -7,6 +7,9 @@
 - `VeitPage`: Der Hauptspalten-Kontext (`useVeitPageMain`) umfasst jetzt auch Kopf und Reiter.
 - `VeitListItem`: schmales `trailing` (≤ 32 px, z. B. Chevron) bleibt immer rechts.
 - `VeitFullscreenView`: Titel mit etwas Abstand zum linken Rand.
+- `VeitWorkspace`: Ein Panel mit `compact: 'tabs'` bekommt als Reiter denselben festen Innenabstand wie im
+  `VeitDockPanel` und inline (`px-4 pt-3 pb-4`). **Optik**: Hosts mit eigenem Rand um `content` entfernen ihn (sonst
+  doppelt im Seitendock).
 
 ## Designvorlagen: Phase 6 – Plenivo-Zusammenführung
 

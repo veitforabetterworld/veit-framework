@@ -360,7 +360,8 @@ export function VeitWorkspace({
             {top?.actions ? <div className="flex shrink-0 items-center gap-1">{top.actions}</div> : null}
           </div>
         ) : null}
-        {top?.content}
+        {/* Gleicher Innenabstand wie im VeitDockPanel, damit Panels in jeder Form gleich aussehen. */}
+        <div className="min-w-0 px-4 pb-4 pt-3">{top?.content}</div>
       </section>
     );
   });

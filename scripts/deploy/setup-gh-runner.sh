@@ -121,7 +121,7 @@ OWNER=$OWNER
 TOKEN_DIR=$TOKEN_DIR
 LABEL=$LABEL
 EOF
-install -m 755 "$0" "$SELF"
+[ "$(readlink -f "$0")" = "$(readlink -f "$SELF")" ] || install -m 755 "$0" "$SELF"
 cat > /etc/systemd/system/veit-ci.slice <<EOF
 [Unit]
 Description=GitHub-Actions-Runner (begrenzt, Produktivdienste haben Vorrang)

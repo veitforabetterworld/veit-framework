@@ -677,12 +677,7 @@ export function VeitApiKeysSection({
               <VeitListItem
                 key={key.id}
                 className={key.revoked_at ? 'opacity-60' : undefined}
-                title={
-                  <>
-                    <span className="truncate">{key.label}</span>
-                    <code className="text-xs font-normal text-muted-foreground">{key.prefix}…</code>
-                  </>
-                }
+                title={<span className="truncate">{key.label}</span>}
                 badge={
                   key.revoked_at ? (
                     <VeitStatusBadge variant="neutral">{texts.revoked}</VeitStatusBadge>
@@ -690,13 +685,12 @@ export function VeitApiKeysSection({
                     <VeitStatusBadge variant="warning">{rotationBadge}</VeitStatusBadge>
                   ) : undefined
                 }
-                meta={
-                  <>
-                    {fixedPermissions ? null : `${key.permissions.map(permissionLabel).join(', ')} · `}
-                    {resourceMode === 'single' ? scopeText(key) : `${texts.scope}: ${scopeText(key)}`} · {texts.lastUsed}:{' '}
-                    {key.last_used_at ? formatTime(key.last_used_at) : texts.never}
-                  </>
-                }
+                meta={[
+                  { code: `${key.prefix}…` },
+                  ...(fixedPermissions ? [] : [key.permissions.map(permissionLabel).join(', ')]),
+                  resourceMode === 'single' ? scopeText(key) : `${texts.scope}: ${scopeText(key)}`,
+                  `${texts.lastUsed}: ${key.last_used_at ? formatTime(key.last_used_at) : texts.never}`,
+                ]}
                 trailing={key.revoked_at ? undefined : <ChevronRight className="size-4 text-muted-foreground" aria-hidden />}
                 onClick={key.revoked_at ? undefined : () => setEditing({ mode: 'edit', key })}
               />

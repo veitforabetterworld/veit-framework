@@ -63,6 +63,11 @@ export type VeitPageProps = {
   width?: VeitPageWidth;
   /** false: kein eigener Rand, wenn das umgebende Layout den Inhalt schon einrückt. */
   padded?: boolean;
+  /**
+   * Füllt die Höhe des Elternteils (Arbeitsplatz mit `VeitSplitView fill`, Chat): der Inhalt unter dem Kopf bekommt
+   * die restliche Höhe, die Seite selbst scrollt nicht.
+   */
+  fill?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -110,6 +115,7 @@ export function VeitPage({
   asideSticky = false,
   width: widthProp,
   padded = true,
+  fill = false,
   className = '',
   children,
 }: VeitPageProps) {
@@ -137,8 +143,8 @@ export function VeitPage({
   ) : null;
 
   return (
-    <div ref={outerRef} className={`mx-auto w-full min-w-0 ${WIDTH[width]} ${className}`.trim()}>
-      <div className={`flex min-w-0 flex-col gap-6 ${padded ? PADDING[stage] : ''}`.trim()}>
+    <div ref={outerRef} className={`mx-auto w-full min-w-0 ${WIDTH[width]}${fill ? ' h-full min-h-0' : ''} ${className}`.trim()}>
+      <div className={`flex min-w-0 flex-col gap-6${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
         {hasHeader ? (
           <VeitContainerStageProvider stage={stage}>
             <VeitPageHeader
@@ -163,6 +169,8 @@ export function VeitPage({
             <div className={`flex min-w-0 flex-col gap-6 ${beside ? 'flex-1' : ''}`.trim()}>{children}</div>
             {asidePosition === 'end' ? asideNode : null}
           </div>
+        ) : fill ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         ) : (
           children
         )}

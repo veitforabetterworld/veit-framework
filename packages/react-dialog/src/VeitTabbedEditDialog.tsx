@@ -188,7 +188,8 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
     formBaseline,
     cancelLabel,
     saveLabel,
-    onSave: () => void onSave(),
+    // Promise weiterreichen: der Dialog schließt erst nach erfolgreichem Speichern, ein Fehler hält ihn offen.
+    onSave: () => onSave(),
   };
   const hasTabs = tabs != null && tabs.length > 0 && activeTab != null && onTabChange != null;
   const t = { ...textsFor(locale), ...texts };

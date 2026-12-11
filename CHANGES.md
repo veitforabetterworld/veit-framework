@@ -24,6 +24,25 @@ Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/wer
   `--veit-tool-fab-clearance` (`pb-tool-fab-clearance`). Der doppelte Token `--spacing-safe-bottom` im Flächen-Block ist
   entfernt; er steht nur noch im Integrationsblock (gleicher Wert, `pb-safe-bottom` unverändert).
 - Nicht brechend für den Typcheck.
+## Designvorlagen: Phase 6 – Sprachassistent
+
+Stand 2026-12-11.
+
+- `VeitListItem`: neu `selected` (gewählter Eintrag neben dem Detail in `VeitSplitView`): Zeile `bg-primary/10`,
+  `aria-current` (`page` bei `link`, sonst `true`), BEM-Modifier `__row--selected`.
+- `VeitPage`: neu `fill` (füllt die Höhe des Elternteils, Inhalt unter dem Kopf bekommt die restliche Höhe; für
+  `VeitSplitView fill`).
+- `VeitSplitView`: neu `detailFill` (Detail ohne Innenabstand und äußeres Scrollen, z. B. für `VeitChat`, das seine
+  Abstände selbst mitbringt). Die Liste hat 8 px Innenabstand (Zeilen und die gewählte Zeile stoßen nicht an den
+  Rand der Karte). **Optik:** Listen in `VeitSplitView` rücken 8 px ein.
+- `VeitTabbedOverlayEditDialog` (`@veit/react-dialog`): reicht das Promise von `onSave` an die Fußzeile weiter. Vorher
+  schloss der Dialog sofort beim Klick auf Speichern (auch wenn das Speichern danach fehlschlug), und ein Fehler blieb
+  ein unbehandeltes Promise. Jetzt wie `VeitOverlayEditDialog`: schließt erst nach Erfolg, bei Fehler bleibt er offen.
+- `VeitApiKeysSection` (`@veit/react-api-keys`): Zeile mit Meta-Teilen (`VeitListItem meta`): Präfix als Code-Teil
+  statt neben dem Namen, Rechte, Ressource und „Zuletzt benutzt“ als eigene Teile (umbrechen nur zwischen Teilen).
+  **Optik** geändert, API gleich.
+- Nicht brechend.
+
 ## Designvorlagen: Integration
 
 Stand 2026-12-11. Verbindet die Bausteine der Phasen 0–5 miteinander (offene Punkte aus den Phasen).

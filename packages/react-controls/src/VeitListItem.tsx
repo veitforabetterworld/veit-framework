@@ -93,6 +93,11 @@ export type VeitListItemProps = {
   style?: CSSProperties;
   onClick?: () => void;
   disabled?: boolean;
+  /**
+   * Gewählter Eintrag (z. B. das offene Detail in `VeitSplitView`): hinterlegt in der Primärfarbe, `aria-current`
+   * (`page` bei `link`, sonst `true`).
+   */
+  selected?: boolean;
   /** BEM root prefix for host CSS (default `veit-list-item`). */
   bemPrefix?: string;
   /** `div` when the row sits inside another list item, for example a sortable handle. */
@@ -123,6 +128,7 @@ export function VeitListItem({
   style,
   onClick,
   disabled,
+  selected = false,
   type = 'button',
   bemPrefix = 'veit-list-item',
   as: Root = 'li',
@@ -179,12 +185,13 @@ export function VeitListItem({
   );
 
   const rowLayout = 'flex w-full flex-wrap items-center gap-x-2 gap-y-1';
-  const interactive = 'rounded-lg px-2 py-2 text-left hover:bg-muted';
+  const interactive = `rounded-lg px-2 py-2 text-left ${selected ? `${bemPrefix}__row--selected bg-primary/10` : 'hover:bg-muted'}`;
   const ref = rootRef as RefObject<HTMLElement & HTMLButtonElement & HTMLDivElement>;
   let row: ReactNode;
   if (link) {
-    row = cloneElement(link as ReactElement<{ className?: string; children?: ReactNode; ref?: unknown }>, {
+    row = cloneElement(link as ReactElement<{ className?: string; children?: ReactNode; ref?: unknown; 'aria-current'?: 'page' }>, {
       ref,
+      'aria-current': selected ? 'page' : undefined,
       className: `${bemPrefix}__row ${bemPrefix}__row--link ${rowLayout} ${interactive} no-underline ${link.props.className ?? ''}`.trim(),
       children: body,
     });
@@ -196,6 +203,7 @@ export function VeitListItem({
         className={`${bemPrefix}__row ${bemPrefix}__row--button ${rowLayout} ${interactive} disabled:opacity-50`}
         disabled={disabled}
         onClick={onClick}
+        aria-current={selected ? 'true' : undefined}
         {...buttonProps}
       >
         {body}

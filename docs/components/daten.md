@@ -125,6 +125,7 @@ dem Namen; schmal (Handy): Karten. Zusatzspalten je App über `columns` (Werte l
 | `trailingPlacement` | `'auto'` (Standard): `trailing` steht rechts und rutscht unter den Titel (eingerückt bis unter den Titel), wenn neben ihm weniger als 140 px (`VEIT_LIST_ITEM_MIN_BODY_PX`) für Titel und Meta blieben. `'side'`/`'below'` legen es fest. |
 | `leading` | steht senkrecht mittig zum Titelblock (auch wenn `trailing` darunter steht) |
 | `link` | ganze Zeile als Link: Link-Element ohne Kinder (`<Link to="…" />`, `<a href="…" />`). Dann keine Steuerelemente in `trailing`/`actions` (kein Knopf im Link). |
+| `selected` | gewählter Eintrag (z. B. das offene Detail neben der Liste in `VeitSplitView`): Zeile in der Primärfarbe hinterlegt, `aria-current` (`page` bei `link`, sonst `true`). |
 
 Gemessen wird die Zeile selbst (Breiten von `leading`, `trailing`, `actions`). Reine Funktionen (getestet in
 `veitListItemLayout.test.ts`): `resolveVeitListItemTrailing`, `veitListItemBodyWidth`, `splitVeitCodeBreaks`.

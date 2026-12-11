@@ -35,6 +35,7 @@ Abgrenzung (K11): `VeitSplitView` = Liste + Detail **mit Auswahl** (schmal: Deta
 | `emptyDetail` | Breit ohne Auswahl im Detail. |
 | `narrowDetail` | `page` (Standard) oder `sheet`. |
 | `fill` | Füllt die Höhe des Elternteils; nur Liste und Detail scrollen innen. |
+| `detailFill` | Das Detail ist eine füllende Fläche (`VeitChat`): ohne Innenabstand und ohne äußeres Scrollen; der Inhalt bringt seine Abstände mit. |
 | `ariaLabel`, `locale`, `texts` | Name der Liste; Texte `veitLayoutTexts` (de/en). |
 
 Verhalten (gemessen mit `useVeitWidthAtLeast(VEIT_SPLIT_TWO_COLUMN_PX)`, 8 px Hysterese):

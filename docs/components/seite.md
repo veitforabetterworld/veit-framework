@@ -72,6 +72,7 @@ mit einem `VeitPageHeader`; die Kopf-Props `description`, `leading`, `actions`, 
 |---|---|
 | `width` | Höchstbreite: `compact` (36 rem), `narrow` (48 rem), `default` (72 rem), `wide` (80 rem), `full`; gilt für die ganze Seite einschließlich Begleitspalte |
 | `padded` | `false`: kein eigener Rand (wenn das Layout drumherum schon einrückt) |
+| `fill` | füllt die Höhe des Elternteils (Arbeitsplatz mit `VeitSplitView fill`, Chat): der Inhalt unter dem Kopf bekommt die restliche Höhe, die Seite scrollt nicht selbst |
 | `aside` | Begleitspalte ohne Auswahl (Überblick, Filter, Kartenausschnitt) |
 | `asidePosition` | `end` (Standard) oder `start` |
 | `asideWidth` | `sm` 18 rem (Standard) oder `md` 22 rem |

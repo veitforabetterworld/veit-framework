@@ -45,6 +45,11 @@ export type VeitSplitViewProps = {
   narrowDetail?: VeitSplitNarrowDetail;
   /** Füllt die Höhe des Elternteils; nur Liste und Detail scrollen innen (Chat, lange Listen). */
   fill?: boolean;
+  /**
+   * Das Detail ist eine füllende Fläche (z. B. `VeitChat`): ohne Innenabstand und ohne eigenes Scrollen, der Inhalt
+   * bekommt die ganze Höhe und bringt seine Abstände selbst mit. Meist mit `fill`.
+   */
+  detailFill?: boolean;
   /** Name der Liste für Screenreader, wenn `listHeader` keinen Titel hat. */
   ariaLabel?: string;
   locale?: string;
@@ -110,6 +115,7 @@ export function VeitSplitView({
   emptyDetail,
   narrowDetail = 'page',
   fill = false,
+  detailFill = false,
   ariaLabel,
   locale,
   texts: textOverrides,
@@ -152,7 +158,7 @@ export function VeitSplitView({
       className={`${COLUMN}${fill ? ' h-full' : ''}`}
     >
       {listHeader ? <Header header={listHeader} headingId={listHeadingId} /> : null}
-      <div className={scrollBody}>{list}</div>
+      <div className={`p-2 ${scrollBody}`.trim()}>{list}</div>
     </section>
   );
 
@@ -171,7 +177,9 @@ export function VeitSplitView({
       ) : narrow ? (
         <div className="shrink-0 border-b border-border/60 px-4 py-3">{backButton}</div>
       ) : null}
-      <div className={`p-4 ${scrollBody}`.trim()}>{selected ? detail : emptyDetail}</div>
+      <div className={detailFill && selected ? 'flex min-h-0 flex-1 flex-col' : `p-4 ${scrollBody}`.trim()}>
+        {selected ? detail : emptyDetail}
+      </div>
     </section>
   );
 

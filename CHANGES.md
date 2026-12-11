@@ -104,6 +104,36 @@ Stand 2026-12-11. Siehe [docs/components/navigation.md](docs/components/navigati
   Konto).
   - **Brechend (nur Tests/Automatisierung):** Die Reiter haben die Rolle `link` statt `tab` (`aria-current` statt
     `aria-selected`). Die API bleibt kompatibel.
+## Designvorlagen: Phase 1 – Daten und Listen
+
+Stand 2026-12-11. Siehe [docs/components/daten.md](docs/components/daten.md).
+
+- `VeitDataTable` misst sich selbst (Passt-Messung über `useVeitFit`, Messkopie mit bis zu 50 Zeilen): volle Tabelle →
+  ohne Spalten mit `priority: 3` (Wert unter dem Titel) → Kartenliste (`narrow="cards"`, Standard) bzw. waagerechtes
+  Scrollen (`narrow="scroll"`; Standard, wenn `trailingCell` oder `tableFooter` gesetzt ist). Hysterese 16 px.
+  Neu je Spalte `priority` (1|2|3) und `role` (`title|subtitle|meta|badge|amount|actions`) für die Karten; neu
+  `selectable`, `selection`/`onSelectionChange`, `bulkActions`, `stickyFirstColumn`, `toolbarSlot`, `locale`, `texts`
+  (de/en in `veitDataTableTexts`). In der Kartenansicht Sortierauswahl und Filterbereich. Zeilen mit `onRowClick` per
+  Tastatur bedienbar, `aria-sort` an sortierten Spalten. Reine Logik in `veitDataTableLayout.ts` mit Tests.
+- **Verhalten geändert:** Tabellen ohne `narrow` zeigen auf schmalen Containern Karten statt zu scrollen; erste
+  Darstellung (SSR, jsdom-Tests ohne `ResizeObserver`) ist die Kartenliste (Tests, die `role="row"` suchen, finden
+  dort `listitem`). Wer scrollen will: `narrow="scroll"`.
+- Veraltet (eine Version Alias): `labels` → `texts`; `minWidthClassName` wirkt nur noch bei `narrow="scroll"`.
+  `labels`, `loadingLabel`, `emptyLabel` und `pagination.labels` sind optional (Standard aus `texts`).
+- `VeitAdminUsersPage`: feste Prioritäten und Rollen (E-Mail `priority: 3` → unter dem Namen, Rollen als Badges,
+  Letzte Anmeldung als Meta, Löschen im Kartenfuß); auf dem Handy sofort Karten. Zusatzspalten der App weiter über
+  `columns` (Frage 10), ohne Angabe `priority: 2`, `role: 'meta'`. `min-w-[40rem]` entfällt.
+- `VeitListItem`: `meta` darf ein Array von Teilen sein (`VeitMetaParts`, „·“ dazwischen, Umbruch nur zwischen
+  Teilen, `{ code }` bricht hinter `/`); `trailingPlacement="side|below|auto"` (Standard `auto`: unter den Titel, wenn
+  daneben < 140 px blieben); `leading` mittig zum Titelblock; `link` macht die ganze Zeile zum Link. Reine Logik in
+  `veitListItemLayout.ts` mit Tests.
+  **Verhalten geändert:** Zeilen richten sich mittig statt oben aus; `trailing` rutscht auf schmalen Zeilen nach unten.
+- `VeitEmptyState`: `tone="neutral|success|error|locked"` (mit Standard-Icon), `media`, `actions` (mehrere;
+  nebeneinander wenn sie passen, sonst gestapelt in voller Breite), `variant="plain|framed|embedded"`, `size="sm|md"`;
+  `title`/`description` dürfen Knoten sein. Veraltet: `action` → `actions`, `embedded` → `variant="embedded"`.
+  **Optik geändert:** Inhalt mittig mit Innenabstand (vorher linksbündig ohne Abstand).
+- Neu `VeitFrameProvider`/`useVeitInFrame` (`veitFrame.tsx`): Bereiche mit eigenem Rahmen (z. B. `VeitPanel`) setzen
+  ihn, damit Tabelle und `VeitEmptyState variant="framed"` keinen zweiten Rahmen zeichnen.
 
 ## Designvorlagen: Phase 0 – Fundament
 

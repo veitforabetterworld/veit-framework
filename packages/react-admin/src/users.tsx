@@ -65,14 +65,18 @@ export type VeitAdminUsersPageProps = {
   locale: string;
   errorText: (error: unknown) => string;
   texts?: Partial<VeitAdminTexts>;
-  /** Spalten der App (z. B. Zahl der Lampen) vor „Letzte Anmeldung“. */
+  /**
+   * Zusatzspalten der App (z. B. Zahl der Lampen oder Tracker) vor „Letzte Anmeldung“; Werte liefert der Server über
+   * `extend`. Ohne Angabe gelten `priority: 2` und `role: 'meta'` (in der Kartenansicht „Kopf: Wert“ in der Meta-Zeile).
+   */
   columns?: VeitDataTableColumn<VeitAdminUser>[];
   /** Über der Tabelle, z. B. Kennzahlen der App. */
   children?: ReactNode;
 };
 
 /**
- * Benutzerliste des Adminbereichs, nur lesend: Person, E-Mail, Rollen aus dem zentralen Konto, letzte Anmeldung,
+ * Benutzerliste des Adminbereichs, nur lesend (`VeitDataTable`: breit Tabelle, eng ohne E-Mail-Spalte – die Adresse
+ * steht unter dem Namen –, schmal Karten mit Name, Adresse, letzter Anmeldung, Rollen und Löschen im Fuß): Person, E-Mail, Rollen aus dem zentralen Konto, letzte Anmeldung,
  * Spalten der App; Link „Rollen im Konto verwalten“ zur Konsole des zentralen Kontos. Rollen werden dort vergeben,
  * nicht in der App. Mit `client.remove` lässt sich ein fremdes Konto samt Daten in dieser App löschen.
  */
@@ -120,6 +124,7 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
       {
         id: 'person',
         header: texts.colPerson,
+        role: 'title',
         sortable: true,
         sortValue: (user) => veitAdminUserName(user).toLowerCase() || user.email,
         filterable: true,
@@ -142,6 +147,9 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
       {
         id: 'email',
         header: texts.colEmail,
+        // Wird es eng, steht die Adresse unter dem Namen; in der Karte als Untertitel.
+        priority: 3,
+        role: 'subtitle',
         sortable: true,
         sortValue: (user) => user.email.toLowerCase(),
         filterable: true,
@@ -151,6 +159,8 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
       {
         id: 'roles',
         header: texts.colRoles,
+        priority: 2,
+        role: 'badge',
         sortable: true,
         sortValue: (user) => (user.is_admin ? 0 : 1),
         filterable: true,
@@ -166,10 +176,12 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
           </div>
         ),
       },
-      ...(extraColumns ?? []),
+      ...(extraColumns ?? []).map((column) => ({ priority: 2 as const, role: 'meta' as const, ...column })),
       {
         id: 'last_login',
         header: texts.colLastLogin,
+        priority: 2,
+        role: 'meta',
         sortable: true,
         sortValue: (user) => (user.last_login_at ? Date.parse(user.last_login_at) : 0),
         cell: (user) => <span className="whitespace-nowrap text-muted-foreground">{formatTime(user.last_login_at)}</span>,
@@ -179,6 +191,7 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
       list.push({
         id: 'actions',
         header: <span className="sr-only">{texts.colActions}</span>,
+        role: 'actions',
         align: 'right',
         cell: (user) =>
           isMe(user) ? null : (
@@ -223,12 +236,12 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
         columns={columns}
         rows={data?.users ?? []}
         getRowKey={(user) => user.id}
-        labels={texts.table}
+        locale={locale}
+        texts={texts.table}
         loading={data === null && !error}
         loadingLabel={texts.loading}
         emptyLabel={texts.usersEmpty}
         pagination={{ mode: 'client', pageSize: 50, labels: texts.pagination }}
-        minWidthClassName="min-w-[40rem]"
       />
     </VeitPage>
   );

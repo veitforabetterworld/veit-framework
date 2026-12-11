@@ -129,14 +129,17 @@ describe('VeitAdminUsersPage', () => {
     expect(await screen.findByText('b@example.org')).toBeTruthy();
     const link = screen.getByRole('link', { name: /Rollen im Konto verwalten/ });
     expect(link.getAttribute('href')).toBe('https://account.example.org/ui/console');
-    const rows = screen.getAllByRole('row').slice(1);
-    expect(within(rows[0]!).getByText('Admin')).toBeTruthy();
-    expect(within(rows[0]!).getByText('Du')).toBeTruthy();
-    expect(within(rows[0]!).queryByRole('button', { name: 'Konto löschen' })).toBeNull();
-    expect(within(rows[1]!).getByText('lokal')).toBeTruthy();
-    expect(within(rows[1]!).getByText('nie')).toBeTruthy();
-    expect(within(rows[1]!).getByText('4')).toBeTruthy();
-    expect(within(rows[1]!).getByRole('button', { name: 'Konto löschen' })).toBeTruthy();
+    // Ohne Messung (jsdom, erste Darstellung) zeigt die Tabelle Karten: Name, Adresse, Meta-Teile, Rollen, Löschen.
+    const cards = screen.getAllByRole('listitem');
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0]!).getByText('Admin')).toBeTruthy();
+    expect(within(cards[0]!).getByText('Du')).toBeTruthy();
+    expect(within(cards[0]!).queryByRole('button', { name: 'Konto löschen' })).toBeNull();
+    expect(within(cards[1]!).getByText('lokal')).toBeTruthy();
+    expect(within(cards[1]!).getByText('nie')).toBeTruthy();
+    expect(cards[1]!.textContent).toContain('Letzte Anmeldung: nie');
+    expect(cards[1]!.textContent).toContain('Lampen: 4');
+    expect(within(cards[1]!).getByRole('button', { name: 'Konto löschen' })).toBeTruthy();
   });
 
   it('REST-Client: Liste und Löschen unter derselben Adresse', async () => {

@@ -1,7 +1,30 @@
+import { ListFilter } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 
+import { useVeitFit } from './useVeitFit.js';
 import { VeitDataTableHeaderCell } from './VeitDataTableHeaderCell.js';
+import {
+  resolveVeitDataTableLevel,
+  resolveVeitDataTableRoles,
+  toggleVeitDataTableSelectAll,
+  veitDataTableSelectionState,
+  VEIT_DATA_TABLE_MEASURE_ROWS,
+  type VeitDataTableLevel,
+  type VeitDataTablePriority,
+  type VeitDataTableRole,
+} from './veitDataTableLayout.js';
+import {
+  veitDataTableTextsFor,
+  type VeitDataTableLabels,
+  type VeitDataTablePaginationLabels,
+  type VeitDataTableTexts,
+} from './veitDataTableTexts.js';
+import { useVeitInFrame } from './veitFrame.js';
+import { VeitMeasureHost } from './VeitMeasureHost.js';
+import { VeitMetaParts, type VeitMetaPart } from './VeitListItem.js';
+
+export type { VeitDataTableLabels, VeitDataTablePaginationLabels, VeitDataTableTexts };
 
 export type VeitDataTableFilterOption = {
   value: string;
@@ -41,20 +64,19 @@ export type VeitDataTableColumn<T> = {
   /** Für Textsuche in der Ergebnismenge (nach Filter aller Spalten, clientseitig). */
   filterValue?: (row: T) => string;
   align?: 'left' | 'center' | 'right';
+  /**
+   * Wichtigkeit (Standard `1`). Passt die Tabelle nicht, verschwinden zuerst Spalten mit `3`; ihr Wert steht dann unter
+   * dem Titel. Reicht das nicht, wird die Tabelle zur Kartenliste (bzw. scrollt mit `narrow="scroll"`).
+   */
+  priority?: VeitDataTablePriority;
+  /**
+   * Platz in der Kartenansicht: `title` (oben, Standard: erste Spalte ohne Rolle), `subtitle` (darunter), `meta`
+   * (Standard; Teile mit „·“, mit dem Spaltenkopf als Bezeichnung, wenn er Text ist), `badge` und `actions` (Fuß,
+   * immer sichtbar), `amount` (rechts neben dem Titel).
+   */
+  role?: VeitDataTableRole;
   thClassName?: string;
   tdClassName?: string;
-};
-
-export type VeitDataTableLabels = {
-  sortColumn: string;
-  filterColumn: string;
-  filterPlaceholder: string;
-  clearFilter: string;
-  filterDateFrom: string;
-  filterDateTo: string;
-  filterNumberFrom: string;
-  filterNumberTo: string;
-  filterEmptyOnly: string;
 };
 
 type DateRangeFilterState = {
@@ -69,24 +91,18 @@ type NumberRangeFilterState = {
   emptyOnly: boolean;
 };
 
-/** Platzhalter: `{from}`, `{to}`, `{total}`, `{page}`, `{pages}` */
-export type VeitDataTablePaginationLabels = {
-  summary: string;
-  prev: string;
-  next: string;
-  pageOf: string;
-};
-
 export type VeitDataTablePagination =
   | {
       mode?: 'client';
       pageSize: number;
-      labels: VeitDataTablePaginationLabels;
+      /** Standard: `texts.pagination`. */
+      labels?: VeitDataTablePaginationLabels;
     }
   | {
       mode: 'server';
       pageSize: number;
-      labels: VeitDataTablePaginationLabels;
+      /** Standard: `texts.pagination`. */
+      labels?: VeitDataTablePaginationLabels;
       totalCount: number;
       pageIndex: number;
       onPageChange: (pageIndex: number) => void;
@@ -561,21 +577,50 @@ function sortRows<T>(
   return [...rows].sort((a, b) => compareSort(col.sortValue!(a), col.sortValue!(b), dir));
 }
 
+type RowKey = string | number;
+
 export type VeitDataTableProps<T> = {
   columns: VeitDataTableColumn<T>[];
   rows: T[];
-  getRowKey: (row: T) => string | number;
-  labels: VeitDataTableLabels;
+  getRowKey: (row: T) => RowKey;
+  /** Sprache der Standardtexte (`de`/`en`, z. B. `useI18n().locale`); ohne Angabe Deutsch. */
+  locale?: string;
+  /** Einzelne Texte überschreiben (Standard: `veitDataTableTexts[locale]`). */
+  texts?: Partial<VeitDataTableTexts>;
+  /** @deprecated `texts` nehmen (gleiche Felder). */
+  labels?: Partial<VeitDataTableLabels>;
   loading?: boolean;
-  loadingLabel: ReactNode;
-  emptyLabel: ReactNode;
+  /** Standard: `texts.loading`. */
+  loadingLabel?: ReactNode;
+  /** Standard: `texts.empty`; darf ein `VeitEmptyState` sein. */
+  emptyLabel?: ReactNode;
   onRowClick?: (row: T) => void;
   /** Optional: `title`-Attribut pro Datenzeile (z. B. Tooltip). */
   getRowTitle?: (row: T) => string | undefined;
   rowClassName?: (row: T) => string | undefined;
   tableClassName?: string;
-  /** z.B. Abstand für breite Tabellen: `min-w-[32rem]` */
+  /**
+   * @deprecated Die Tabelle misst selbst, ob sie passt. Wirkt nur noch mit `narrow="scroll"`, wenn die Tabelle
+   * scrollt.
+   */
   minWidthClassName?: string;
+  /**
+   * Was passiert, wenn die Tabelle auch ohne Spalten mit `priority: 3` nicht passt: `cards` (Standard) zeigt eine
+   * Kartenliste, `scroll` lässt die Tabelle waagerecht scrollen. Mit `trailingCell` oder `tableFooter` ist der
+   * Standard `scroll` (diese Zellen gibt es nur in der Tabelle).
+   */
+  narrow?: 'cards' | 'scroll';
+  /** Zeilen auswählbar (Checkbox je Zeile, Kopf-Checkbox für die sichtbaren Zeilen). */
+  selectable?: boolean;
+  /** Gesteuerte Auswahl (Schlüssel aus `getRowKey`); ohne Angabe hält die Tabelle die Auswahl selbst. */
+  selection?: readonly RowKey[];
+  onSelectionChange?: (keys: RowKey[]) => void;
+  /** Aktionen für die Auswahl; erscheinen mit der Anzahl über der Tabelle, sobald etwas gewählt ist. */
+  bulkActions?: ReactNode | ((rows: T[]) => ReactNode);
+  /** Erste Datenspalte bleibt beim waagerechten Scrollen stehen. */
+  stickyFirstColumn?: boolean;
+  /** Über der Tabelle, links (z. B. Suche, Knöpfe); in der Kartenansicht neben Sortierung und Filter. */
+  toolbarSlot?: ReactNode;
   /**
    * client: Filter/Sort über alle `rows` im Speicher (Standard).
    * server: `rows` werden unverändert angezeigt (z. B. API liefert bereits gefilterte/sortierte Seite).
@@ -606,14 +651,64 @@ export type VeitDataTableProps<T> = {
   onColumnFiltersChange?: (filters: Record<string, string>) => void;
 };
 
+const SELECT_PART = '__select';
+
+function alignClass(align: VeitDataTableColumn<unknown>['align']): string {
+  return align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+}
+
+function cellAlignClass(align: VeitDataTableColumn<unknown>['align']): string {
+  return align === 'center' ? 'text-center tabular-nums' : align === 'right' ? 'text-right' : '';
+}
+
+function isShown(node: ReactNode): boolean {
+  return node != null && node !== false && node !== true && node !== '';
+}
+
+const stop = (e: MouseEvent) => e.stopPropagation();
+
+function VeitDataTableCheckbox({
+  checked,
+  indeterminate = false,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <label className="flex size-8 shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11" onClick={stop}>
+      <input
+        ref={ref}
+        type="checkbox"
+        className="size-4 cursor-pointer accent-primary"
+        checked={checked}
+        aria-label={label}
+        aria-checked={indeterminate ? 'mixed' : checked}
+        onChange={onChange}
+      />
+    </label>
+  );
+}
+
 /**
- * Einheitliche Tabelle: Sort/Filter (client), optional Pagination, gemeinsame Kopfzeilen.
- * `processing="server"`: keine clientseitige Filter-/Sort-Logik; optional Server-Pagination.
+ * Einheitliche Tabelle: Sort/Filter (client), optional Pagination, Auswahl, gemeinsame Kopfzeilen.
+ * Misst sich selbst (Passt-Messung über `useVeitFit`): volle Tabelle → ohne Spalten mit `priority: 3` (Wert unter dem
+ * Titel) → Kartenliste (`narrow="cards"`, Standard) bzw. waagerechtes Scrollen (`narrow="scroll"`). Im `VeitPanel`
+ * ohne eigenen Rahmen. `processing="server"`: keine clientseitige Filter-/Sort-Logik; optional Server-Pagination.
  */
 export function VeitDataTable<T>({
   columns,
   rows,
   getRowKey,
+  locale,
+  texts: textsProp,
   labels,
   loading = false,
   loadingLabel,
@@ -622,7 +717,14 @@ export function VeitDataTable<T>({
   getRowTitle,
   rowClassName,
   tableClassName = 'w-full border-collapse text-sm',
-  minWidthClassName = 'min-w-[32rem]',
+  minWidthClassName,
+  narrow,
+  selectable = false,
+  selection: selectionProp,
+  onSelectionChange,
+  bulkActions,
+  stickyFirstColumn = false,
+  toolbarSlot,
   processing = 'client',
   pagination,
   renderTh,
@@ -634,11 +736,24 @@ export function VeitDataTable<T>({
   columnFilters: columnFiltersProp,
   onColumnFiltersChange,
 }: VeitDataTableProps<T>) {
+  const t: VeitDataTableTexts = { ...veitDataTableTextsFor(locale), ...labels, ...textsProp };
+  const inFrame = useVeitInFrame();
+  const narrowMode = narrow ?? (trailingCell || tableFooter ? 'scroll' : 'cards');
   const tableRef = useRef<HTMLTableElement>(null);
   const [sortSpec, setSortSpec] = useState<{ columnId: string; dir: 'asc' | 'desc' } | null>(null);
   const [uncontrolledColumnFilters, setUncontrolledColumnFilters] = useState<Record<string, string>>({});
   const isFiltersControlled = columnFiltersProp !== undefined;
   const columnFilters = isFiltersControlled ? columnFiltersProp : uncontrolledColumnFilters;
+  const [uncontrolledSelection, setUncontrolledSelection] = useState<RowKey[]>([]);
+  const selection = selectionProp ?? uncontrolledSelection;
+  const selectedSet = useMemo(() => new Set(selection), [selection]);
+  const setSelection = useCallback(
+    (keys: RowKey[]) => {
+      if (selectionProp === undefined) setUncontrolledSelection(keys);
+      onSelectionChange?.(keys);
+    },
+    [onSelectionChange, selectionProp],
+  );
 
   const patchColumnFilters = useCallback(
     (updater: (prev: Record<string, string>) => Record<string, string>) => {
@@ -651,14 +766,16 @@ export function VeitDataTable<T>({
     [columnFiltersProp, isFiltersControlled, onColumnFiltersChange],
   );
   const [filterOpenFor, setFilterOpenFor] = useState<string | null>(null);
+  const [cardFiltersOpen, setCardFiltersOpen] = useState(false);
   const [clientPageIndex, setClientPageIndex] = useState(0);
 
   const serverPag = isServerPagination(pagination) ? pagination : null;
   const pageSize = pagination && pagination.pageSize > 0 ? pagination.pageSize : 0;
+  const paginationLabels = pagination?.labels ?? t.pagination;
 
   useEffect(() => {
     if (!filterOpenFor) return;
-    const onDoc = (e: MouseEvent) => {
+    const onDoc = (e: globalThis.MouseEvent) => {
       if (tableRef.current?.contains(e.target as Node)) return;
       setFilterOpenFor(null);
     };
@@ -707,7 +824,52 @@ export function VeitDataTable<T>({
     return processedRows.slice(start, start + pageSize);
   }, [processedRows, clientPageIndex, pageSize, processing]);
 
-  const colSpan = columns.length + trailingColumnCount;
+  // --- Passt-Messung -------------------------------------------------------------------------------------------
+  const roles = useMemo(() => resolveVeitDataTableRoles(columns), [columns]);
+  const [canMeasure, setCanMeasure] = useState(false);
+  useEffect(() => setCanMeasure(typeof ResizeObserver !== 'undefined'), []);
+  const previousLevel = useRef<VeitDataTableLevel | undefined>(undefined);
+  const parts = useMemo(() => [SELECT_PART, ...columns.map((c) => c.id)], [columns]);
+  const { level, rootRef, measure } = useVeitFit<string, VeitDataTableLevel>({
+    parts,
+    initial: 'narrow',
+    resolve: ({ available, parts: widths }) =>
+      resolveVeitDataTableLevel(
+        {
+          available,
+          extra: selectable ? (widths[SELECT_PART] ?? 0) : 0,
+          columns: columns.map((c) => ({
+            width: widths[c.id] ?? 0,
+            priority: c.priority ?? 1,
+            title: roles.get(c.id) === 'title',
+          })),
+        },
+        previousLevel.current,
+      ),
+    deps: [columns, selectable],
+  });
+  useEffect(() => {
+    previousLevel.current = level;
+  }, [level]);
+  const showCards = level === 'narrow' && narrowMode === 'cards';
+  const tableColumns = level === 'full' ? columns : columns.filter((c) => (c.priority ?? 1) !== 3);
+  const movedColumns = level === 'full' ? [] : columns.filter((c) => (c.priority ?? 1) === 3);
+  const titleColumnId =
+    tableColumns.find((c) => roles.get(c.id) === 'title')?.id ?? tableColumns[0]?.id ?? null;
+  const measureRows = visibleRows.slice(0, VEIT_DATA_TABLE_MEASURE_ROWS);
+
+  // --- Auswahl ------------------------------------------------------------------------------------------------
+  const visibleKeys = useMemo(() => visibleRows.map(getRowKey), [visibleRows, getRowKey]);
+  const selectAllState = veitDataTableSelectionState(selectedSet, visibleKeys);
+  const toggleRow = (key: RowKey) =>
+    setSelection(selectedSet.has(key) ? selection.filter((k) => k !== key) : [...selection, key]);
+  const toggleAll = () => setSelection(toggleVeitDataTableSelectAll(selection, visibleKeys));
+  const selectedRows = useMemo(
+    () => (selectable && selection.length > 0 ? rows.filter((row) => selectedSet.has(getRowKey(row))) : []),
+    [getRowKey, rows, selectable, selectedSet, selection.length],
+  );
+
+  const colSpan = tableColumns.length + trailingColumnCount + (selectable ? 1 : 0);
 
   const totalForFooter =
     processing === 'server' && serverPag ? Math.max(0, serverPag.totalCount) : processedRows.length;
@@ -748,49 +910,148 @@ export function VeitDataTable<T>({
     }
   };
 
-  return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table ref={tableRef} className={`${tableClassName} ${minWidthClassName}`}>
-          <thead>
-            <tr className="border-b border-border bg-muted/30">
-              {renderTh ? (
-                wrapHeaderCells ? (
-                  wrapHeaderCells(
-                    <>
-                      {columns.map((col, columnIndex) => (
-                        <Fragment key={col.id}>{renderTh(col, columnIndex)}</Fragment>
-                      ))}
-                    </>,
-                  )
-                ) : (
-                  columns.map((col, columnIndex) => (
-                    <Fragment key={col.id}>{renderTh(col, columnIndex)}</Fragment>
-                  ))
+  const clearColumnFilter = (columnId: string) =>
+    patchColumnFilters((prev) => {
+      const next = { ...prev };
+      delete next[columnId];
+      return next;
+    });
+
+  /** Filter einer Spalte (Popover im Kopf, Filterbereich der Kartenansicht). */
+  const renderFilterControl = (col: VeitDataTableColumn<T>, onDone: () => void, autoFocus: boolean) => {
+    const onClear = () => {
+      clearColumnFilter(col.id);
+      onDone();
+    };
+    if (col.filterType === 'dateRange') {
+      return (
+        <VeitDataTableDateRangeFilter
+          state={parseDateRangeFilter(columnFilters[col.id] ?? '')}
+          allowEmpty={!!col.filterAllowEmpty}
+          emptyLabel={col.filterEmptyLabel ?? t.filterEmptyOnly}
+          fromLabel={t.filterDateFrom}
+          toLabel={t.filterDateTo}
+          clearLabel={t.clearFilter}
+          onChange={(state) => patchColumnFilters((prev) => ({ ...prev, [col.id]: serializeDateRangeFilter(state) }))}
+          onClear={onClear}
+        />
+      );
+    }
+    if (col.filterType === 'numberRange') {
+      return (
+        <VeitDataTableNumberRangeFilter
+          state={parseNumberRangeFilter(columnFilters[col.id] ?? '')}
+          allowEmpty={!!col.filterAllowEmpty}
+          emptyLabel={col.filterEmptyLabel ?? t.filterEmptyOnly}
+          fromLabel={t.filterNumberFrom}
+          toLabel={t.filterNumberTo}
+          clearLabel={t.clearFilter}
+          step={col.filterNumberStep ?? (col.filterNumberDivisor === 100 ? '0.01' : 'any')}
+          onChange={(state) => patchColumnFilters((prev) => ({ ...prev, [col.id]: serializeNumberRangeFilter(state) }))}
+          onClear={onClear}
+        />
+      );
+    }
+    if ((col.filterType === 'enum' || col.filterType === 'tags') && col.filterOptions && col.filterOptions.length > 0) {
+      return (
+        <VeitDataTableOptionFilter
+          options={col.filterOptions}
+          selected={parseMultiFilter(columnFilters[col.id] ?? '')}
+          onChange={(selected) => patchColumnFilters((prev) => ({ ...prev, [col.id]: serializeMultiFilter(selected) }))}
+          clearLabel={t.clearFilter}
+          onClear={onClear}
+        />
+      );
+    }
+    return (
+      <>
+        <input
+          type="search"
+          className="input w-full text-sm"
+          placeholder={t.filterPlaceholder}
+          aria-label={typeof col.header === 'string' ? col.header : t.filterColumn}
+          value={columnFilters[col.id] ?? ''}
+          onChange={(e) => patchColumnFilters((prev) => ({ ...prev, [col.id]: e.target.value }))}
+          autoFocus={autoFocus}
+        />
+        {(columnFilters[col.id] ?? '') !== '' || autoFocus ? (
+          <button
+            type="button"
+            className="mt-2 text-xs text-muted-foreground underline hover:text-foreground"
+            onClick={onClear}
+          >
+            {t.clearFilter}
+          </button>
+        ) : null}
+      </>
+    );
+  };
+
+  const rowInteraction = (row: T) =>
+    onRowClick
+      ? {
+          tabIndex: 0,
+          onClick: () => onRowClick(row),
+          onKeyDown: (e: KeyboardEvent) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onRowClick(row);
+            }
+          },
+        }
+      : {};
+
+  const headerLabel = (col: VeitDataTableColumn<T>, align: string) => (
+    <div className={`min-h-11 min-w-0 px-0.5 py-1 ${align}`}>
+      <span className="line-clamp-2 break-words font-medium leading-tight text-foreground">{col.header}</span>
+    </div>
+  );
+
+  // --- Tabelle --------------------------------------------------------------------------------------------------
+  const stickyClass = (col: VeitDataTableColumn<T>, header: boolean) =>
+    stickyFirstColumn && col.id === tableColumns[0]?.id ? `sticky left-0 z-10 ${header ? 'bg-muted' : 'bg-card'}` : '';
+
+  const renderTable = () => (
+    <table
+      ref={tableRef}
+      className={`${tableClassName} ${level === 'narrow' && minWidthClassName ? minWidthClassName : ''}`.trim()}
+    >
+      <thead>
+        <tr className="border-b border-border bg-muted/30">
+          {selectable ? (
+            <th className="w-px px-1 py-2 align-bottom">
+              <VeitDataTableCheckbox
+                checked={selectAllState === 'all'}
+                indeterminate={selectAllState === 'some'}
+                label={t.selectAll}
+                onChange={toggleAll}
+              />
+            </th>
+          ) : null}
+          {renderTh
+            ? wrapHeaderCells
+              ? wrapHeaderCells(
+                  <>
+                    {tableColumns.map((col, columnIndex) => (
+                      <Fragment key={col.id}>{renderTh(col, columnIndex)}</Fragment>
+                    ))}
+                  </>,
                 )
-              ) : null}
-              {!renderTh
-                ? columns.map((col) => {
+              : tableColumns.map((col, columnIndex) => <Fragment key={col.id}>{renderTh(col, columnIndex)}</Fragment>)
+            : tableColumns.map((col) => {
                 const sortOn = sortSpec?.columnId === col.id;
                 const sortDir: 'asc' | 'desc' | undefined = sortOn ? sortSpec?.dir : undefined;
                 const filterOn = columnFilterActive(col.filterable, col.filterType, columnFilters[col.id] ?? '');
-                const align = col.align ?? 'left';
-                const alignClass =
-                  align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
-
+                const align = alignClass(col.align);
                 return (
                   <th
                     key={col.id}
-                    className={`relative px-1 py-2 align-bottom ${alignClass} ${col.thClassName ?? ''}`}
+                    className={`relative px-1 py-2 align-bottom ${align} ${stickyClass(col, true)} ${col.thClassName ?? ''}`}
+                    aria-sort={sortOn ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     <VeitDataTableHeaderCell
-                      label={
-                        <div className={`min-h-[44px] min-w-0 px-0.5 py-1 ${alignClass}`}>
-                          <span className="line-clamp-2 break-words font-medium leading-tight text-foreground">
-                            {col.header}
-                          </span>
-                        </div>
-                      }
+                      label={headerLabel(col, align)}
                       sortOn={sortOn}
                       filterOn={filterOn}
                       sortDir={sortDir}
@@ -803,206 +1064,350 @@ export function VeitDataTable<T>({
                         if (!col.filterable) return;
                         setFilterOpenFor((prev) => (prev === col.id ? null : col.id));
                       }}
-                      sortLabel={labels.sortColumn}
-                      filterLabel={labels.filterColumn}
+                      sortLabel={t.sortColumn}
+                      filterLabel={t.filterColumn}
                       showSort={!!col.sortable}
                       showFilter={!!col.filterable}
                     />
                     {filterOpenFor === col.id && col.filterable ? (
                       <div
-                        className="absolute left-0 top-full z-40 mt-1 min-w-[12rem] max-w-[min(100vw-2rem,20rem)] rounded-md border border-border bg-background p-2 shadow-md"
+                        className="absolute top-full left-0 z-40 mt-1 max-w-80 min-w-48 rounded-md border border-border bg-background p-2 shadow-md"
                         role="dialog"
-                        aria-label={labels.filterColumn}
+                        aria-label={t.filterColumn}
                       >
-                        {col.filterType === 'dateRange' ? (
-                          <VeitDataTableDateRangeFilter
-                            state={parseDateRangeFilter(columnFilters[col.id] ?? '')}
-                            allowEmpty={!!col.filterAllowEmpty}
-                            emptyLabel={col.filterEmptyLabel ?? labels.filterEmptyOnly}
-                            fromLabel={labels.filterDateFrom}
-                            toLabel={labels.filterDateTo}
-                            clearLabel={labels.clearFilter}
-                            onChange={(state) =>
-                              patchColumnFilters((prev) => ({
-                                ...prev,
-                                [col.id]: serializeDateRangeFilter(state),
-                              }))
-                            }
-                            onClear={() => {
-                              patchColumnFilters((prev) => {
-                                const next = { ...prev };
-                                delete next[col.id];
-                                return next;
-                              });
-                              setFilterOpenFor(null);
-                            }}
-                          />
-                        ) : col.filterType === 'numberRange' ? (
-                          <VeitDataTableNumberRangeFilter
-                            state={parseNumberRangeFilter(columnFilters[col.id] ?? '')}
-                            allowEmpty={!!col.filterAllowEmpty}
-                            emptyLabel={col.filterEmptyLabel ?? labels.filterEmptyOnly}
-                            fromLabel={labels.filterNumberFrom}
-                            toLabel={labels.filterNumberTo}
-                            clearLabel={labels.clearFilter}
-                            step={
-                              col.filterNumberStep ??
-                              (col.filterNumberDivisor === 100 ? '0.01' : 'any')
-                            }
-                            onChange={(state) =>
-                              patchColumnFilters((prev) => ({
-                                ...prev,
-                                [col.id]: serializeNumberRangeFilter(state),
-                              }))
-                            }
-                            onClear={() => {
-                              patchColumnFilters((prev) => {
-                                const next = { ...prev };
-                                delete next[col.id];
-                                return next;
-                              });
-                              setFilterOpenFor(null);
-                            }}
-                          />
-                        ) : (col.filterType === 'enum' || col.filterType === 'tags') &&
-                          col.filterOptions &&
-                          col.filterOptions.length > 0 ? (
-                          <VeitDataTableOptionFilter
-                            options={col.filterOptions}
-                            selected={parseMultiFilter(columnFilters[col.id] ?? '')}
-                            onChange={(selected) =>
-                              patchColumnFilters((prev) => ({
-                                ...prev,
-                                [col.id]: serializeMultiFilter(selected),
-                              }))
-                            }
-                            clearLabel={labels.clearFilter}
-                            onClear={() => {
-                              patchColumnFilters((prev) => {
-                                const next = { ...prev };
-                                delete next[col.id];
-                                return next;
-                              });
-                              setFilterOpenFor(null);
-                            }}
-                          />
-                        ) : (
-                          <>
-                            <input
-                              type="search"
-                              className="input w-full text-sm"
-                              placeholder={labels.filterPlaceholder}
-                              value={columnFilters[col.id] ?? ''}
-                              onChange={(e) =>
-                                patchColumnFilters((prev) => ({ ...prev, [col.id]: e.target.value }))
-                              }
-                              autoFocus
-                            />
-                            <button
-                              type="button"
-                              className="mt-2 text-xs text-muted-foreground underline hover:text-foreground"
-                              onClick={() => {
-                                patchColumnFilters((prev) => {
-                                  const next = { ...prev };
-                                  delete next[col.id];
-                                  return next;
-                                });
-                                setFilterOpenFor(null);
-                              }}
-                            >
-                              {labels.clearFilter}
-                            </button>
-                          </>
-                        )}
+                        {renderFilterControl(col, () => setFilterOpenFor(null), true)}
                       </div>
                     ) : null}
                   </th>
                 );
-              })
-                : null}
-              {trailingHeader}
-            </tr>
-          </thead>
-          <tbody>
-            {loading && rows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="p-6 text-muted-foreground">
-                  {loadingLabel}
-                </td>
+              })}
+          {trailingHeader}
+        </tr>
+      </thead>
+      <tbody>
+        {loading && rows.length === 0 ? (
+          <tr>
+            <td colSpan={colSpan} className="p-6 text-muted-foreground">
+              {loadingLabel ?? t.loading}
+            </td>
+          </tr>
+        ) : processedRows.length === 0 ? (
+          <tr>
+            <td colSpan={colSpan} className="p-6 text-muted-foreground">
+              {emptyLabel ?? t.empty}
+            </td>
+          </tr>
+        ) : (
+          visibleRows.map((row) => {
+            const key = getRowKey(row);
+            const selected = selectable && selectedSet.has(key);
+            return (
+              <tr
+                key={key}
+                title={getRowTitle?.(row)}
+                aria-selected={selectable ? selected : undefined}
+                className={`border-b border-border/80 align-top last:border-b-0 ${selected ? 'bg-primary/5' : ''} ${
+                  onRowClick
+                    ? 'cursor-pointer touch-manipulation hover:bg-muted/20 focus-visible:outline-2 focus-visible:outline-ring active:bg-muted/40'
+                    : ''
+                } ${rowClassName?.(row) ?? ''}`}
+                {...rowInteraction(row)}
+              >
+                {selectable ? (
+                  <td className="w-px px-1 py-1 align-middle">
+                    <VeitDataTableCheckbox checked={selected} label={t.selectRow} onChange={() => toggleRow(key)} />
+                  </td>
+                ) : null}
+                {tableColumns.map((col) => (
+                  <td
+                    key={col.id}
+                    className={`px-2 py-2 align-middle ${cellAlignClass(col.align)} ${stickyClass(col, false)} ${col.tdClassName ?? ''}`}
+                    onClick={roles.get(col.id) === 'actions' ? stop : undefined}
+                  >
+                    {col.cell(row)}
+                    {col.id === titleColumnId
+                      ? movedColumns.map((moved) => {
+                          const value = moved.cell(row);
+                          return isShown(value) ? (
+                            <div key={moved.id} className="mt-0.5 min-w-0 text-xs text-muted-foreground">
+                              {value}
+                            </div>
+                          ) : null;
+                        })
+                      : null}
+                  </td>
+                ))}
+                {trailingCell ? trailingCell(row) : null}
               </tr>
-            ) : processedRows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="p-6 text-muted-foreground">
-                  {emptyLabel}
-                </td>
-              </tr>
-            ) : (
-              visibleRows.map((row) => (
-                <tr
-                  key={getRowKey(row)}
-                  title={getRowTitle?.(row)}
-                  className={`border-b border-border/80 align-top ${
-                    onRowClick
-                      ? 'cursor-pointer touch-manipulation hover:bg-muted/20 active:bg-muted/40'
-                      : ''
-                  } ${rowClassName?.(row) ?? ''}`}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                >
-                  {columns.map((col) => {
-                    const align = col.align ?? 'left';
-                    const ac =
-                      align === 'center'
-                        ? 'text-center tabular-nums'
-                        : align === 'right'
-                          ? 'text-right'
-                          : '';
-                    return (
-                      <td
-                        key={col.id}
-                        className={`max-w-[24rem] px-2 py-2 align-middle ${ac} ${col.tdClassName ?? ''}`}
-                      >
-                        {col.cell(row)}
-                      </td>
-                    );
-                  })}
-                  {trailingCell ? trailingCell(row) : null}
+            );
+          })
+        )}
+      </tbody>
+      {tableFooter}
+    </table>
+  );
+
+  // --- Karten ---------------------------------------------------------------------------------------------------
+  const byRole = (role: VeitDataTableRole) => columns.filter((c) => roles.get(c.id) === role);
+  const cardColumns = {
+    title: byRole('title'),
+    subtitle: byRole('subtitle'),
+    meta: byRole('meta'),
+    badge: byRole('badge'),
+    amount: byRole('amount'),
+    actions: byRole('actions'),
+  };
+
+  const renderCard = (row: T) => {
+    const key = getRowKey(row);
+    const selected = selectable && selectedSet.has(key);
+    const meta: VeitMetaPart[] = [];
+    for (const col of cardColumns.meta) {
+      const value = col.cell(row);
+      if (!isShown(value)) continue;
+      meta.push(
+        typeof col.header === 'string' && col.header.trim() !== '' ? (
+          <>
+            {col.header}: {value}
+          </>
+        ) : (
+          value
+        ),
+      );
+    }
+    const badges = cardColumns.badge.map((col) => <Fragment key={col.id}>{col.cell(row)}</Fragment>);
+    const actions = cardColumns.actions.map((col) => <Fragment key={col.id}>{col.cell(row)}</Fragment>);
+    const amounts = cardColumns.amount.map((col) => col.cell(row)).filter(isShown);
+    return (
+      <li
+        key={key}
+        title={getRowTitle?.(row)}
+        aria-selected={selectable ? selected : undefined}
+        className={`flex items-start gap-2 ${inFrame ? 'py-3' : 'rounded-lg border border-border p-3'} ${
+          selected ? 'bg-primary/5' : ''
+        } ${
+          onRowClick
+            ? 'cursor-pointer touch-manipulation hover:bg-muted/20 focus-visible:outline-2 focus-visible:outline-ring active:bg-muted/40'
+            : ''
+        } ${rowClassName?.(row) ?? ''}`}
+        {...rowInteraction(row)}
+      >
+        {selectable ? (
+          <div className="-my-1 -ml-1">
+            <VeitDataTableCheckbox checked={selected} label={t.selectRow} onChange={() => toggleRow(key)} />
+          </div>
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1 text-sm font-medium text-foreground">
+              {cardColumns.title.map((col) => (
+                <Fragment key={col.id}>{col.cell(row)}</Fragment>
+              ))}
+            </div>
+            {amounts.length > 0 ? (
+              <div className="shrink-0 text-right text-sm font-medium tabular-nums text-foreground">
+                {amounts.map((value, i) => (
+                  <div key={i}>{value}</div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {cardColumns.subtitle.map((col) => {
+            const value = col.cell(row);
+            return isShown(value) ? (
+              <div key={col.id} className="mt-0.5 min-w-0 text-sm text-muted-foreground">
+                {value}
+              </div>
+            ) : null;
+          })}
+          {meta.length > 0 ? (
+            <div className="mt-1 text-xs text-muted-foreground">
+              <VeitMetaParts parts={meta} />
+            </div>
+          ) : null}
+          {badges.length > 0 || actions.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{badges}</div>
+              {actions.length > 0 ? (
+                <div className="ml-auto flex items-center gap-1" onClick={stop}>
+                  {actions}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </li>
+    );
+  };
+
+  const renderCards = () =>
+    loading && rows.length === 0 ? (
+      <div className="px-1 py-6 text-sm text-muted-foreground">{loadingLabel ?? t.loading}</div>
+    ) : processedRows.length === 0 ? (
+      <div className="px-1 py-6 text-sm text-muted-foreground">{emptyLabel ?? t.empty}</div>
+    ) : (
+      <ul className={`m-0 list-none p-0 ${inFrame ? 'divide-y divide-border' : 'flex flex-col gap-2'}`}>
+        {visibleRows.map(renderCard)}
+      </ul>
+    );
+
+  // --- Leisten über der Tabelle ------------------------------------------------------------------------------------
+  const sortableColumns = columns.filter((c) => c.sortable && c.sortValue);
+  const filterableColumns = columns.filter((c) => c.filterable);
+  const activeFilterCount = filterableColumns.filter((c) =>
+    columnFilterActive(c.filterable, c.filterType, columnFilters[c.id] ?? ''),
+  ).length;
+  const columnName = (col: VeitDataTableColumn<T>) => (typeof col.header === 'string' ? col.header : col.id);
+
+  const cardTools =
+    showCards && (sortableColumns.length > 0 || filterableColumns.length > 0) ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {sortableColumns.length > 0 ? (
+          <label className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="whitespace-nowrap text-muted-foreground">{t.sortBy}</span>
+            <select
+              className="input min-w-0 text-sm"
+              value={sortSpec ? `${sortSpec.columnId}:${sortSpec.dir}` : ''}
+              onChange={(e) => {
+                const [columnId, dir] = e.target.value.split(':');
+                setSortSpec(columnId && (dir === 'asc' || dir === 'desc') ? { columnId, dir } : null);
+              }}
+            >
+              <option value="">{t.sortNone}</option>
+              {sortableColumns.map((col) => (
+                <Fragment key={col.id}>
+                  <option value={`${col.id}:asc`}>{`${columnName(col)} · ${t.sortAscending}`}</option>
+                  <option value={`${col.id}:desc`}>{`${columnName(col)} · ${t.sortDescending}`}</option>
+                </Fragment>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {filterableColumns.length > 0 ? (
+          <button
+            type="button"
+            className={`btn-secondary inline-flex items-center gap-1.5 text-xs ${activeFilterCount > 0 ? 'text-primary' : ''}`}
+            aria-expanded={cardFiltersOpen}
+            onClick={() => setCardFiltersOpen((open) => !open)}
+          >
+            <ListFilter className="size-4" aria-hidden />
+            {t.filters}
+            {activeFilterCount > 0 ? <span className="tabular-nums">({activeFilterCount})</span> : null}
+          </button>
+        ) : null}
+      </div>
+    ) : null;
+
+  const cardFilters =
+    showCards && cardFiltersOpen && filterableColumns.length > 0 ? (
+      <div className={`flex flex-col gap-3 ${inFrame ? '' : 'rounded-lg border border-border p-3'}`}>
+        {filterableColumns.map((col) => (
+          <div key={col.id}>
+            <p className="mb-1 text-xs font-medium text-foreground">{col.header}</p>
+            {renderFilterControl(col, () => undefined, false)}
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  const bulkBar =
+    selectable && selection.length > 0 ? (
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
+        <span className="font-medium text-foreground" aria-live="polite">
+          {t.selectedCount.replace('{count}', String(selection.length))}
+        </span>
+        {bulkActions ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {typeof bulkActions === 'function' ? bulkActions(selectedRows) : bulkActions}
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="ml-auto text-xs text-muted-foreground underline hover:text-foreground"
+          onClick={() => setSelection([])}
+        >
+          {t.clearSelection}
+        </button>
+      </div>
+    ) : null;
+
+  const tableFrame = showCards ? '' : `overflow-x-auto ${inFrame ? '' : 'rounded-lg border border-border'}`;
+
+  return (
+    <div className="space-y-3">
+      {toolbarSlot || cardTools ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {toolbarSlot}
+          {cardTools}
+        </div>
+      ) : null}
+      {cardFilters}
+      {bulkBar}
+      <div ref={rootRef as RefObject<HTMLDivElement>} className={tableFrame}>
+        {canMeasure ? (
+          <VeitMeasureHost>
+            <table className="w-max border-collapse text-sm">
+              <thead>
+                <tr>
+                  {selectable ? (
+                    <th ref={measure(SELECT_PART)} className="w-px px-1 py-2">
+                      <span className="block size-8 pointer-coarse:size-11" />
+                    </th>
+                  ) : null}
+                  {columns.map((col) => (
+                    <th key={col.id} ref={measure(col.id)} className="px-1 py-2">
+                      <VeitDataTableHeaderCell
+                        label={headerLabel(col, alignClass(col.align))}
+                        sortOn={false}
+                        filterOn={false}
+                        onSortClick={() => undefined}
+                        onFilterClick={() => undefined}
+                        sortLabel={t.sortColumn}
+                        filterLabel={t.filterColumn}
+                        showSort={!!col.sortable}
+                        showFilter={!!col.filterable}
+                      />
+                    </th>
+                  ))}
                 </tr>
-              ))
-            )}
-          </tbody>
-          {tableFooter}
-        </table>
+              </thead>
+              <tbody>
+                {measureRows.map((row) => (
+                  <tr key={getRowKey(row)}>
+                    {selectable ? <td /> : null}
+                    {columns.map((col) => (
+                      <td key={col.id} className={`px-2 py-2 ${col.tdClassName ?? ''}`}>
+                        <div className="max-w-96">{col.cell(row)}</div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </VeitMeasureHost>
+        ) : null}
+        {showCards ? renderCards() : renderTable()}
       </div>
 
       {showPagination && pagination ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <p>
-            {pagination.labels.summary
+            {paginationLabels.summary
               .replace('{from}', String(fromIdx))
               .replace('{to}', String(toIdx))
               .replace('{total}', String(totalForFooter))}
           </p>
           <div className="flex items-center gap-2">
             <span>
-              {pagination.labels.pageOf
+              {paginationLabels.pageOf
                 .replace('{page}', String(effectivePageIndex + 1))
                 .replace('{pages}', String(pageCount))}
             </span>
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              disabled={!canPrev || loading}
-              onClick={goPrev}
-            >
-              {pagination.labels.prev}
+            <button type="button" className="btn-secondary text-xs" disabled={!canPrev || loading} onClick={goPrev}>
+              {paginationLabels.prev}
             </button>
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              disabled={!canNext || loading}
-              onClick={goNext}
-            >
-              {pagination.labels.next}
+            <button type="button" className="btn-secondary text-xs" disabled={!canNext || loading} onClick={goNext}>
+              {paginationLabels.next}
             </button>
           </div>
         </div>

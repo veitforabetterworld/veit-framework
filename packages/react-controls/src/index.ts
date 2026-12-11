@@ -151,7 +151,26 @@ export {
   type VeitDataTablePagination,
   type VeitDataTablePaginationLabels,
   type VeitDataTableProps,
+  type VeitDataTableTexts,
 } from './VeitDataTable.js';
+export { veitDataTableTexts, veitDataTableTextsFor, type VeitDataTableLocale } from './veitDataTableTexts.js';
+export {
+  resolveVeitDataTableLevel,
+  resolveVeitDataTableRoles,
+  veitDataTableNeed,
+  veitDataTableHasReduced,
+  veitDataTableSelectionState,
+  toggleVeitDataTableSelectAll,
+  VEIT_DATA_TABLE_HYSTERESIS_PX,
+  VEIT_DATA_TABLE_LEVELS,
+  VEIT_DATA_TABLE_MEASURE_ROWS,
+  type VeitDataTableColumnWidth,
+  type VeitDataTableLevel,
+  type VeitDataTableMeasurement,
+  type VeitDataTablePriority,
+  type VeitDataTableRole,
+} from './veitDataTableLayout.js';
+export { VeitFrameProvider, useVeitInFrame } from './veitFrame.js';
 export { VeitDataTableHeaderCell, type VeitDataTableHeaderCellProps } from './VeitDataTableHeaderCell.js';
 export { veitTableHeaderIconBtn, veitTableHeaderIconBtnActive } from './veitTableStyles.js';
 export { VeitDeleteButton, type VeitDeleteButtonProps } from './VeitDeleteButton.js';
@@ -270,6 +289,8 @@ export {
 export {
   VeitEmptyState,
   type VeitEmptyStateProps,
+  type VeitEmptyStateTone,
+  type VeitEmptyStateVariant,
 } from './VeitEmptyState.js';
 export {
   VeitSpinner,
@@ -327,8 +348,18 @@ export {
 export {
   VeitList,
   VeitListItem,
+  VeitMetaParts,
   type VeitListItemProps,
+  type VeitMetaPart,
 } from './VeitListItem.js';
+export {
+  resolveVeitListItemTrailing,
+  veitListItemBodyWidth,
+  splitVeitCodeBreaks,
+  VEIT_LIST_ITEM_MIN_BODY_PX,
+  type VeitListItemTrailingPlacement,
+  type VeitListItemWidths,
+} from './veitListItemLayout.js';
 export {
   VeitInlineActionMenuProvider,
   VeitInlineActionMenuOnly,

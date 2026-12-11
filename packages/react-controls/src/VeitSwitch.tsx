@@ -31,11 +31,11 @@ export function VeitSwitch({
       aria-describedby={ariaDescribedby}
       aria-label={ariaLabel}
       className={
-        'inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-border/80 p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-primary/40 data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted ' +
+        'inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-border/80 p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 group bg-muted aria-checked:border-primary/40 aria-checked:bg-primary ' +
         className
       }
     >
-      <Switch.Thumb className="block h-5 w-5 rounded-full bg-background shadow transition-transform data-[state=checked]:translate-x-5" />
+      <Switch.Thumb className="block h-5 w-5 rounded-full bg-background shadow transition-transform group-aria-checked:translate-x-5" />
     </Switch.Root>
   );
 }

@@ -187,7 +187,7 @@ export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
       }
     >
       {loading ? (
-        <div className="flex min-h-[120px] items-center justify-center gap-2 text-muted-foreground">
+        <div className="flex min-h-30 items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="h-8 w-8 animate-spin" aria-hidden />
         </div>
       ) : loadError ? (

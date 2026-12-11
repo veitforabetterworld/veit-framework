@@ -191,7 +191,7 @@ export function VeitAddressStreetAutocomplete({
         </ul>
       ) : null}
       {showOsmAttribution ? (
-        <p className="mt-1 text-[10px] text-muted-foreground">{labels.osmAttribution}</p>
+        <p className="mt-1 text-2xs text-muted-foreground">{labels.osmAttribution}</p>
       ) : null}
     </div>
   );

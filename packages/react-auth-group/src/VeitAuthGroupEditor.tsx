@@ -106,7 +106,7 @@ export function VeitAuthGroupEditor({
         compact
         leading={
           <select
-            className="input min-h-[44px] w-full"
+            className="input min-h-11 w-full"
             aria-label={labels.modeSelectAriaLabel}
             value={membershipMode}
             disabled={disabled}

@@ -115,7 +115,7 @@ export function VeitLanguagePickerDialog(props: VeitLanguagePickerDialogProps) {
         <div
           className={
             showSearch
-              ? 'flex max-h-[min(50vh,22rem)] flex-col gap-2 overflow-y-auto pr-0.5'
+              ? 'flex max-h-picker-list flex-col gap-2 overflow-y-auto pr-0.5'
               : 'flex flex-col gap-2'
           }
         >

@@ -109,9 +109,10 @@ function AdminArea({
     return (
       <VeitPage width="compact">
         <VeitEmptyState
+          tone="locked"
           title={texts.noAccessTitle}
           description={texts.noAccessText}
-          action={
+          actions={
             <Link className="text-sm text-primary underline-offset-4 hover:underline" to={homePath}>
               {texts.toHome}
             </Link>

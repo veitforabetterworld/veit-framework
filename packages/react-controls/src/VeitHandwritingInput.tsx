@@ -345,7 +345,7 @@ function VeitHandwritingPad({
       <div id={`veit-hw-pad-${id}`} className="space-y-2 rounded-xl border border-border/70 bg-muted/10 p-2">
         <div className="flex items-center justify-between gap-2">
           <span
-            className={`text-[11px] ${status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
+            className={`text-2xs ${status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
             role={status === 'error' ? 'alert' : undefined}
           >
             {statusText}
@@ -358,7 +358,7 @@ function VeitHandwritingPad({
         ) : null}
         <canvas
           ref={canvasRef}
-          className="h-[220px] w-full touch-none rounded-lg border border-border/70 bg-white"
+          className="h-55 w-full touch-none rounded-lg border border-border/70 bg-white"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={(e) => {

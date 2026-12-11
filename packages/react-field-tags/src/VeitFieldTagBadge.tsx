@@ -30,10 +30,10 @@ export function VeitFieldTagBadge({
   const isField = variant === 'field';
   const base = isField
     ? 'inline-flex max-w-full items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-white'
-    : 'inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white';
+    : 'inline-block max-w-full truncate rounded-md px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-white';
   const interactive = onClick != null;
   const interactiveClass = interactive
-    ? 'cursor-pointer transition-[filter] hover:brightness-95 active:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1'
+    ? 'cursor-pointer transition hover:brightness-95 active:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1'
     : '';
   const style = { backgroundColor: tagColor({ hex_color }) };
   const label = title ?? name;

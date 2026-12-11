@@ -64,7 +64,7 @@ function VeitFieldTagFlatListEditor({
   focusRowId,
   onFocusRowIdConsumed,
   deleteConfirm,
-  listClassName = 'max-h-[min(40dvh,22rem)] space-y-2 overflow-y-auto pe-0.5',
+  listClassName = 'max-h-tag-list space-y-2 overflow-y-auto pe-0.5',
 }: Extract<VeitFieldTagListEditorProps, { mode?: 'flat' }>) {
   const primaryInputIdPrefix = useVeitInlineEditableListPrimaryIdPrefix();
 

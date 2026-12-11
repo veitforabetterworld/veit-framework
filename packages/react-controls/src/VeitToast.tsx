@@ -65,7 +65,7 @@ function VeitToastStack({
   // The live region stays in the DOM, also when empty: screen readers only announce additions to a region they know.
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 z-50 flex items-center gap-2 px-4 ${PLACEMENT[placement]}`}
+      className={`pointer-events-none fixed inset-x-0 z-50 mb-safe-bottom flex items-center gap-2 px-4 ${PLACEMENT[placement]}`}
       aria-live="polite"
       aria-relevant="additions"
     >

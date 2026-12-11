@@ -115,7 +115,9 @@ Fläche für einen Abschnitt (`.card`). Ohne `title` wie bisher eine reine Fläc
 | `padding` | `none`: Inhalt bündig am Rand (Tabellen, Listen), der Kopf behält seinen Abstand |
 | `as` | `section` (Standard), `div`, `aside`, `ul`, `li`; mit `title` nur `section`/`div`/`aside` |
 
-- **Eine Rahmenebene:** Was im Panel steht (Tabelle, Liste, Leerzustand), zeichnet keinen eigenen Rahmen.
+- **Eine Rahmenebene:** Was im Panel steht (Tabelle, Liste, Leerzustand), zeichnet keinen eigenen Rahmen: Das
+  Panel (und damit `VeitSettingsSection`) legt seinen Inhalt in `VeitFrameProvider`, `VeitDataTable` und
+  `VeitEmptyState variant="framed"` lassen ihren Rand dann weg (siehe [daten.md](daten.md)).
 - Icons in `leading` bekommen die Farbe des Tons (Primärfarbe, bei `danger` `--destructive`).
 - Flächen der Töne: Tokens `bg-tone-info-surface` und `bg-tone-danger-surface` in `theme.css`.
 

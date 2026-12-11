@@ -125,7 +125,7 @@ export function VeitAddressFields({
           id={fieldId(idPrefix, 'country')}
           type="text"
           maxLength={2}
-          className={`${inputClassName} max-w-[8rem] uppercase font-mono`}
+          className={`${inputClassName} max-w-32 uppercase font-mono`}
           value={value.countryCode}
           disabled={disabled}
           autoComplete="country"

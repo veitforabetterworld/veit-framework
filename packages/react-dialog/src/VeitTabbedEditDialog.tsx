@@ -26,6 +26,25 @@ export type VeitTabbedEditDialogFooterExtras = Partial<
   Pick<VeitDialogEditActionsFooterEditProps, 'deleteAction' | 'saveRequiresDirty' | 'saveDisabled' | 'leading'>
 >;
 
+/** Id eines Reiters zum Reiterinhalt `panelId` (gleiches Schema wie `veitTabId` in `@veit/react-controls`). */
+export function veitTabbedEditDialogTabId(panelId: string, tab: string): string {
+  return `${panelId}-tab-${tab}`;
+}
+
+/**
+ * Was `renderTabs` bekommt: Reiter, Auswahl und die Id des Reiterinhalts. Die Reiter müssen die Ids
+ * `veitTabbedEditDialogTabId(panelId, tab.id)` tragen (das Panel verweist mit `aria-labelledby` darauf).
+ */
+export type VeitTabbedEditDialogTabsSlot<TTab extends string = string> = {
+  tabs: VeitTabbedEditDialogTab<TTab>[];
+  activeTab: TTab;
+  onTabChange: (tab: TTab) => void;
+  ariaLabel?: string;
+  panelId: string;
+  locale?: string;
+  texts: VeitTabbedEditDialogTexts;
+};
+
 export type VeitTabbedOverlayEditDialogProps<TTab extends string = string> = {
   binding: ManagedOverlayDialogBinding;
   title: string;
@@ -50,6 +69,12 @@ export type VeitTabbedOverlayEditDialogProps<TTab extends string = string> = {
   variant?: 'responsive' | 'centered';
   locale?: string;
   texts?: Partial<VeitTabbedEditDialogTexts>;
+  /**
+   * Andere Reiterleiste statt der eingebauten scrollbaren Zeile. Gedacht für `@veit/react-controls`, das hier die
+   * gemessene `VeitTabBar` einsetzt (react-dialog kann sie nicht importieren, react-controls hängt von react-dialog
+   * ab). Hosts nehmen `VeitTabbedOverlayEditDialog` aus `@veit/react-controls` statt den Slot selbst zu füllen.
+   */
+  renderTabs?: (slot: VeitTabbedEditDialogTabsSlot<TTab>) => ReactNode;
   children: ReactNode;
 };
 
@@ -63,16 +88,9 @@ function EditDialogTabs<TTab extends string>({
   activeTab,
   onTabChange,
   ariaLabel,
-  idBase,
+  panelId,
   texts,
-}: {
-  tabs: VeitTabbedEditDialogTab<TTab>[];
-  activeTab: TTab;
-  onTabChange: (tab: TTab) => void;
-  ariaLabel?: string;
-  idBase: string;
-  texts: VeitTabbedEditDialogTexts;
-}) {
+}: VeitTabbedEditDialogTabsSlot<TTab>) {
   const listRef = useRef<HTMLDivElement>(null);
   const focusTab = (index: number) => {
     const tab = tabs[(index + tabs.length) % tabs.length];
@@ -90,8 +108,8 @@ function EditDialogTabs<TTab extends string>({
     event.preventDefault();
   };
 
-  // TODO(Phase 1/0): Reiter über das gemessene `VeitTabBar` (Überlauf „Mehr“), sobald react-dialog es ohne
-  // Abhängigkeitskreis zu react-controls nutzen kann; bis dahin waagrecht scrollbar, ohne Umbruch.
+  // Eingebaute Leiste ohne Messung: waagrecht scrollbar, ohne Umbruch. Gemessen (Überlauf „Mehr“) über
+  // `VeitTabbedOverlayEditDialog` aus `@veit/react-controls` (setzt `renderTabs`).
   return (
     <div
       ref={listRef}
@@ -105,12 +123,12 @@ function EditDialogTabs<TTab extends string>({
         return (
           <button
             key={tab.id}
-            id={`${idBase}-tab-${tab.id}`}
+            id={veitTabbedEditDialogTabId(panelId, tab.id)}
             data-tab-id={tab.id}
             type="button"
             role="tab"
             aria-selected={active}
-            aria-controls={`${idBase}-panel`}
+            aria-controls={panelId}
             tabIndex={active ? 0 : -1}
             className={`flex shrink-0 touch-manipulation items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               active
@@ -158,9 +176,10 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
   variant = 'responsive',
   locale,
   texts,
+  renderTabs,
   children,
 }: VeitTabbedOverlayEditDialogProps<TTab>) {
-  const idBase = useId();
+  const panelId = `${useId()}-panel`;
   const locked = saving || busy;
   const footerProps: VeitEditDialogFooterProps = {
     ...footerExtras,
@@ -173,6 +192,9 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
   };
   const hasTabs = tabs != null && tabs.length > 0 && activeTab != null && onTabChange != null;
   const t = { ...textsFor(locale), ...texts };
+  const tabsSlot: VeitTabbedEditDialogTabsSlot<TTab> | null = hasTabs
+    ? { tabs, activeTab, onTabChange, ariaLabel: tabsAriaLabel, panelId, locale, texts: t }
+    : null;
   return (
     <VeitOverlayEditDialog
       binding={binding}
@@ -181,23 +203,13 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
       closeAriaLabel={closeAriaLabel}
       variant={variant}
       size={size}
-      className="max-h-[92vh] sm:max-h-[90vh]"
       backdropBlur={false}
       backdropClassName="bg-black/45"
       disabled={locked}
       blockBackdropClose={locked}
       footerProps={footerProps}
       subheader={
-        hasTabs ? (
-          <EditDialogTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={onTabChange}
-            ariaLabel={tabsAriaLabel}
-            idBase={idBase}
-            texts={t}
-          />
-        ) : undefined
+        tabsSlot ? (renderTabs ? renderTabs(tabsSlot) : <EditDialogTabs {...tabsSlot} />) : undefined
       }
     >
       <div className="space-y-4">
@@ -207,9 +219,9 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
           </p>
         ) : null}
         <div
-          id={`${idBase}-panel`}
+          id={panelId}
           role={hasTabs ? 'tabpanel' : undefined}
-          aria-labelledby={hasTabs ? `${idBase}-tab-${activeTab}` : undefined}
+          aria-labelledby={hasTabs ? veitTabbedEditDialogTabId(panelId, activeTab) : undefined}
         >
           {children}
         </div>

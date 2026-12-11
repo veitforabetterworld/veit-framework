@@ -364,7 +364,7 @@ export function VeitInlineEditableList<T extends { id: string | number }>(props:
 
   const addBtnClass =
     addButtonVariant === 'primary'
-      ? 'flex min-h-[3.25rem] w-full items-center justify-center rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition hover:border-primary hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40'
+      ? 'flex min-h-13 w-full items-center justify-center rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition hover:border-primary hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40'
       : 'mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-muted/15 px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/35 hover:bg-primary/[0.06] disabled:opacity-50';
 
   const listCn = listClassName ?? veitInlineEditableListScrollClass;
@@ -503,7 +503,7 @@ export function VeitInlineEditableList<T extends { id: string | number }>(props:
       title={strings.addRow}
       onClick={() => onAddRow?.()}
     >
-      <Plus className={addButtonVariant === 'primary' ? 'h-7 w-7 stroke-[2]' : 'h-4 w-4 shrink-0'} aria-hidden />
+      <Plus className={addButtonVariant === 'primary' ? 'h-7 w-7 stroke-2' : 'h-4 w-4 shrink-0'} aria-hidden />
       {addButtonVariant === 'muted' ? <span>{strings.addRow}</span> : null}
     </button>
   ) : null;

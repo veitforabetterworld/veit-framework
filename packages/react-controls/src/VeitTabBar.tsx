@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { useVeitDialogDismiss, VeitEntityDialog } from '@veit/react-dialog';
+import { useVeitSwipe } from '@veit/react-dnd';
 
 import { VeitCountBadge } from './VeitCountBadge.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
@@ -684,34 +685,50 @@ export type VeitTabPanelProps<T extends string = string> = {
 };
 
 /**
- * Wischen zwischen Reiterinhalten (Komponentenplan Nr. 47). Die Geste kommt aus `useVeitSwipe` in `@veit/react-dnd`
- * (Schwellen, Richtungserkennung, Rückfederung fest im Framework); bis es dort steht, liefert dieser Hook nur die
- * Nachbarn. Anschluss hier, sobald vorhanden:
- * `const { bind, offset } = useVeitSwipe({ ref, onPrev, onNext, canPrev, canNext });` und `bind`/`offset` am Panel.
+ * Wischen zwischen Reiterinhalten (Komponentenplan Nr. 47): `useVeitSwipe` aus `@veit/react-dnd` (Schwellen,
+ * Richtungserkennung, Gummiband und Rückfederung fest im Framework). Nur mit `items` und `onChange` aktiv; dann
+ * bekommt der Inhalt `bind`, sonst bleibt er unberührt.
  */
 function useVeitTabPanelSwipe<T extends string>(
-  _ref: RefObject<HTMLElement | null>,
+  ref: RefObject<HTMLElement | null>,
   items: VeitTabPanelProps<T>['items'],
   value: T,
   onChange: VeitTabPanelProps<T>['onChange'],
 ) {
-  const { prev, next } = items && onChange ? veitTabBarNeighbors(items, value) : {};
-  // TODO(useVeitSwipe): hier anschließen (siehe oben); `onPrev`/`onNext`/`canPrev`/`canNext` stehen bereit.
-  return {
+  const enabled = Boolean(items && onChange);
+  const { prev, next } = enabled && items ? veitTabBarNeighbors(items, value) : {};
+  const { bind } = useVeitSwipe({
+    ref,
     canPrev: prev != null,
     canNext: next != null,
-    onPrev: () => prev != null && onChange?.(prev),
-    onNext: () => next != null && onChange?.(next),
-  };
+    onPrev: () => {
+      if (prev != null) onChange?.(prev);
+    },
+    onNext: () => {
+      if (next != null) onChange?.(next);
+    },
+  });
+  return enabled ? bind : undefined;
 }
 
 /** Inhalt des aktiven Reiters (`role="tabpanel"`), verbunden mit der Leiste über `id` = `panelId`. */
 export function VeitTabPanel<T extends string = string>({ id, value, items, onChange, className = '', children }: VeitTabPanelProps<T>) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  useVeitTabPanelSwipe(ref, items, value, onChange);
+  // Nur der Inhalt folgt dem Finger; ohne Wischen bekommt er keinen Ref (kein `touch-action`).
+  const swipeRef = useRef<HTMLDivElement | null>(null);
+  const swipe = useVeitTabPanelSwipe(swipeRef, items, value, onChange);
+  const panelClass = `min-w-0 focus-visible:outline-none${swipe ? ' overflow-x-clip' : ''}${className ? ` ${className}` : ''}`;
+  let content: ReactNode = children;
+  if (swipe) {
+    const { className: swipeClass, ...handlers } = swipe;
+    content = (
+      <div ref={swipeRef} {...handlers} className={`min-w-0 ${swipeClass}`}>
+        {children}
+      </div>
+    );
+  }
   return (
-    <div ref={ref} id={id} role="tabpanel" aria-labelledby={veitTabId(id, value)} tabIndex={0} className={`min-w-0 focus-visible:outline-none${className ? ` ${className}` : ''}`}>
-      {children}
+    <div id={id} role="tabpanel" aria-labelledby={veitTabId(id, value)} tabIndex={0} className={panelClass}>
+      {content}
     </div>
   );
 }

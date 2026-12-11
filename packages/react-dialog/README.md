@@ -19,7 +19,7 @@ Modal dialogs for React: portals, browser-history sync (`history.back()`), unsav
 | `VeitSheetActionDialog` | One-shot sheet | `sheet` |
 | `VeitWizardDialog` | Multi-step wizard | `overlay` |
 | `VeitPickerDialog` | Selection dialog | `overlay` |
-| `VeitTabbedOverlayEditDialog` | Tabbed overlay editor | `overlay` |
+| `VeitTabbedOverlayEditDialog` | Tabbed overlay editor (hosts import the one from `@veit/react-controls`, which fills `renderTabs` with the measured `VeitTabBar`) | `overlay` |
 
 Also: `VeitConfirmDialog`, `VeitPromptDialog`, `VeitOptionPickerDialog`.
 

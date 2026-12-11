@@ -69,3 +69,10 @@ test('@veit/react-dialog: Popover wird unter derselben Grenze zum Sheet (eigene 
   assert.equal(dialog.VEIT_ANCHORED_SHEET_BELOW_PX, VEIT_CONTAINER_STAGE_MEDIUM_PX);
   assert.equal(dialog.VEIT_ANCHORED_SHEET_HYSTERESIS_PX, VEIT_CONTAINER_STAGE_HYSTERESIS_PX);
 });
+
+test('@veit/react-dialog: VeitDialog variant="responsive" ist unter derselben Grenze ein Sheet (kein Paket-Kreis)', async () => {
+  const dialog = await import('../../react-dialog/src/anchoredPosition.ts');
+  assert.equal(dialog.VEIT_DIALOG_SHEET_BELOW_PX, VEIT_CONTAINER_STAGE_MEDIUM_PX);
+  assert.equal(dialog.veitAnchoredAsSheet(VEIT_CONTAINER_STAGE_MEDIUM_PX - 1), true);
+  assert.equal(dialog.veitAnchoredAsSheet(VEIT_CONTAINER_STAGE_MEDIUM_PX), false);
+});

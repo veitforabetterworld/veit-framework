@@ -67,6 +67,8 @@ export {
   VeitTabbedOverlayEditDialog,
   type VeitTabbedOverlayEditDialogProps,
   type VeitTabbedEditDialogTab,
+  type VeitTabbedEditDialogTabsSlot,
+  veitTabbedEditDialogTabId,
 } from './VeitTabbedEditDialog.js';
 export { VeitConfirmDialog, type VeitConfirmDialogProps } from './VeitConfirmDialog.js';
 export { VeitPromptDialog, type VeitPromptDialogProps } from './VeitPromptDialog.js';
@@ -106,7 +108,13 @@ export {
 
 // Designvorlagen Phase 4: Dialog-Bausteine
 export type { VeitDialogAnchor } from './VeitDialog.js';
-export { resolveVeitAnchoredPosition, VEIT_ANCHORED_GAP_PX, type VeitAnchorRect } from './anchoredPosition.js';
+export {
+  resolveVeitAnchoredPosition,
+  VEIT_ANCHORED_GAP_PX,
+  VEIT_DIALOG_SHEET_BELOW_PX,
+  type VeitAnchorRect,
+} from './anchoredPosition.js';
+export { useVeitDialogAsSheet } from './useVeitAnchoredAsSheet.js';
 export { veitConfirmTextMatches, type VeitConfirmText } from './confirmText.js';
 export {
   veitTabbedEditDialogTexts,

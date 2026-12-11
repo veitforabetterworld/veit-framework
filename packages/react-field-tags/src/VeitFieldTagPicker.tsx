@@ -127,7 +127,7 @@ export function VeitFieldTagPicker({
   return (
     <>
       <div
-        className={`input flex min-h-[44px] flex-wrap items-center gap-1.5 !py-1.5 ${disabled ? 'pointer-events-none opacity-70' : ''}`}
+        className={`input flex min-h-11 flex-wrap items-center gap-1.5 !py-1.5 ${disabled ? 'pointer-events-none opacity-70' : ''}`}
         aria-label={strings.tagSearchPlaceholder}
       >
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
@@ -144,7 +144,7 @@ export function VeitFieldTagPicker({
           {!disabled ? (
             <button
               type="button"
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
               onClick={openDialog}
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden />
@@ -172,7 +172,7 @@ export function VeitFieldTagPicker({
             {tagManagerAvailable ? (
               <button
                 type="button"
-                className="btn-secondary inline-flex min-h-[40px] w-full items-center justify-center gap-2 text-sm"
+                className="btn-secondary inline-flex min-h-10 w-full items-center justify-center gap-2 text-sm"
                 onClick={onOpenTagManager}
               >
                 <Pencil className="h-4 w-4 shrink-0" aria-hidden />
@@ -229,7 +229,7 @@ export function VeitFieldTagPicker({
                         />
                         <span className="min-w-0 flex-1 truncate">{opt.name}</span>
                         {opt.depth > 0 ? (
-                          <span className="hidden max-w-[40%] truncate text-xs text-muted-foreground sm:inline">
+                          <span className="hidden max-w-2/5 truncate text-xs text-muted-foreground sm:inline">
                             {opt.path}
                           </span>
                         ) : null}

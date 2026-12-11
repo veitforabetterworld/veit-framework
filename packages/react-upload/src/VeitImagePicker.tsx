@@ -294,11 +294,11 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
         )}
         {uploadBusy ? (
           <div
-            className={`pointer-events-none absolute inset-0 flex items-center justify-center ${radius} bg-background/60 backdrop-blur-[1px]`}
+            className={`pointer-events-none absolute inset-0 flex items-center justify-center ${radius} bg-background/60 backdrop-blur-hairline`}
             aria-hidden
           >
             <Loader2
-              className="h-[35%] w-[35%] min-h-[1.25rem] min-w-[1.25rem] max-w-[1.75rem] animate-spin text-primary motion-reduce:animate-none"
+              className="h-7/20 w-7/20 min-h-5 min-w-5 max-w-7 animate-spin text-primary motion-reduce:animate-none"
               strokeWidth={2}
             />
           </div>
@@ -308,7 +308,7 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
       {editable && pickMenuOpen && sourceMode === 'general' && !src && strings ? (
         <div
           role="menu"
-          className="absolute left-0 top-full z-[12100] mt-1 min-w-[11rem] rounded-xl border border-border bg-background py-1 shadow-lg"
+          className="absolute left-0 top-full z-12100 mt-1 min-w-44 rounded-xl border border-border bg-background py-1 shadow-lg"
           style={{ zIndex: Z_PICK_MENU }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -346,16 +346,16 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
               onClick={() => setPreviewOpen(false)}
             >
               <div
-                className="relative max-h-[88vh] max-w-[96vw]"
+                className="relative max-h-viewer max-w-viewer"
                 onClick={(e) => e.stopPropagation()}
               >
                 <img
                   src={src}
                   alt={alt}
-                  className={`max-h-[85vh] max-w-[95vw] object-contain shadow-2xl ${radius}`.trim()}
+                  className={`max-h-viewer-media max-w-viewer-media object-contain shadow-2xl ${radius}`.trim()}
                 />
                 {editable && strings && onRemove && !disabled ? (
-                  <div className="pointer-events-auto absolute inset-x-0 bottom-0 flex justify-center gap-3 pb-4 pt-10">
+                  <div className="pointer-events-auto absolute inset-x-0 bottom-0 mb-safe-bottom flex justify-center gap-3 pb-4 pt-10">
                     <button
                       type="button"
                       className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/35 bg-black/50 text-white shadow-lg backdrop-blur-sm hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
@@ -391,7 +391,7 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
               </div>
               <button
                 type="button"
-                className="absolute right-3 top-3 inline-flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-full border border-white/30 bg-black/40 text-white hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                className="absolute right-3 top-3 inline-flex h-11 min-h-11 w-11 min-w-11 items-center justify-center rounded-full border border-white/30 bg-black/40 text-white hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                 aria-label={viewLightboxCloseLabel}
                 onClick={() => setPreviewOpen(false)}
               >

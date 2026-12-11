@@ -56,7 +56,7 @@ export function VeitFieldTagFieldsEditor({
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="block min-w-[12rem] flex-1">
+        <label className="block min-w-48 flex-1">
           <span className="label">{strings.fieldName}</span>
           <input
             className="input"
@@ -71,7 +71,7 @@ export function VeitFieldTagFieldsEditor({
         </label>
         <button
           type="button"
-          className="btn-primary min-h-[44px]"
+          className="btn-primary min-h-11"
           disabled={disabled || busy}
           onClick={() => void onAddField()}
         >
@@ -87,7 +87,7 @@ export function VeitFieldTagFieldsEditor({
             <div key={field.id} className="rounded-xl border border-border/60 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input
-                  className="input min-h-[36px] min-w-[12rem] flex-1 text-sm"
+                  className="input min-h-9 min-w-48 flex-1 text-sm"
                   defaultValue={field.name}
                   disabled={disabled || busy || field.system_key != null}
                   onBlur={(e) => {
@@ -96,7 +96,7 @@ export function VeitFieldTagFieldsEditor({
                 />
                 <button
                   type="button"
-                  className="btn-secondary inline-flex min-h-[36px] items-center gap-1.5 px-3 text-sm"
+                  className="btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-sm"
                   disabled={disabled || busy}
                   onClick={() => setEditFieldId(field.id)}
                 >

@@ -1,5 +1,37 @@
 # Änderungen
 
+## Designvorlagen: Integration
+
+Stand 2026-12-11. Verbindet die Bausteine der Phasen 0–5 miteinander (offene Punkte aus den Phasen).
+
+- `VeitPanel` (und damit `VeitSettingsSection`) legt seinen Inhalt in `VeitFrameProvider`: `VeitDataTable` und
+  `VeitEmptyState variant="framed"` im Panel zeichnen keinen zweiten Rahmen mehr (Grundregel 2). **Verhaltensänderung**:
+  Tabellen in Panels verlieren ihren eigenen Rand bzw. stehen in der Kartenansicht als Liste mit Trennlinien.
+- `VeitAdminLayout`: „Kein Zugriff“ als `VeitEmptyState tone="locked"` (Schloss) mit `actions` statt `action`.
+- `VeitTabPanel` mit `items`/`onChange`: Wischen zum Nachbarreiter über `useVeitSwipe` (`@veit/react-dnd`).
+- `@veit/react-controls`: `@veit/react-dnd` (mit `@dnd-kit/*`) und `@veit/react-upload` sind **nicht mehr optionale**
+  Peers (`peerDependenciesMeta` entfernt); der Einstieg nutzt sie (`VeitStepper`, `VeitChartFrame`, `VeitTabPanel`,
+  `VeitInlineEditableList`, `VeitPersonListRow`). Hosts brauchen die Pakete im Workspace.
+- `VeitTabbedOverlayEditDialog` mit gemessenen Reitern: neuer Export in `@veit/react-controls` (gleiche Props), der die
+  `VeitTabBar` einsetzt (Überlauf „Mehr“). `@veit/react-dialog` bekommt dafür den Slot `renderTabs`,
+  `VeitTabbedEditDialogTabsSlot` und `veitTabbedEditDialogTabId` (kein Paket-Kreis). Hosts stellen den Import auf
+  `@veit/react-controls` um; der alte bleibt nutzbar (scrollende Zeile). Die eigene Höhe (`92vh`/`90vh`) entfällt, es
+  gilt die Höhe aller Dialoge.
+- `VeitDialog variant="responsive"` ist ein Sheet unter 700 px Fensterbreite (Containerstufe „mittel“, mit Hysterese)
+  statt unter `sm` (640 px). Neu exportiert: `VEIT_DIALOG_SHEET_BELOW_PX`, `useVeitDialogAsSheet`; Test in
+  react-controls gegen `VEIT_CONTAINER_STAGE_MEDIUM_PX`.
+- Untere Sicherheitsfläche (`env(safe-area-inset-bottom)`): neues Token `--spacing-safe-bottom`
+  (`pb-safe-bottom`/`mb-safe-bottom`), genutzt im Dialog-Sheet, `VeitSheetDialog` am Fensterrand, `VeitToast` und der
+  Bildansicht von `VeitImagePicker`.
+- Arbitrary Values im Framework-Code durch Tokens bzw. Standardklassen ersetzt (`max-h-dialog`, `rounded-t-sheet`,
+  `backdrop-blur-dialog`, `max-h-picker-list`, `max-h-tag-list`, `max-h-viewer`, `text-2xs`, `grid-cols-description`,
+  `min-h-11` statt `min-h-[44px]` usw.; Liste in [docs/components/fundament.md](docs/components/fundament.md)).
+  `VeitSwitch` nutzt `aria-checked:` statt `data-[state=…]:`. Kleine Verschiebungen: Auswahllisten einheitlich
+  höchstens `min(22rem, 50dvh)`, Handschrift-Status 10 statt 11 px.
+- `theme.css`: `--veit-auth-card` stand nach dem Zusammenführen versehentlich in `@keyframes veit-chat-dot`; jetzt in
+  `:root` (`max-w-auth-card` wirkt wieder).
+- Nicht brechend für den Typcheck.
+
 ## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen
 
 Stand 2026-12-11. Siehe [docs/components/raster.md](docs/components/raster.md).

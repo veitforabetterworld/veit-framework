@@ -12,8 +12,6 @@ Einzelgrenzen (`VeitNumberField` 420 px, `VeitDisclosureGroup` 900 px) mit `useV
 mit derselben Hysterese wie die Containerstufen (8 px abwärts, `veitWidthAtLeast`). Die Anmeldeseiten stehen in
 [anmeldung.md](anmeldung.md).
 
-**Noch offen:** Reiter im `VeitTabbedOverlayEditDialog` über das gemessene `VeitTabBar` (`TODO(Phase 1/0)` im Code).
-
 ## VeitStepper (`@veit/react-controls`)
 
 ```tsx
@@ -204,12 +202,19 @@ import { PASSWORD_MIN_LENGTH } from '@veit/react-auth';
 Bestätigen ist erst aktiv, wenn die Eingabe passt (`veitConfirmTextMatches`: Rand-Leerraum zählt nicht, optional ohne
 Groß/Klein). Enter im Feld bestätigt. Die Eingabe wird bei jedem Öffnen geleert.
 
-## VeitTabbedOverlayEditDialog (`@veit/react-dialog`)
+## VeitTabbedOverlayEditDialog (`@veit/react-controls`, Grundform in `@veit/react-dialog`)
 
 Neu: `footerProps` (`deleteAction`, `saveRequiresDirty`, `saveDisabled`, `leading`), `size` (`sm|lg`), `variant`
 (`responsive|centered`), `tabs[].invalid` (roter Punkt, Screenreader „enthält Fehler“; `texts`/`locale`). Die Reiter
-stehen fest unter dem Titel (`subheader`), scrollen waagrecht statt umzubrechen und gehen mit Pfeiltasten,
-Pos1/Ende.
+stehen fest unter dem Titel (`subheader`) und gehen mit Pfeiltasten, Pos1/Ende.
+
+**Gemessene Reiter:** Hosts importieren den Dialog aus `@veit/react-controls`. Dort setzt er die `VeitTabBar` ein
+(eine Zeile, Überlauf in „Mehr“, auf kompaktem Container als Sheet; Reiter mit `invalid` mit rotem Punkt als
+`badge`). Gleiche Props wie in `@veit/react-dialog`. Die Grundform in `@veit/react-dialog` hat nur eine waagrecht
+scrollende Zeile und einen Slot `renderTabs(slot)` (`tabs`, `activeTab`, `onTabChange`, `ariaLabel`, `panelId`,
+`locale`, `texts`; Reiter-Ids `veitTabbedEditDialogTabId(panelId, id)`), den react-controls füllt: react-dialog kann
+`VeitTabBar` nicht importieren, weil react-controls von react-dialog abhängt. Der Slot ist kein Einstellknopf für
+Hosts (Grundregel 6).
 
 ```tsx
 <VeitTabbedOverlayEditDialog binding={binding} title={t('editBot')} … tabs={[

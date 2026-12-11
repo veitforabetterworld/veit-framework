@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
 import { VeitHead } from './VeitHead.js';
+import { VeitFrameProvider } from './veitFrame.js';
 
 export type VeitPanelTone = 'default' | 'info' | 'danger';
 
@@ -89,7 +90,8 @@ export function VeitPanel({
           className={flush ? 'p-4 pb-3' : 'mb-3'}
         />
       ) : null}
-      {children}
+      {/* Eine Rahmenebene: Tabelle, Liste und Leerzustand im Panel zeichnen keinen eigenen Rahmen. */}
+      <VeitFrameProvider>{children}</VeitFrameProvider>
     </Tag>
   );
 }

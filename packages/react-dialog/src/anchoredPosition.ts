@@ -27,11 +27,14 @@ export function resolveVeitAnchoredPosition(
 }
 
 /**
- * Unter dieser Breite (px) des Fensters, in dem der Dialog liegt, wird ein Popover mit `anchor` zum Sheet. Gleich
+ * Unter dieser Breite (px) des Fensters, in dem der Dialog liegt, erscheint ein Dialog als Sheet von unten:
+ * `variant="responsive"` statt zentriert, ein Popover mit `anchor` statt am Element. Gleich
  * `VEIT_CONTAINER_STAGE_MEDIUM_PX` (Containerstufe „kompakt“ in `@veit/react-controls`); als eigene Konstante, weil
  * `@veit/react-dialog` nicht von `@veit/react-controls` abhängt (umgekehrt schon). Ein Test dort prüft die Gleichheit.
  */
-export const VEIT_ANCHORED_SHEET_BELOW_PX = 700;
+export const VEIT_DIALOG_SHEET_BELOW_PX = 700;
+/** Popover mit `anchor` wird unter derselben Grenze zum Sheet (`VEIT_DIALOG_SHEET_BELOW_PX`). */
+export const VEIT_ANCHORED_SHEET_BELOW_PX = VEIT_DIALOG_SHEET_BELOW_PX;
 /** Hysterese wie bei den Containerstufen: zurück zum Popover erst so weit (px) über der Grenze. */
 export const VEIT_ANCHORED_SHEET_HYSTERESIS_PX = 8;
 

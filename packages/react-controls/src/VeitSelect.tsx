@@ -52,7 +52,7 @@ export function VeitSelect({
       <Select.Portal>
         <Select.Content
           position="popper"
-          className="z-[1000] max-h-72 overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg"
+          className="z-1000 max-h-72 overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg"
         >
           <Select.Viewport className="p-1">
             {options.map((option) => (
@@ -60,7 +60,7 @@ export function VeitSelect({
                 key={option.value}
                 value={option.value}
                 disabled={option.disabled}
-                className="cursor-pointer rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-muted"
+                className="cursor-pointer rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-muted"
               >
                 <Select.ItemText>{option.label}</Select.ItemText>
               </Select.Item>

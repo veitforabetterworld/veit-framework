@@ -59,7 +59,7 @@ function OptionPickerList<T extends string | number>({
 }) {
   const dismiss = useVeitDialogDismiss();
   return (
-    <ul id={listId} className="max-h-[min(360px,55vh)] space-y-1 overflow-y-auto p-0.5" role="listbox">
+    <ul id={listId} className="max-h-picker-list space-y-1 overflow-y-auto p-0.5" role="listbox">
       {rows.map((row) => {
         if (row.kind === 'none') {
           const selected = value === null;

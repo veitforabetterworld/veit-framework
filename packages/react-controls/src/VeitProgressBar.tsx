@@ -7,7 +7,7 @@ export type VeitProgressBarProps = {
 };
 
 export const veitProgressBarTrackClass = 'h-2 w-full overflow-hidden rounded-full bg-muted/40';
-export const veitProgressBarFillClass = 'h-full rounded-full bg-primary transition-[width]';
+export const veitProgressBarFillClass = 'h-full rounded-full bg-primary transition-all';
 
 export function VeitProgressBar({
   value,

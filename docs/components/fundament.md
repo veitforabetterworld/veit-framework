@@ -237,3 +237,28 @@ Overlay-Maße: `--veit-overlay-target` 2.25rem (`size-overlay-target`, Maus) und
 Die Schrift hält 4,5:1 auch im ungünstigsten Fall (Glas über reinem Weiß oder Schwarz): mit den Standardfarben
 dunkel 9,4:1 / 5,5:1 (Text / gedämpft), hell 12,6:1 / 6,2:1. Ein Overlay ist also
 `bg-glass text-glass-foreground border border-glass-border shadow-glass backdrop-blur-glass`.
+
+### Untere Sicherheitsfläche und feste Maße
+
+Was unten am Rand klebt, hält Abstand zum Home-Balken (Grundregel 3): `pb-safe-bottom` bzw. `mb-safe-bottom`
+(`--spacing-safe-bottom` = `env(safe-area-inset-bottom, 0px)`). Eingebaut in `VeitDialog` als Sheet
+(`variant="responsive"` unter 700 px), `VeitSheetDialog` (am Fensterrand, d. h. ohne eigenes `bottomDockRoot`),
+`VeitToast` (unten), die Bildansicht von `VeitImagePicker`; `VeitChatComposer` hat es über `pb-chat-composer`.
+
+Feste Maße statt Arbitrary Values (Grundregel 4), in `theme.css`:
+
+| Token | Wert | Tailwind | Wo |
+|---|---|---|---|
+| `--max-height-dialog` | `min(96dvh, calc(100svh - 2rem))` | `max-h-dialog` | `VeitDialog` |
+| `--radius-sheet` | 1.25rem | `rounded-t-sheet` | Dialog als Sheet |
+| `--blur-dialog`, `--blur-hairline` | 2px, 1px | `backdrop-blur-dialog`, `backdrop-blur-hairline` | Hintergrund des Dialogs, Ladeschleier im Bildwähler |
+| `--max-height-picker-list` | `min(22rem, 50dvh)` | `max-h-picker-list` | Option-, Sprach-, Personenauswahl |
+| `--max-height-tag-list` | `min(22rem, 40dvh)` | `max-h-tag-list` | Liste im Feld-Tag-Editor |
+| `--max-height-viewer`, `--max-width-viewer` (`-media`) | 88vh/96vw (85vh/95vw) | `max-h-viewer` … | Bildansicht |
+| `--text-2xs` | 0.625rem | `text-2xs` | Zähler, kleine Badges |
+| `--grid-template-columns-description` | `minmax(7rem, 38%) 1fr` | `grid-cols-description` | `VeitDescriptionList` |
+
+Die Grenze, unter der `VeitDialog variant="responsive"` und Popover mit `anchor` als Sheet erscheinen, ist
+`VEIT_DIALOG_SHEET_BELOW_PX` (700) in `@veit/react-dialog`, gemessen an der Fensterbreite mit derselben Hysterese wie
+die Containerstufen (`useVeitDialogAsSheet`). Ein Test in react-controls prüft die Gleichheit mit
+`VEIT_CONTAINER_STAGE_MEDIUM_PX` (react-dialog kann react-controls nicht importieren).

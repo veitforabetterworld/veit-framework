@@ -68,9 +68,11 @@ Reine Logik in `veitTabBarLayout.ts` (Tests in `veitTabBarLayout.test.ts`): `res
 ### `VeitTabPanel`
 
 Inhalt des aktiven Reiters: `role="tabpanel"`, `id` = `panelId` der Leiste, `aria-labelledby` auf den aktiven Reiter,
-fokussierbar. Mit `items` und `onChange` wird hier das Wischen zum vorherigen/nächsten Reiter angeschlossen
-(`useVeitSwipe` aus `@veit/react-dnd`, Komponentenplan Nr. 47; Schwellen und Rückfederung fest). Bis der Hook da ist,
-berechnet das Panel nur die Nachbarn (`veitTabBarNeighbors`); die Stelle ist im Code markiert.
+fokussierbar. Mit `items` und `onChange` wischt man auf Touch/Stift zum vorherigen/nächsten Reiter
+(`useVeitSwipe` aus `@veit/react-dnd`, Komponentenplan Nr. 47; Nachbarn aus `veitTabBarNeighbors`, gesperrte werden
+übersprungen). Der Inhalt folgt dem Finger in einer inneren Hülle (das Panel schneidet waagrecht ab), am ersten und
+letzten Reiter federt er zurück; senkrechtes Scrollen hat Vorrang, Eingaben und `data-veit-swipe-ignore` wischen
+nicht. Schwellen und Rückfederung sind fest ([gesten.md](gesten.md)). Ohne `items`/`onChange` kein Wischen.
 
 ### Umstieg
 
@@ -115,3 +117,4 @@ Rahmen des Adminbereichs (Anmeldung, Admin-Rolle aus dem zentralen Konto, Reiter
 - Der Rahmen misst die Containerstufe einmal (`useVeitContainerStage`) und reicht sie über `VeitContainerStageProvider`
   an Reiter und Seiten weiter.
 - Mit nur einem Reiter gibt es keine Leiste (Aktionen stehen dann allein rechts).
+- Ohne Admin-Rolle: `VeitEmptyState tone="locked"` (Schloss) mit „Kein Zugriff“ und Link zur Startseite.

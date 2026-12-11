@@ -184,11 +184,11 @@ export function VeitPersonPickerDialog({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={searchPlaceholder}
-          className="input min-h-[44px] w-full"
+          className="input min-h-11 w-full"
           autoComplete="off"
         />
         {busy ? <p className="text-xs text-muted-foreground">…</p> : null}
-        <div className="max-h-[min(320px,50vh)] overflow-y-auto rounded-xl border border-border/60 p-1">
+        <div className="max-h-picker-list overflow-y-auto rounded-xl border border-border/60 p-1">
           {choices.length === 0 ? (
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">
               {results.length === 0 && !busy ? emptyMessage : noResultsMessage}

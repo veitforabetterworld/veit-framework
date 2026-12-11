@@ -33,6 +33,7 @@ import {
 } from './dialogHistory.js';
 import { resolveVeitDialogHistoryMode, veitDialogHistoryFlags, type VeitDialogHistoryMode } from './dialogHistoryMode.js';
 import { resolveVeitAnchoredPosition, type VeitAnchorRect } from './anchoredPosition.js';
+import { useVeitDialogAsSheet } from './useVeitAnchoredAsSheet.js';
 
 /** Klickstelle (Fensterkoordinaten) oder Element, an dem ein Dialog als Popover erscheint. */
 export type VeitDialogAnchor = { x: number; y: number } | HTMLElement;
@@ -59,7 +60,7 @@ const sizeMax: Record<'sm' | 'lg', string> = {
 
 /** Kein festes px-Deckel: wächst mit dem Inhalt bis knapp unter die sichtbare Viewport-Höhe, dann erst Scroll. */
 const DIALOG_PANEL_MAX_H =
-  'max-h-[min(96dvh,calc(100svh-2rem))]';
+  'max-h-dialog';
 
 const DIALOG_BOTTOM_DOCK_MAX_H = 'max-h-dvh';
 
@@ -414,7 +415,10 @@ export type VeitDialogProps = {
   /** Disables Escape and backdrop close (e.g. while saving). */
   disabled?: boolean;
   size?: 'sm' | 'lg';
-  /** `responsive`: sheet on mobile, centered from sm; `centered`: always centered. */
+  /**
+   * `responsive`: Sheet von unten (mit Abstand zur unteren Sicherheitsfläche), solange das Fenster schmaler als
+   * 700 px ist (`VEIT_DIALOG_SHEET_BELOW_PX`, Containerstufe „mittel“), sonst zentriert; `centered`: immer zentriert.
+   */
   variant?: 'responsive' | 'centered';
   role?: 'dialog' | 'alertdialog';
   showCloseButton?: boolean;
@@ -494,7 +498,7 @@ export function VeitDialogCloseButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className={`inline-flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-border/80 bg-background text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-40 ${className}`.trim()}
+      className={`inline-flex h-11 min-h-11 w-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-background text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-40 ${className}`.trim()}
     >
       <X className="h-5 w-5" strokeWidth={2} aria-hidden />
     </button>
@@ -739,6 +743,10 @@ export function VeitDialog(props: VeitDialogProps) {
   }, [disabled, attemptDismiss]);
 
   const swipeDismissDisabled = disabled || blockBackdropClose || anchor != null;
+  /** `responsive`: Sheet von unten, solange das Fenster schmaler als die Containerstufe „mittel“ (700 px) ist. */
+  const responsiveSheet = useVeitDialogAsSheet(
+    open && presentation !== 'bottom' && anchor == null && variant === 'responsive',
+  );
 
   /** Popover-Position: erst messen, dann zeigen (kein Springen). */
   const [anchoredPos, setAnchoredPos] = useState<{ left: number; top: number } | null>(null);
@@ -939,7 +947,7 @@ export function VeitDialog(props: VeitDialogProps) {
     const dockUsesFixed = portalTarget === document.body;
     const posClass = dockUsesFixed ? 'fixed bottom-0 left-0 right-0' : 'absolute bottom-0 left-0 right-0';
     const bottomShellClass =
-      `flex flex-col w-full ${DIALOG_BOTTOM_DOCK_MAX_H} overflow-hidden rounded-t-2xl border-t border-border bg-background text-foreground shadow-lg ${className}`.trim();
+      `flex flex-col w-full ${DIALOG_BOTTOM_DOCK_MAX_H} overflow-hidden rounded-t-2xl border-t border-border bg-background text-foreground shadow-lg ${dockUsesFixed ? 'pb-safe-bottom' : ''} ${className}`.trim();
 
     const node = (
         <VeitDialogUnsavedDirtyRegistrationContext.Provider value={registerUnsavedDirty}>
@@ -995,13 +1003,17 @@ export function VeitDialog(props: VeitDialogProps) {
     ? ''
     : variant === 'centered'
       ? 'items-center justify-center p-4'
-      : 'items-end justify-center p-0 sm:items-center sm:p-4';
+      : responsiveSheet
+        ? 'items-end justify-center p-0'
+        : 'items-center justify-center p-4';
 
   const panelShape = anchored
     ? `${DIALOG_PANEL_MAX_H} absolute w-80 max-w-full overflow-hidden rounded-2xl border border-border/80 bg-surface text-foreground shadow-2xl`
     : variant === 'centered'
       ? `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-2xl border border-border/80 bg-surface text-foreground shadow-2xl`
-      : `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-t-[1.25rem] border border-border/80 bg-surface text-foreground shadow-2xl sm:rounded-2xl`;
+      : responsiveSheet
+        ? `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-t-sheet border border-border/80 bg-surface pb-safe-bottom text-foreground shadow-2xl`
+        : `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-2xl border border-border/80 bg-surface text-foreground shadow-2xl`;
 
   const node = (
     <Dialog.Root
@@ -1017,7 +1029,7 @@ export function VeitDialog(props: VeitDialogProps) {
               <VeitDialogDismissAfterSaveContext.Provider value={dismissAfterSave}>
                 <Dialog.Overlay
                   aria-label={backdropAriaLabel}
-                  className={`fixed inset-0 ${anchored ? 'bg-transparent' : (backdropClassName ?? 'bg-black/50')} ${backdropBlur && !anchored ? 'backdrop-blur-[2px]' : ''}`.trim()}
+                  className={`fixed inset-0 ${anchored ? 'bg-transparent' : (backdropClassName ?? 'bg-black/50')} ${backdropBlur && !anchored ? 'backdrop-blur-dialog' : ''}`.trim()}
                   style={{ zIndex: zBack }}
                 />
                 <div

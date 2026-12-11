@@ -104,6 +104,29 @@
   --container-card-tight: 13rem;
 }
 
+/* Integration (Grundregeln 3 und 4): untere Sicherheitsfläche für alles, was unten am Rand klebt (`pb-safe-bottom`),
+   und feste Maße statt Arbitrary Values in den älteren Bausteinen (Dialoge, Auswahllisten, Bildansicht, Zähler). */
+@theme {
+  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* VeitDialog: höchstens knapp unter der sichtbaren Höhe; Sheet oben gerundet; leichter Blur hinter dem Dialog. */
+  --max-height-dialog: min(96dvh, calc(100svh - 2rem));
+  --radius-sheet: 1.25rem;
+  --blur-dialog: 2px;
+  --blur-hairline: 1px;
+  /* Auswahllisten in Dialogen (Option, Sprache, Person) und die Liste im Feld-Tag-Editor. */
+  --max-height-picker-list: min(22rem, 50dvh);
+  --max-height-tag-list: min(22rem, 40dvh);
+  /* VeitImagePicker: Vollbildansicht und Bild darin. */
+  --max-height-viewer: 88vh;
+  --max-width-viewer: 96vw;
+  --max-height-viewer-media: 85vh;
+  --max-width-viewer-media: 95vw;
+  /* VeitCountBadge, Feld-Tag-Badge, Adress-Vorschläge, Handschrift-Status: kleinste Schrift. */
+  --text-2xs: 0.625rem;
+  /* VeitDescriptionList: Begriffsspalte mindestens 7 rem, höchstens 38 %. */
+  --grid-template-columns-description: minmax(7rem, 38%) 1fr;
+}
+
 /* Seite und Panel (docs/components/seite.md): Hero-Titel je Containerstufe (30/42/54 px), Schrift der Marke für
    Hero-Titel (die Brand-Datei setzt `--font-display` in ihrem `@theme inline`, sonst die normale Schrift) und die
    getönten Flächen von `VeitPanel tone="info|danger"`. */
@@ -238,13 +261,13 @@
   /* VeitChat: Blasen höchstens 80 % des Verlaufs bzw. 36 rem; Eingabe 0,75 rem über dem Rand bzw. dem Home-Balken. */
   --veit-chat-bubble-max: min(80%, 36rem);
   --veit-chat-composer-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  /* VeitAuthLayout (@veit/react-auth): Breite der Anmeldekarte (`max-w-auth-card`). */
+  --veit-auth-card: 27.5rem;
 }
 
 @keyframes veit-chat-dot {
   0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-2px); }
-  /* VeitAuthLayout (@veit/react-auth): Breite der Anmeldekarte (`max-w-auth-card`). */
-  --veit-auth-card: 27.5rem;
 }
 
 @keyframes ticker {

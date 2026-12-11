@@ -25,7 +25,7 @@ import { allocNestedTempTagId, type NestedTagDraft, type VeitFieldTagListStrings
 
 /** Gleiche Optik wie „Hinzufügen“-Zeile in `VeitInlineEditableList` (variant text-color, footer). */
 const rootAddButtonClass =
-  'flex min-h-[3.25rem] w-full items-center justify-center rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition hover:border-primary hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40';
+  'flex min-h-13 w-full items-center justify-center rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition hover:border-primary hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-40';
 
 type NestedTreeProps = {
   fieldId: number;
@@ -319,7 +319,7 @@ function TagSiblingList({
                   setNewName('');
                 }}
               >
-                <Plus className="h-7 w-7 stroke-[2]" aria-hidden />
+                <Plus className="h-7 w-7 stroke-2" aria-hidden />
               </button>
             </li>
           ) : null}

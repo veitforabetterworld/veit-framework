@@ -32,7 +32,7 @@ export function VeitDeleteButton({
   };
 
   const isIconOnly = className.includes(VEIT_DELETE_ICON_BUTTON_CLASS);
-  const sizeClass = isIconOnly ? '' : 'min-h-[2.5rem]';
+  const sizeClass = isIconOnly ? '' : 'min-h-10';
 
   return (
     <>

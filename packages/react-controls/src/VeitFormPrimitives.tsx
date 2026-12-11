@@ -14,18 +14,18 @@ import {
 /** Haupt-Stack für Formulare in Detail-Dialogen. */
 export const veitDialogFormStackClass = 'space-y-4';
 
-export const veitInputClass = 'input min-h-[44px] w-full text-base sm:text-sm';
+export const veitInputClass = 'input min-h-11 w-full text-base sm:text-sm';
 
-export const veitTextareaClass = 'input min-h-[5rem] w-full resize-y text-sm';
+export const veitTextareaClass = 'input min-h-20 w-full resize-y text-sm';
 
-export const veitSelectClass = 'input min-h-[44px] w-full text-base sm:text-sm';
+export const veitSelectClass = 'input min-h-11 w-full text-base sm:text-sm';
 
 /** Kompakte Tabellen-/Matrix-Eingaben. */
 export const veitInputCompactClass = 'input w-full min-h-0 px-2 py-1 text-sm';
 
 /** Picker-Trigger in Dialog-Formularen. */
 export const veitPickerTriggerClass =
-  'input min-h-[44px] w-full flex items-center justify-between text-left text-sm';
+  'input min-h-11 w-full flex items-center justify-between text-left text-sm';
 
 /** Dialog-Feldbeschriftungen (klein, uppercase, muted). */
 export const veitFieldLabelClass =
@@ -298,7 +298,7 @@ export function VeitDialogDashedCta({
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel ?? title}
-      className="flex w-full min-h-[44px] items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/15 px-4 py-3 text-left transition hover:border-primary/35 hover:bg-muted/25 disabled:pointer-events-none disabled:opacity-50 touch-manipulation"
+      className="flex w-full min-h-11 items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/15 px-4 py-3 text-left transition hover:border-primary/35 hover:bg-muted/25 disabled:pointer-events-none disabled:opacity-50 touch-manipulation"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-primary ring-1 ring-border/40">
         {icon}

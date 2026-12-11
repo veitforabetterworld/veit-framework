@@ -13,8 +13,8 @@ export function formatVeitCountBadge(n: number): string {
 }
 
 const SIZE_CLASS: Record<NonNullable<VeitCountBadgeProps['size']>, string> = {
-  tab: 'inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground',
-  nav: 'flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-on-primary',
+  tab: 'inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-2xs font-semibold text-primary-foreground',
+  nav: 'flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-2xs font-bold leading-none text-on-primary',
 };
 
 export function VeitCountBadge({

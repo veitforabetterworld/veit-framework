@@ -137,6 +137,7 @@ export {
   veitTabId,
   type VeitTabBarOverflowInput,
 } from './veitTabBarLayout.js';
+export { VeitTabbedOverlayEditDialog, type VeitTabbedOverlayEditDialogProps } from './VeitTabbedOverlayEditDialog.js';
 export { veitTabBarTexts, veitTabBarTextsFor, type VeitTabBarTexts, type VeitTabBarLocale } from './veitTabBarTexts.js';
 export { VeitPageWidthProvider, useVeitPageWidth, VEIT_PAGE_WIDTH_CLASS } from './veitPageWidth.js';
 export {

@@ -36,7 +36,7 @@ export type VeitFilterBarSort = {
   ariaLabel?: string;
   /**
    * `select` (Standard): Auswahlliste. `segmented`: für wenige Optionen (2–4) eine segmentierte Gruppe neben der
-   * Suche (`VeitTabBar variant="segmented"`, fällt bei Platzmangel selbst auf „Mehr“ bzw. die Auswahlliste zurück).
+   * Suche, solange die ganze Leiste in eine Zeile passt (`inline`); in den schmaleren Stufen die Auswahlliste.
    */
   variant?: 'select' | 'segmented';
 };
@@ -157,8 +157,10 @@ function Bar({
   const hasSheet = veitFilterBarHasSheet(level, has);
   const buttonLabel = veitFilterBarButtonLabel(t, activeFilterCount);
 
-  const sortControl = (id?: string) =>
-    has.sort && sort!.variant === 'segmented' && !id ? (
+  // Segmentierte Sortierung nur, wenn alles in einer Zeile steht; sonst die Auswahlliste, damit die Suche ihre
+  // Breite behält (auf dem Handy wäre das Suchfeld neben einer Segmentgruppe zu schmal).
+  const sortControl = (id?: string, forMeasure = false) =>
+    has.sort && sort!.variant === 'segmented' && !id && (inline || forMeasure) ? (
       <SortSegments sort={sort!} label={sort!.ariaLabel ?? t.sort} />
     ) : has.sort ? (
       <div className={id ? 'w-full' : 'w-max max-w-full shrink-0'}>
@@ -212,7 +214,7 @@ function Bar({
         {search ? <div ref={measure('search')} className="w-48" /> : null}
         {shown(chips) ? <div ref={measure('chips')} className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div> : null}
         {has.filters ? <div ref={measure('filters')} className="flex w-max items-center gap-2">{filters}</div> : null}
-        {has.sort ? <div ref={measure('sort')} className="w-max">{sortControl()}</div> : null}
+        {has.sort ? <div ref={measure('sort')} className="w-max">{sortControl(undefined, true)}</div> : null}
         {period ? <div ref={measure('period')} className="w-max"><PeriodNav period={period} t={t} /></div> : null}
         {countNode ? <div ref={measure('count')} className="w-max">{countNode}</div> : null}
         {shown(trailing) ? <div ref={measure('trailing')} className="flex w-max items-center gap-2">{trailing}</div> : null}

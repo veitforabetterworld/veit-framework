@@ -172,3 +172,6 @@ Aktionsleiste am unteren Rand einer Seite (Editor, Teil-Editor, Lampe kompakt).
 
 `VeitDialogStickyActions` (`leading`, `children`) ist jetzt ein **veralteter Alias** derselben Leiste im Dialog: ohne
 Kleben und Glas, Trennlinie oben, `leading` links, `children` rechts.
+
+
+**Sortierung als Segment:** `sort.variant: 'segmented'` zeigt die Gruppe nur in der Stufe `inline` (alles in einer Zeile); in `split`, `stacked` und `minimal` steht die Auswahlliste, damit das Suchfeld auf schmalen Breiten nutzbar bleibt.

@@ -1,5 +1,13 @@
 # Änderungen
 
+
+## Designvorlagen: Nachzug-Lücken
+
+- `VeitFilterBar`: `sort.variant: 'segmented'` nur in der Stufe `inline`, sonst Auswahlliste.
+- `VeitPage`: Der Hauptspalten-Kontext (`useVeitPageMain`) umfasst jetzt auch Kopf und Reiter.
+- `VeitListItem`: schmales `trailing` (≤ 32 px, z. B. Chevron) bleibt immer rechts.
+- `VeitFullscreenView`: Titel mit etwas Abstand zum linken Rand.
+
 ## Designvorlagen: Phase 6 – Plenivo-Zusammenführung
 
 Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/werkzeug-rahmen.md),

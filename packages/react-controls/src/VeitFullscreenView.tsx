@@ -81,7 +81,7 @@ export function VeitFullscreenView({ open, onClose, title, actions, children, lo
       className="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-border pt-overlay-safe-top pr-overlay-safe-end pb-2 pl-overlay-safe-start">
-        <h2 id={titleId} className="m-0 min-w-0 flex-1 truncate text-base font-semibold">
+        <h2 id={titleId} className="m-0 min-w-0 flex-1 truncate pl-1 text-base font-semibold">
           {title}
         </h2>
         {actions != null ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

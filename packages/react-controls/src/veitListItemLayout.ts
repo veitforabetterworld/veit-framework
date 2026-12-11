@@ -4,6 +4,12 @@ import { veitFitNeed } from './veitFit.js';
 /** Bleibt neben `trailing` weniger Platz für Titel und Meta, rutscht `trailing` unter den Titel (`auto`). */
 export const VEIT_LIST_ITEM_MIN_BODY_PX = 140;
 
+/**
+ * Schmales `trailing` (Chevron, einzelnes Icon) bleibt immer rechts: darunter gewönne der Titel kaum Platz, die Zeile
+ * würde nur höher.
+ */
+export const VEIT_LIST_ITEM_SMALL_TRAILING_PX = 32;
+
 export type VeitListItemTrailingPlacement = 'side' | 'below' | 'auto';
 
 /** Abstand zwischen Titel und `badge` in der Titelzeile (px, `gap-x-2`). */
@@ -34,10 +40,11 @@ export function veitListItemBodyWidth(w: VeitListItemWidths): number {
 
 /**
  * `side`, solange dem Titel neben `trailing` mindestens `VEIT_LIST_ITEM_MIN_BODY_PX` bleiben (mit `badge` zusätzlich
- * dessen Breite, damit Titel und Badge nebeneinander Platz haben), sonst `below`.
+ * dessen Breite, damit Titel und Badge nebeneinander Platz haben), sonst `below`. Schmales `trailing`
+ * (≤ `VEIT_LIST_ITEM_SMALL_TRAILING_PX`) bleibt immer rechts.
  */
 export function resolveVeitListItemTrailing(w: VeitListItemWidths): 'side' | 'below' {
-  if (w.trailing <= 0) return 'side';
+  if (w.trailing <= 0 || w.trailing <= VEIT_LIST_ITEM_SMALL_TRAILING_PX) return 'side';
   return veitListItemBodyWidth(w) < veitListItemMinBody(w.badge) ? 'below' : 'side';
 }
 

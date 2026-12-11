@@ -170,26 +170,27 @@ export function VeitPage({
   return (
     <div ref={outerRef} className={`mx-auto w-full min-w-0 ${WIDTH[width]}${fill ? ' h-full min-h-0' : ''} ${className}`.trim()}>
       <div ref={innerRef} className={`flex min-w-0 flex-col gap-6${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
-        {hasHeader ? (
-          <VeitContainerStageProvider stage={stage}>
-            <VeitPageHeader
-              title={title}
-              description={description}
-              leading={leading}
-              actions={actions}
-              eyebrow={eyebrow}
-              breadcrumbs={breadcrumbs}
-              size={headerSize}
-              badge={badge}
-              count={count}
-              onNavigate={onNavigate}
-              locale={locale}
-              texts={texts}
-            />
-          </VeitContainerStageProvider>
-        ) : null}
-        {hasContent(tabs) ? <div className="min-w-0">{tabs}</div> : null}
+        {/* Kontext auch um Kopf und Reiter: Kopf-Aktionen erfahren so, ob die Begleitspalte daneben steht. */}
         <VeitPageMainProvider value={main}>
+          {hasHeader ? (
+            <VeitContainerStageProvider stage={stage}>
+              <VeitPageHeader
+                title={title}
+                description={description}
+                leading={leading}
+                actions={actions}
+                eyebrow={eyebrow}
+                breadcrumbs={breadcrumbs}
+                size={headerSize}
+                badge={badge}
+                count={count}
+                onNavigate={onNavigate}
+                locale={locale}
+                texts={texts}
+              />
+            </VeitContainerStageProvider>
+          ) : null}
+          {hasContent(tabs) ? <div className="min-w-0">{tabs}</div> : null}
           {hasAside ? (
             <div ref={bodyRef} className={`flex min-w-0 gap-6 ${beside ? 'flex-row items-start' : 'flex-col'}`}>
               {asidePosition === 'start' ? asideNode : null}

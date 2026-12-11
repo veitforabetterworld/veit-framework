@@ -43,6 +43,11 @@ test('badge zählt in der Messung: Titel und Badge brauchen nebeneinander Platz'
   assert.equal(resolveVeitListItemTrailing(row(edge, { badge: 0 })), 'side');
 });
 
+test('schmales trailing (Chevron) bleibt rechts, auch mit badge in schmaler Spalte', () => {
+  assert.equal(resolveVeitListItemTrailing(row(260, { leading: 0, trailing: 20, badge: 90 })), 'side');
+  assert.equal(resolveVeitListItemTrailing(row(260, { leading: 0, trailing: 120, badge: 90 })), 'below');
+});
+
 test('Code bricht hinter /, mehrere / bleiben zusammen', () => {
   assert.deepEqual(splitVeitCodeBreaks('https://api.example.org/v1/chat'), ['https://', 'api.example.org/', 'v1/', 'chat']);
   assert.deepEqual(splitVeitCodeBreaks('sk-abc'), ['sk-abc']);

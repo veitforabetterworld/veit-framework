@@ -45,3 +45,14 @@ export function resolveVeitContainerStage(width: number, previous?: VeitContaine
 export function veitStageAtLeast(stage: VeitContainerStage, min: VeitContainerStage): boolean {
   return rank(stage) >= rank(min);
 }
+
+/**
+ * Feste Einzelgrenze eines Bausteins (z. B. `VeitNumberField` inline ab 420 px), mit derselben Hysterese wie die
+ * Stufen: Aufwärts gilt sie genau an `minPx`, abwärts erst, wenn die Breite mehr als
+ * `VEIT_CONTAINER_STAGE_HYSTERESIS_PX` darunter liegt. Ohne `previous` (erste Messung) ohne Hysterese.
+ */
+export function veitWidthAtLeast(width: number, minPx: number, previous?: boolean | null): boolean {
+  if (width >= minPx) return true;
+  if (previous === true) return width >= minPx - VEIT_CONTAINER_STAGE_HYSTERESIS_PX;
+  return false;
+}

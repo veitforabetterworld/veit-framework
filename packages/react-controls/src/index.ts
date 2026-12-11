@@ -62,8 +62,10 @@ export {
   VEIT_CONTAINER_STAGES,
   resolveVeitContainerStage,
   veitStageAtLeast,
+  veitWidthAtLeast,
   type VeitContainerStage,
 } from './veitContainerStage.js';
+export { useVeitWidthAtLeast } from './useVeitWidthAtLeast.js';
 export {
   VeitButton,
   veitButtonClass,
@@ -399,6 +401,10 @@ export {
   formatVeitNumber,
   parseVeitNumber,
   resolveVeitStepperMode,
+  resolveVeitNumberFieldLayout,
+  VEIT_NUMBER_FIELD_INLINE_FROM_PX,
+  VEIT_DISCLOSURE_WIDE_FROM_PX,
+  veitStepperFitsBeside,
   sanitizeVeitCode,
   veitCodeSeparatorsAfter,
   veitDecimalSeparator,

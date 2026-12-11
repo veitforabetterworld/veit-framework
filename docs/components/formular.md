@@ -7,11 +7,12 @@ Framework (Grundregel 6); Props gibt es für Inhalt und Bedeutung. Texte kommen 
 Reine Logik liegt getestet in `packages/react-controls/src/veitFormLogic.ts` und in `packages/react-dialog/src`
 (`anchoredPosition.ts`, `confirmText.ts`).
 
-**Noch offen (braucht die Containermessung aus Phase 0, `useVeitContainerStage`/`useVeitFit`):** Stepper „Zahl und
-Wort nebeneinander, wenn es passt“, `VeitNumberField layout="auto"` (inline ab ≈ 420 px), `VeitDisclosureGroup
-expandWide` (ab ≈ 900 px alle offen als Raster), `VeitOptionPickerDialog anchor` als Sheet auf kompaktem Container,
-Reiter im `VeitTabbedOverlayEditDialog` über das gemessene `VeitTabBar`. Die Stellen sind im Code mit `TODO(Phase 0)`
-markiert.
+Gemessen wird mit dem Fundament ([fundament.md](fundament.md)): der Stepper per Passt-Messung (`useVeitFit`), feste
+Einzelgrenzen (`VeitNumberField` 420 px, `VeitDisclosureGroup` 900 px) mit `useVeitWidthAtLeast` am eigenen Container,
+mit derselben Hysterese wie die Containerstufen (8 px abwärts, `veitWidthAtLeast`). Die Anmeldeseiten stehen in
+[anmeldung.md](anmeldung.md).
+
+**Noch offen:** Reiter im `VeitTabbedOverlayEditDialog` über das gemessene `VeitTabBar` (`TODO(Phase 1/0)` im Code).
 
 ## VeitStepper (`@veit/react-controls`)
 
@@ -33,13 +34,24 @@ markiert.
 | `done` | erledigte Schritte (Häkchen); ohne Angabe alle vor dem aktuellen |
 | `ariaLabel`, `locale`, `texts` | Standard-Label „Schritte“, Zähler „2 von 5“, Zusatz „erledigt“ |
 
-Verhalten: bis 4 Schritte je Schritt Zahl, Wort darunter und Balken (erledigt/aktuell/offen); ab 5 Schritten
-(`VEIT_STEPPER_COMPACT_FROM`) nur „2 von 5 · Muster“ mit Fortschrittsbalken. Die Entscheidung trifft
-`resolveVeitStepperMode(count, fitsBeside)`.
+Verhalten je Breite (gemessen an der Schrittanzeige selbst, Passt-Messung wie `VeitHeaderBar`):
 
-**Wischen:** Den Schrittinhalt in `VeitStepperSwipeArea` legen. Sobald `useVeitSwipe` (`@veit/react-dnd`, Komponente
-47) da ist, wird es dort eingehängt; Dienste ändern dann nichts mehr. `useVeitStepperNav(steps, value, onChange)`
-liefert `prev`/`next`/`canPrev`/`canNext` für Zurück/Weiter in der Aktionsleiste.
+| Fall | Darstellung |
+|---|---|
+| bis 4 Schritte, alle passen mit Zahl und Wort in eine Zeile | Zahl und Wort **nebeneinander**, Balken darunter |
+| bis 4 Schritte, zu schmal | Wort **unter** der Zahl (gekürzt mit „…“, wenn nötig) |
+| ab 5 Schritten (`VEIT_STEPPER_COMPACT_FROM`) | **kompakt** „2 von 5 · Muster“ mit Fortschrittsbalken |
+
+Gemessen wird eine unsichtbare Kopie aller Schritte nebeneinander, jede Spalte so breit wie die breiteste (die Spalten
+sind gleich breit). `veitStepperFitsBeside(need, available)` entscheidet, `resolveVeitStepperMode(count, fitsBeside)`
+wählt die Darstellung (beide rein und getestet). Bis zur ersten Messung (SSR) Wort unter der Zahl.
+
+**Wischen:** Den Schrittinhalt in `VeitStepperSwipeArea` legen. Waagrechtes Wischen mit Finger oder Stift
+(`useVeitSwipe` aus `@veit/react-dnd`, siehe [gesten.md](gesten.md)) geht zum vorherigen bzw. nächsten Schritt; am
+ersten und letzten Schritt federt der Inhalt nur zurück (Gummiband). Senkrechtes Scrollen hat Vorrang, auf Feldern und
+Reglern beginnt kein Wischen. Die Fläche schneidet waagrecht ab (`overflow-x: clip`), ohne eigenen Scroll-Container.
+Die Maus nutzt die Knöpfe. `useVeitStepperNav(steps, value, onChange)` liefert `prev`/`next`/`canPrev`/`canNext` für
+Zurück/Weiter in der Aktionsleiste.
 
 ```tsx
 <VeitStepperSwipeArea steps={steps} value={step} onChange={setStep}>
@@ -77,10 +89,15 @@ Allgemein haben alle Dialoge `subheader` (fester Bereich unter dem Titel).
 | `hardMin`/`hardMax` | Grenzen des Zahlenfelds (Standard wie Regler) |
 | `unit`, `digits` (2), `integer` | Anzeige; `integer` rundet |
 | `variant` | `field` (Zahl + Einheit + Regler), `simple` (nur Regler, Wert in Worten rechts) |
-| `layout` | `stacked`, `inline` (Label · Regler · Zahl), `auto` (vorerst `stacked`) |
+| `layout` | `stacked`, `inline` (Label · Regler · Zahl), `auto` (Standard: `inline` ab 420 px, sonst `stacked`) |
 | `hint` | Hinweis unter dem Feld (`aria-describedby`) |
 | `onChange(value, { source, coalesceKey })` | `source` `range`/`input`; `coalesceKey` wird durchgereicht (Rückgängig-Verlauf) |
 | `locale` | Dezimalkomma je Sprache |
+
+Breite bei `layout="auto"`: gemessen wird das Feld selbst (also die Breite seines Containers). Ab 420 px
+(`VEIT_NUMBER_FIELD_INLINE_FROM_PX`) steht alles in einer Zeile (Label ein Drittel, Regler, Zahl mit Einheit), darunter
+Label und Zahl oben, Regler darunter; abwärts mit 8 px Hysterese. Vor der ersten Messung gestapelt.
+`resolveVeitNumberFieldLayout(layout, inlineFits)` ist die reine Entscheidung.
 
 Verhalten: Eingabe mit Komma oder Punkt (`inputMode=decimal`), gültige Zahlen werden sofort übernommen und auf
 `hardMin`–`hardMax` begrenzt; beim Verlassen zeigt das Feld wieder den Wert. Auf Touch ist das Zahlenfeld 44 px hoch.
@@ -97,11 +114,19 @@ Ersetzt die lokalen `NumberField`/`SimpleSlider` in Brass Sandbox und Lampdesign
 </VeitDisclosureGroup>
 ```
 
-- Gruppe: `single` (Akkordeon, eine offen), `defaultOpen` (`id` oder Liste). Ohne `single` dürfen mehrere offen sein.
+- Gruppe: `single` (Akkordeon, eine offen), `defaultOpen` (`id` oder Liste), `expandWide`. Ohne `single` dürfen
+  mehrere offen sein.
+- `expandWide`: Ist die Gruppe mindestens 900 px breit (`VEIT_DISCLOSURE_WIDE_FROM_PX`, gemessen an der Gruppe, 8 px
+  Hysterese), stehen alle Abschnitte offen im Raster der Begleitkarten (höchstens 2 Spalten, Mindestbreite 22rem,
+  `grid-cols-veit-companion-wide`, wie `VeitGrid item="companion"`). Der Kopf ist dann kein Knopf (kein Chevron,
+  kein `aria-expanded`), `trailing` bleibt. Darunter wieder Akkordeon mit dem zuletzt gewählten Zustand.
 - Abschnitt: `id`, `title`, `subtitle`, `icon`, `badge`, `trailing` (Schalter/Aktionen; klappt nicht auf), `nested`
   (getönte Fläche), `defaultOpen` (nur ohne Gruppe).
 - Kopf ist ein Knopf mit `aria-expanded`/`aria-controls`, mindestens 48 px hoch; der Inhalt ist eine `region` und
   bleibt zugeklappt im DOM (Formularzustand bleibt erhalten).
+- Verschachtelte Abschnitte gehören nicht zur äußeren Gruppe: Sie haben ihren eigenen Zustand (`defaultOpen`), ein
+  Akkordeon klappt beim Öffnen eines inneren Abschnitts also nicht den äußeren zu. Eine innere Gruppe ist eine eigene
+  `VeitDisclosureGroup`.
 
 ## WizardChoiceTile (`@veit/react-controls`)
 
@@ -206,4 +231,16 @@ Pos1/Ende.
 Mit `anchor` erscheint die Auswahl als Popover an der Klickstelle bzw. unter dem Element (oben, wenn unten kein Platz
 ist; immer ganz im Fenster, `resolveVeitAnchoredPosition`), mit durchsichtigem Hintergrund und ohne Fußzeile; Escape,
 Klick daneben oder das X schließen. Verlauf (Zurück schließt) und Fokusfalle wie bei jedem `VeitDialog`, der dafür
-`anchor` bekommen hat. Auf kompaktem Container soll es später ein Sheet sein (Phase 0).
+`anchor` bekommen hat.
+
+| Breite des Fensters (Container des Dialogs) | Darstellung mit `anchor` |
+|---|---|
+| ab 700 px (mittel, breit) | Popover an der Stelle, ohne Fußzeile |
+| unter 700 px (kompakt) | Sheet von unten mit Fußzeile „Schließen“ und Wischen zum Schließen, wie ohne `anchor` |
+
+Der Dialog liegt in `document.body`; gemessen wird deshalb die Breite des Fensters (`ResizeObserver` am
+Wurzelelement), mit 8 px Hysterese wie die Containerstufen (`veitAnchoredAsSheet`, `VEIT_ANCHORED_SHEET_BELOW_PX`).
+Die Grenze ist eine eigene Konstante, weil `@veit/react-dialog` nicht von `@veit/react-controls` abhängt; ein Test in
+`@veit/react-controls` prüft, dass sie gleich `VEIT_CONTAINER_STAGE_MEDIUM_PX` ist. Die Sheet-Form selbst folgt der
+Grenze von `VeitDialog variant="responsive"` (640 px); zwischen 640 und 700 px erscheint die Auswahl deshalb
+zentriert statt als Sheet.

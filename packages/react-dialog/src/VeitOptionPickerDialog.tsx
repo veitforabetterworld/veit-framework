@@ -1,5 +1,6 @@
 import { useId, useMemo, type ReactNode } from 'react';
 import { useVeitDialogDismiss, VeitDialog, VeitDialogFooter, type VeitDialogAnchor } from './VeitDialog.js';
+import { useVeitAnchoredAsSheet } from './useVeitAnchoredAsSheet.js';
 
 export type VeitOptionPickerItem<T extends string | number = number> = {
   value: T;
@@ -26,8 +27,9 @@ export type VeitOptionPickerDialogProps<T extends string | number = number> = {
   /** Erklärung unter dem Titel. */
   description?: ReactNode;
   /**
-   * Klickstelle oder Element (Kontextmenü, „Teil hinzufügen“ an der Stelle): Popover dort statt zentriert, ohne
-   * Fußzeile (Escape, Klick daneben oder das X schließen).
+   * Klickstelle oder Element (Kontextmenü, „Teil hinzufügen“ an der Stelle): ab mittlerer Fensterbreite (700 px)
+   * Popover dort statt zentriert, ohne Fußzeile (Escape, Klick daneben oder das X schließen); kompakt ein Sheet
+   * von unten wie ohne `anchor`.
    */
   anchor?: VeitDialogAnchor | null;
 };
@@ -138,6 +140,8 @@ export function VeitOptionPickerDialog<T extends string | number = number>({
   anchor = null,
 }: VeitOptionPickerDialogProps<T>) {
   const listId = useId();
+  const asSheet = useVeitAnchoredAsSheet(open && anchor != null);
+  const popoverAnchor = anchor != null && !asSheet ? anchor : null;
 
   const rows = useMemo(() => {
     const out: { key: string; kind: 'none' | 'item'; item?: VeitOptionPickerItem<T> }[] = [];
@@ -156,15 +160,14 @@ export function VeitOptionPickerDialog<T extends string | number = number>({
       onClose={onClose}
       title={title}
       description={description}
-      anchor={anchor}
+      anchor={popoverAnchor}
       closeAriaLabel={closeAriaLabel}
       backdropDismissLabel={backdropDismissLabel ?? closeAriaLabel}
       disabled={disabled}
-      variant="centered"
+      variant={anchor != null ? 'responsive' : 'centered'}
       size="sm"
       bodyScrollable
-      // TODO(Phase 0): mit `anchor` auf kompaktem Container (useVeitContainerStage) als Sheet statt Popover.
-      footer={anchor != null ? undefined : ({ dismiss }) => (
+      footer={popoverAnchor != null ? undefined : ({ dismiss }) => (
         <VeitDialogFooter>
           <button type="button" className="btn-secondary" disabled={disabled} onClick={dismiss}>
             {closeAriaLabel}

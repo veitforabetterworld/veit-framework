@@ -25,3 +25,22 @@ export function resolveVeitAnchoredPosition(
   else top = Math.max(gap, viewport.height - gap - panel.height);
   return { left: Math.round(left), top: Math.round(top) };
 }
+
+/**
+ * Unter dieser Breite (px) des Fensters, in dem der Dialog liegt, wird ein Popover mit `anchor` zum Sheet. Gleich
+ * `VEIT_CONTAINER_STAGE_MEDIUM_PX` (Containerstufe „kompakt“ in `@veit/react-controls`); als eigene Konstante, weil
+ * `@veit/react-dialog` nicht von `@veit/react-controls` abhängt (umgekehrt schon). Ein Test dort prüft die Gleichheit.
+ */
+export const VEIT_ANCHORED_SHEET_BELOW_PX = 700;
+/** Hysterese wie bei den Containerstufen: zurück zum Popover erst so weit (px) über der Grenze. */
+export const VEIT_ANCHORED_SHEET_HYSTERESIS_PX = 8;
+
+/**
+ * Popover oder Sheet? Kompakt (unter 700 px) Sheet. Mit `previous` gilt Hysterese wie bei den Containerstufen:
+ * Zum Sheet (abwärts) erst, wenn die Breite mehr als 8 px unter der Grenze liegt.
+ */
+export function veitAnchoredAsSheet(width: number, previous?: boolean | null): boolean {
+  if (width >= VEIT_ANCHORED_SHEET_BELOW_PX) return false;
+  if (previous === false) return width < VEIT_ANCHORED_SHEET_BELOW_PX - VEIT_ANCHORED_SHEET_HYSTERESIS_PX;
+  return true;
+}

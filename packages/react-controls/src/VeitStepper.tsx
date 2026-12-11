@@ -1,6 +1,14 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
-import { resolveVeitStepperMode, veitStepperNeighbours, type VeitStepperMode } from './veitFormLogic.js';
+import { useVeitSwipe } from '@veit/react-dnd';
+import { useVeitFit } from './useVeitFit.js';
+import { VeitMeasureHost } from './VeitMeasureHost.js';
+import {
+  resolveVeitStepperMode,
+  veitStepperFitsBeside,
+  veitStepperNeighbours,
+  type VeitStepperMode,
+} from './veitFormLogic.js';
 import { veitFormTextsFor, type VeitStepperTexts } from './veitFormTexts.js';
 
 export type VeitStepperStep<T extends string = string> = {
@@ -27,19 +35,27 @@ export type VeitStepperProps<T extends string = string> = {
 type StepState = 'done' | 'current' | 'open';
 
 function numberClass(state: StepState): string {
-  const base = 'flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums';
+  const base = `flex ${NUMBER_SIZE} items-center justify-center rounded-full border text-xs font-semibold tabular-nums`;
   if (state === 'current') return `${base} border-primary bg-primary text-primary-foreground`;
   if (state === 'done') return `${base} border-primary/40 bg-primary/10 text-primary`;
   return `${base} border-border bg-muted text-muted-foreground`;
 }
+
+const FIT_PARTS = ['beside'] as const;
+
+/** Gemeinsame Klassen der Zahl und des Worts, damit Messkopie und sichtbare Zeile gleich breit sind. */
+const NUMBER_SIZE = 'size-7 shrink-0';
+const LABEL_TEXT = 'text-xs font-medium';
+const CELL_PAD = 'px-1';
 
 function barClass(state: StepState): string {
   return `h-1 w-full rounded-full ${state === 'open' ? 'bg-muted' : 'bg-primary'}`;
 }
 
 /**
- * Schrittanzeige für Assistenten und den einfachen Editor. Bis 4 Schritte Zahl und Wort je Schritt, ab 5 Schritten
- * kompakt „2 von 5 · Muster“ mit Fortschrittsbalken.
+ * Schrittanzeige für Assistenten und den einfachen Editor. Bis 4 Schritte Zahl und Wort je Schritt: nebeneinander,
+ * wenn alle Schritte so in die Zeile passen (Passt-Messung wie `VeitHeaderBar`), sonst Wort unter der Zahl. Ab 5
+ * Schritten kompakt „2 von 5 · Muster“ mit Fortschrittsbalken.
  *
  * Wischen zwischen den Schritten: siehe {@link VeitStepperSwipeArea}.
  */
@@ -57,8 +73,13 @@ export function VeitStepper<T extends string = string>({
   const t = { ...veitFormTextsFor(locale).stepper, ...texts };
   const ids = useMemo(() => steps.map((s) => s.id), [steps]);
   const { index } = veitStepperNeighbours(ids, value);
-  // TODO(Phase 0): `fitsBeside` aus `useVeitFit` (Passt-Messung wie VeitHeaderBar), dann Zahl + Wort nebeneinander.
-  const mode: VeitStepperMode = resolveVeitStepperMode(steps.length, false);
+  // Passt-Messung: eine Messkopie mit allen Schritten nebeneinander, jede Spalte so breit wie die breiteste.
+  const fit = useVeitFit({
+    parts: FIT_PARTS,
+    resolve: ({ available, parts }) => veitStepperFitsBeside(parts.beside, available),
+    initial: false,
+  });
+  const mode: VeitStepperMode = resolveVeitStepperMode(steps.length, fit.level);
   const stateOf = (id: T, i: number): StepState => {
     if (id === value) return 'current';
     const isDone = done ? done(id) : i < index;
@@ -68,7 +89,11 @@ export function VeitStepper<T extends string = string>({
   if (mode === 'compact') {
     const current = steps[index];
     return (
-      <nav aria-label={ariaLabel ?? t.steps} className={`flex min-w-0 flex-col gap-1.5 ${className}`.trim()}>
+      <nav
+        ref={fit.rootRef as RefObject<HTMLElement>}
+        aria-label={ariaLabel ?? t.steps}
+        className={`flex min-w-0 flex-col gap-1.5 ${className}`.trim()}
+      >
         <p className="m-0 min-w-0 truncate text-sm" aria-current="step">
           <span className="font-semibold tabular-nums text-foreground">{t.progress(index + 1, steps.length)}</span>
           {current ? <span className="text-muted-foreground"> · {current.label}</span> : null}
@@ -86,7 +111,17 @@ export function VeitStepper<T extends string = string>({
 
   const interactive = clickable && onChange != null;
   return (
-    <nav aria-label={ariaLabel ?? t.steps} className={`min-w-0 ${className}`.trim()}>
+    <nav ref={fit.rootRef as RefObject<HTMLElement>} aria-label={ariaLabel ?? t.steps} className={`min-w-0 ${className}`.trim()}>
+      <VeitMeasureHost>
+        <ol ref={fit.measure('beside')} className="m-0 inline-grid w-max list-none auto-cols-fr grid-flow-col gap-1 p-0">
+          {steps.map((step) => (
+            <li key={step.id} className={`flex items-center gap-1.5 ${CELL_PAD}`}>
+              <span className={NUMBER_SIZE} />
+              <span className={`whitespace-nowrap ${LABEL_TEXT}`}>{step.label}</span>
+            </li>
+          ))}
+        </ol>
+      </VeitMeasureHost>
       <ol className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0">
         {steps.map((step, i) => {
           const state = stateOf(step.id, i);
@@ -99,7 +134,7 @@ export function VeitStepper<T extends string = string>({
                   {state === 'done' ? <Check className="size-3.5" /> : i + 1}
                 </span>
                 <span
-                  className={`min-w-0 max-w-full truncate text-xs font-medium ${
+                  className={`min-w-0 max-w-full truncate ${LABEL_TEXT} ${
                     state === 'open' ? 'text-muted-foreground' : 'text-foreground'
                   }`}
                 >
@@ -110,7 +145,7 @@ export function VeitStepper<T extends string = string>({
               <span className={barClass(state)} aria-hidden />
             </>
           );
-          const cellClass = 'flex w-full min-w-0 flex-col items-stretch gap-1.5 rounded-lg px-1 pt-1';
+          const cellClass = `flex w-full min-w-0 flex-col items-stretch gap-1.5 rounded-lg ${CELL_PAD} pt-1`;
           return (
             <li key={step.id} className="min-w-0">
               {interactive ? (
@@ -171,9 +206,9 @@ export type VeitStepperSwipeAreaProps<T extends string = string> = {
 };
 
 /**
- * Inhalt der Schritte. Waagrechtes Wischen (Touch/Stift) wechselt zum vorherigen bzw. nächsten Schritt, sobald
- * `useVeitSwipe` aus `@veit/react-dnd` da ist; bis dahin nur die Hülle. Hosts setzen sie schon jetzt um den
- * Schrittinhalt (im `VeitWizardDialog`: um den Body), damit das Wischen später ohne Änderung im Dienst kommt.
+ * Inhalt der Schritte. Waagrechtes Wischen (Touch/Stift, `useVeitSwipe` aus `@veit/react-dnd`) wechselt zum vorherigen
+ * bzw. nächsten Schritt; Schwellen, Gummiband am ersten/letzten Schritt und Rückfederung sind fest im Framework. Die
+ * Maus nutzt die Knöpfe. Im `VeitWizardDialog` liegt die Fläche um den Body.
  */
 export function VeitStepperSwipeArea<T extends string = string>({
   steps,
@@ -184,14 +219,20 @@ export function VeitStepperSwipeArea<T extends string = string>({
 }: VeitStepperSwipeAreaProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const nav = useVeitStepperNav(steps, value, onChange);
-  // HIER `useVeitSwipe` einhängen (Komponente 47, @veit/react-dnd), Schwellen/Rückfederung fest im Framework:
-  //   const { bind, offset } = useVeitSwipe({ ref, onPrev: nav.prev, onNext: nav.next, canPrev: nav.canPrev,
-  //     canNext: nav.canNext });
-  // und `bind` auf das div unten legen, `offset` für die Rückfederung als translateX.
-  void nav;
+  const { bind } = useVeitSwipe({
+    ref,
+    onPrev: nav.prev,
+    onNext: nav.next,
+    canPrev: nav.canPrev,
+    canNext: nav.canNext,
+  });
+  const { className: swipeClass, ...handlers } = bind;
+  // Waagrecht abschneiden (der Inhalt folgt dem Finger), senkrecht nicht: kein eigener Scroll-Container.
   return (
-    <div ref={ref} className={`min-w-0 ${className}`.trim()}>
-      {children}
+    <div className={`min-w-0 overflow-x-clip ${className}`.trim()}>
+      <div ref={ref} {...handlers} className={`min-w-0 ${swipeClass}`}>
+        {children}
+      </div>
     </div>
   );
 }

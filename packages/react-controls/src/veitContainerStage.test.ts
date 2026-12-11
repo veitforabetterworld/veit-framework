@@ -8,6 +8,7 @@ import {
   VEIT_CONTAINER_STAGE_MEDIUM_PX,
   VEIT_CONTAINER_STAGE_WIDE_PX,
   veitStageAtLeast,
+  veitWidthAtLeast,
 } from './veitContainerStage.ts';
 
 test('Grenzen: kompakt < 700 ≤ mittel < 1100 ≤ breit, 8 px Hysterese', () => {
@@ -51,4 +52,20 @@ test('Vergleich „mindestens“', () => {
   assert.equal(veitStageAtLeast('wide', 'medium'), true);
   assert.equal(veitStageAtLeast('medium', 'medium'), true);
   assert.equal(veitStageAtLeast('compact', 'medium'), false);
+});
+
+test('veitWidthAtLeast: Einzelgrenze mit derselben Hysterese wie die Stufen', () => {
+  assert.equal(veitWidthAtLeast(419, 420), false);
+  assert.equal(veitWidthAtLeast(420, 420), true);
+  assert.equal(veitWidthAtLeast(419, 420, false), false);
+  assert.equal(veitWidthAtLeast(413, 420, true), true);
+  assert.equal(veitWidthAtLeast(412, 420, true), true);
+  assert.equal(veitWidthAtLeast(411.9, 420, true), false);
+  assert.equal(veitWidthAtLeast(900, 900, null), true);
+});
+
+test('@veit/react-dialog: Popover wird unter derselben Grenze zum Sheet (eigene Konstante, kein Paket-Kreis)', async () => {
+  const dialog = await import('../../react-dialog/src/anchoredPosition.ts');
+  assert.equal(dialog.VEIT_ANCHORED_SHEET_BELOW_PX, VEIT_CONTAINER_STAGE_MEDIUM_PX);
+  assert.equal(dialog.VEIT_ANCHORED_SHEET_HYSTERESIS_PX, VEIT_CONTAINER_STAGE_HYSTERESIS_PX);
 });

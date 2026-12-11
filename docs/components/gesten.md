@@ -126,6 +126,6 @@ const swipe = useVeitSwipe({ ref, onPrev: previousMonth, onNext: nextMonth });
 </div>
 ```
 
-Fest eingebaut werden soll es in `VeitTabBar` (Reiterinhalt), `VeitStepper`, `VeitSplitView` kompakt (Detail) und die
-Zeitraum-Navigation von `VeitFilterBar` (Komponentenplan 47); diese Bausteine nutzen den Hook, Hosts brauchen ihn nur
-für eigene Ansichten wie den Kalender.
+Fest eingebaut ist es in `VeitStepperSwipeArea` (Schritte, siehe [formular.md](formular.md)); kommen sollen
+`VeitTabBar` (Reiterinhalt), `VeitSplitView` kompakt (Detail) und die Zeitraum-Navigation von `VeitFilterBar`
+(Komponentenplan 47). Diese Bausteine nutzen den Hook, Hosts brauchen ihn nur für eigene Ansichten wie den Kalender.

@@ -2,6 +2,7 @@
  * Reine Logik der Formular-Bausteine (ohne React), getestet in `veitFormLogic.test.ts`.
  * Feste Werte hier sind Framework-Standard (Grundregel 6) und nicht per Prop änderbar.
  */
+import { veitFits } from './veitFit.js';
 import type { VeitPasswordStrengthTexts } from './veitFormTexts.js';
 
 // ── VeitStepper ─────────────────────────────────────────────────────────────
@@ -13,12 +14,20 @@ export type VeitStepperMode = 'beside' | 'below' | 'compact';
 export const VEIT_STEPPER_COMPACT_FROM = 5;
 
 /**
- * Darstellung des Steppers. `fitsBeside` kommt später aus der Passt-Messung (`useVeitFit`, Phase 0);
- * bis dahin `false`, also Wort unter der Zahl.
+ * Darstellung des Steppers. `fitsBeside` kommt aus der Passt-Messung (`veitStepperFitsBeside`): ab 5 Schritten
+ * kompakt, sonst Zahl und Wort nebeneinander, wenn alle Schritte so in die Zeile passen, sonst Wort unter der Zahl.
  */
 export function resolveVeitStepperMode(count: number, fitsBeside = false): VeitStepperMode {
   if (count >= VEIT_STEPPER_COMPACT_FROM) return 'compact';
   return fitsBeside ? 'beside' : 'below';
+}
+
+/**
+ * Passen alle Schritte mit Zahl und Wort nebeneinander in die Zeile? `need` ist die Breite der Messkopie (alle
+ * Schritte gleich breit wie der breiteste, mit Abständen), `available` die Innenbreite der Schrittanzeige.
+ */
+export function veitStepperFitsBeside(need: number, available: number): boolean {
+  return need > 0 && veitFits([need], 0, available);
 }
 
 export type VeitStepperNeighbours<T extends string = string> = {
@@ -66,10 +75,27 @@ export function formatVeitNumber(value: number, locale: string, digits = 2): str
   return separator === '.' ? text : text.replace('.', separator);
 }
 
+/** `layout="auto"`: ab dieser Containerbreite (px) Label · Regler · Zahl in einer Zeile. Fest (Grundregel 6). */
+export const VEIT_NUMBER_FIELD_INLINE_FROM_PX = 420;
+
+/** Tatsächliches Layout; `inlineFits` = Container mindestens `VEIT_NUMBER_FIELD_INLINE_FROM_PX` breit. */
+export function resolveVeitNumberFieldLayout(
+  layout: 'stacked' | 'inline' | 'auto',
+  inlineFits: boolean,
+): 'stacked' | 'inline' {
+  if (layout === 'auto') return inlineFits ? 'inline' : 'stacked';
+  return layout;
+}
+
 export function clampVeitNumber(value: number, min: number, max: number, integer = false): number {
   const next = integer ? Math.round(value) : value;
   return Math.min(max, Math.max(min, next));
 }
+
+// ── VeitDisclosureGroup ─────────────────────────────────────────────────────
+
+/** `expandWide`: ab dieser Containerbreite (px) alle Abschnitte offen im Raster. Fest (Grundregel 6). */
+export const VEIT_DISCLOSURE_WIDE_FROM_PX = 900;
 
 // ── VeitCodeInput ───────────────────────────────────────────────────────────
 

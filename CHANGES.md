@@ -164,6 +164,42 @@ Stand 2026-12-11. Siehe [docs/components/chat.md](docs/components/chat.md).
 - `theme.css`: Tokens `--veit-chat-bubble-max` (`max-w-chat-bubble`), `--veit-chat-composer-bottom`
   (`pb-chat-composer`) und Animation `animate-chat-dot`.
 - Nicht brechend. Hosts mit Chat ergänzen `@source` für `packages/react-chat/src`.
+## Designvorlagen: Phase 4b – Anmeldung und gemessene Formular-Bausteine
+
+Stand 2026-12-11. Siehe [docs/components/anmeldung.md](docs/components/anmeldung.md) und
+[docs/components/formular.md](docs/components/formular.md).
+
+- Neu in `@veit/react-auth`: `VeitAuthLayout` (Rahmen aller Anmeldeseiten: Kopfzeile `VeitHeaderBar` mit der Marke des
+  Hosts, Karte 440 px ab 480 px Seitenbreite, darunter randlos; Ziel-Zeile „Weiter zu …“ (`target`),
+  Identitäts-Chip (`identity`), `error`, `notice`, `loading`, `footer`, Rechtstext-Links `legal` mit Adressen aus dem
+  Host), Typ `VeitAuthFrame` (fester Teil je Host), Texte `veitAuthLayoutTexts` (de/en), Konstanten
+  `VEIT_AUTH_CARD_FRAMED_FROM_PX` (480), `VEIT_AUTH_RESEND_COOLDOWN_SECONDS` (60), `VEIT_AUTH_CODE_LENGTH` (6),
+  `veitAuthLinkClass`. Tests mit `pnpm --filter @veit/react-auth test`.
+- `@veit/react-auth`-Formulare stehen im `VeitAuthLayout` und nehmen `frame`: `LoginForm` mit `VeitCodeInput` und
+  „Code per E-Mail senden“ mit Wartezeit, `RegisterForm` und `ResetPasswordForm` mit `VeitPasswordField policy`
+  (`PASSWORD_MIN_LENGTH` statt fest `minLength={10}`; Absenden erst mit erfüllten Regeln), Einwilligung als
+  `VeitCheckbox` (Link auf `frame.legal.privacyUrl`; `renderPrivacyConsent` ist jetzt optional),
+  `ForgotPasswordForm` mit „Erneut senden“ (Wartezeit) und Chip, `VerifyEmailView` im Rahmen. Neue Texte:
+  `auth.verify_title`, `auth.privacy_agree_before`, `auth.privacy_link`, `auth.privacy_agree_after`, `auth.resend`,
+  `auth.forgot_spam_hint`.
+- `VeitSsoLoginPage`, `VeitSsoAccountRedirect`, `veitSsoRoutes`: optional `frame`; Warte- und Fehlerseite stehen im
+  `VeitAuthLayout`.
+- `VeitStepper`: Zahl und Wort nebeneinander, wenn alle Schritte so passen (Passt-Messung über `useVeitFit`,
+  `veitStepperFitsBeside`). `VeitStepperSwipeArea` wischt mit `useVeitSwipe` zwischen den Schritten.
+- `VeitNumberField layout="auto"`: `inline` ab 420 px eigener Breite (`VEIT_NUMBER_FIELD_INLINE_FROM_PX`,
+  `resolveVeitNumberFieldLayout`).
+- `VeitDisclosureGroup expandWide`: ab 900 px Gruppenbreite alle Abschnitte offen im Raster
+  (`VEIT_DISCLOSURE_WIDE_FROM_PX`). Verschachtelte `VeitDisclosure` gehören nicht mehr zur äußeren Gruppe (vorher
+  konnte ein innerer Abschnitt im Akkordeon den äußeren zuklappen).
+- `VeitOptionPickerDialog anchor`: unter 700 px Fensterbreite Sheet statt Popover (`veitAnchoredAsSheet`,
+  `VEIT_ANCHORED_SHEET_BELOW_PX` in `@veit/react-dialog`, gleich `VEIT_CONTAINER_STAGE_MEDIUM_PX`, per Test geprüft).
+- Fundament: `useVeitWidthAtLeast(minPx)` und `veitWidthAtLeast(width, minPx, previous?)` für feste Einzelgrenzen mit
+  der Hysterese der Containerstufen. `theme.css`: Token `--veit-auth-card` (27.5rem, `max-w-auth-card`).
+- **Brechend (Optik/Verhalten, API kompatibel):** Die `@veit/react-auth`-Formulare und SSO-Seiten sehen anders aus
+  (Kopfzeile, Karte, Links unter der Karte statt in ihr); `renderFooter` steht unter der Karte, `renderSkipToMain` wird
+  ignoriert (der Rahmen hat den Sprunglink), `renderLogo` ist veraltet (Alias für `frame.brand`, erscheint jetzt in der
+  Kopfzeile). `PasswordLoginForm` zeigt Fehler als `VeitAlert`. `RegisterForm` ohne `renderPrivacyConsent` zeigt die
+  eingebaute Einwilligung. `ResetPasswordForm` `renderFooter` bekommt `saved`.
 
 ## Designvorlagen: Phase 0 – Fundament
 

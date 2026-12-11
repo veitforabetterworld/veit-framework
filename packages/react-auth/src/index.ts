@@ -7,6 +7,24 @@ export type { PasswordLoginFormProps } from './forms.js';
 export type { AuthClient, AuthLoginResult, AuthRegisterInput, AuthMfaMethod } from './types.js';
 export { VerifyEmailView } from './VerifyEmailView.js';
 export {
+  VeitAuthLayout,
+  veitAuthLinkClass,
+  type VeitAuthFrame,
+  type VeitAuthIdentity,
+  type VeitAuthLayoutProps,
+  type VeitAuthLegalLinks,
+  type VeitAuthTarget,
+} from './VeitAuthLayout.js';
+export {
+  VEIT_AUTH_CARD_FRAMED_FROM_PX,
+  VEIT_AUTH_CODE_LENGTH,
+  VEIT_AUTH_RESEND_COOLDOWN_SECONDS,
+  veitAuthLayoutTexts,
+  veitAuthLayoutTextsFor,
+  type VeitAuthLayoutLocale,
+  type VeitAuthLayoutTexts,
+} from './veitAuthLayoutTexts.js';
+export {
   createOidcAuthClient,
   useVeitSsoLoginHref,
   VEIT_SSO_DEFAULT_PATHS,

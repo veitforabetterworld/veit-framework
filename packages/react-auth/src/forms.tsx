@@ -1,50 +1,66 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { VeitPasswordField, veitInputClass } from '@veit/react-controls';
+import {
+  VeitAlert,
+  VeitButton,
+  VeitCheckbox,
+  VeitCodeInput,
+  VeitField,
+  VeitInput,
+  VeitPasswordField,
+  veitInputClass,
+} from '@veit/react-controls';
+import { PASSWORD_MIN_LENGTH } from '@veit/password-policy/types';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './AuthContext.js';
 import { useRedirectIfAuthenticated } from './useRedirectIfAuthenticated.js';
 import { resolvePostLoginPath } from './postLoginPath.js';
+import { VeitAuthLayout, veitAuthLinkClass, type VeitAuthFrame } from './VeitAuthLayout.js';
+import { VEIT_AUTH_CODE_LENGTH, VEIT_AUTH_RESEND_COOLDOWN_SECONDS } from './veitAuthLayoutTexts.js';
 
 type TFunction = (key: string) => string;
 
-type AuthFrameProps = {
-  children: React.ReactNode;
+/** Regeln für neue Passwörter, dieselben wie auf dem Server (`@veit/password-policy`). */
+const NEW_PASSWORD_POLICY = { minLength: PASSWORD_MIN_LENGTH } as const;
+
+/** Gemeinsame Props des Rahmens aller Formulare. */
+type FrameProps = {
+  /**
+   * Kopfzeile, Ziel, Rechtstexte und Sprache des Rahmens (`VeitAuthLayout`). Für jede Anmeldeseite eines Hosts gleich,
+   * meist einmal als Konstante gebaut.
+   */
+  frame?: VeitAuthFrame;
+  /** @deprecated `frame.brand` (Marke in der Kopfzeile); wird genutzt, solange `frame.brand` fehlt. */
   renderLogo?: () => React.ReactNode;
+  /** @deprecated Der Rahmen hat den Sprunglink selbst (`VeitSkipToMain`); wird ignoriert. */
   renderSkipToMain?: () => React.ReactNode;
-  mainClassName?: string;
 };
 
-function AuthFrame({ children, renderLogo, renderSkipToMain, mainClassName }: AuthFrameProps) {
-  return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
-      {renderSkipToMain?.()}
-      <main id="main-content" tabIndex={-1} className={mainClassName ?? 'outline-none rounded-sm w-full max-w-sm'}>
-        {renderLogo && <div className="flex justify-center mb-8 text-foreground">{renderLogo()}</div>}
-        {children}
-      </main>
-    </div>
-  );
+function frameProps({ frame, renderLogo }: FrameProps): VeitAuthFrame {
+  return { ...frame, brand: frame?.brand ?? renderLogo?.() };
+}
+
+/** Wartezeit des Erneut-senden-Knopfs: erst nach dem ersten Senden. */
+function resendCooldown(sent: boolean): number | undefined {
+  return sent ? VEIT_AUTH_RESEND_COOLDOWN_SECONDS : undefined;
 }
 
 export function LoginForm<User>({
   t,
   parseError,
   onSendMfaEmailCode,
-  renderLogo,
-  renderSkipToMain,
   renderFooter,
   afterLoginPath = '/',
-}: {
+  ...frameRest
+}: FrameProps & {
   /** Where to go after login when neither router state nor ?next= names a page. */
   afterLoginPath?: string;
   t: TFunction;
   parseError: (error: unknown) => string;
   onSendMfaEmailCode?: (token: string) => Promise<string | null>;
-  renderLogo?: () => React.ReactNode;
-  renderSkipToMain?: () => React.ReactNode;
-  /** Unter dem Formular (z. B. Links zu Registrierung / Passwort vergessen), innerhalb der Auth-Karte sichtbar. */
+  /** Unter der Karte (z. B. Links zu Registrierung / Passwort vergessen). */
   renderFooter?: () => React.ReactNode;
 }) {
+  const frame = frameProps(frameRest);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +74,7 @@ export function LoginForm<User>({
   const [mfaMethods, setMfaMethods] = useState<string[]>([]);
   const [mfaCode, setMfaCode] = useState('');
   const [mfaEmailHint, setMfaEmailHint] = useState<string | null>(null);
+  const [mfaEmailSent, setMfaEmailSent] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,36 +99,49 @@ export function LoginForm<User>({
     }
   }, [searchParams, setSearchParams]);
 
-  const submit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const run = async (work: () => Promise<void>) => {
+    if (submitting) return;
     setError(null);
     setMfaEmailHint(null);
     setSubmitting(true);
     try {
-      if (!mfaStep) {
-        const res = await login(email, password);
-        if (res.needsMfa) {
-          setMfaToken(res.mfaToken);
-          setMfaMethods(res.mfaMethods);
-          setMfaStep(true);
-          setMfaCode('');
-          return;
-        }
-        navigate(returnPath, { replace: true });
-        return;
-      }
-      const code = mfaCode.replace(/\s/g, '');
-      if (!/^\d{6}$/.test(code)) {
-        setError(t('auth.mfa_invalid'));
-        return;
-      }
-      await completeMfaLogin(mfaToken, code);
-      navigate(returnPath, { replace: true });
+      await work();
     } catch (err) {
       setError(parseError(err));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** Zweiter Schritt; auch direkt aus `onComplete` des Code-Felds (dort ist der neue Code noch nicht im State). */
+  const verifyCode = (code: string) =>
+    run(async () => {
+      if (code.length !== VEIT_AUTH_CODE_LENGTH) {
+        setError(t('auth.mfa_invalid'));
+        return;
+      }
+      await completeMfaLogin(mfaToken, code);
+      navigate(returnPath, { replace: true });
+    });
+
+  const submit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (mfaStep) {
+      void verifyCode(mfaCode);
+      return;
+    }
+    void run(async () => {
+      const res = await login(email, password);
+      if (res.needsMfa) {
+        setMfaToken(res.mfaToken);
+        setMfaMethods(res.mfaMethods);
+        setMfaStep(true);
+        setMfaCode('');
+        setMfaEmailSent(false);
+        return;
+      }
+      navigate(returnPath, { replace: true });
+    });
   };
 
   const sendMfaEmailCode = async () => {
@@ -122,6 +152,7 @@ export function LoginForm<User>({
     try {
       const key = await onSendMfaEmailCode(mfaToken);
       setMfaEmailHint(key ? t(key) : t('auth.mfa_email_sent'));
+      setMfaEmailSent(true);
     } catch (err) {
       setError(parseError(err));
     } finally {
@@ -129,23 +160,32 @@ export function LoginForm<User>({
     }
   };
 
+  const backToPassword = () => {
+    setMfaStep(false);
+    setMfaCode('');
+    setError(null);
+    setMfaEmailHint(null);
+  };
+
   if (blockGuestPage) {
-    return <div className="min-h-screen flex items-center justify-center bg-background p-4">{t('common.loading')}</div>;
+    return <VeitAuthLayout {...frame} title={t('auth.login')} loading={{ label: t('common.loading') }} />;
   }
 
   return (
-    <AuthFrame renderLogo={renderLogo} renderSkipToMain={renderSkipToMain}>
-      <h1 className="heading-1 mb-6">{mfaStep ? t('auth.mfa_login_title') : t('auth.login')}</h1>
-      {verifiedMessage === 'success' && <div className="alert-success text-sm mb-4">{t('auth.verification_success')}</div>}
-      {verifiedMessage === 'invalid' && <div className="alert-warning text-sm mb-4">{t('auth.verification_invalid')}</div>}
-      <form onSubmit={submit} className="space-y-4">
-        {error && <div className="alert-error text-sm">{error}</div>}
-        {mfaEmailHint && <div className="alert-success text-sm">{mfaEmailHint}</div>}
+    <VeitAuthLayout
+      {...frame}
+      title={mfaStep ? t('auth.mfa_login_title') : t('auth.login')}
+      identity={mfaStep && email ? { label: email, onChange: backToPassword } : null}
+      error={error}
+      notice={mfaEmailHint ?? (verifiedMessage === 'success' ? t('auth.verification_success') : null)}
+      footer={renderFooter?.()}
+    >
+      {verifiedMessage === 'invalid' ? <VeitAlert variant="warning">{t('auth.verification_invalid')}</VeitAlert> : null}
+      <form onSubmit={submit} className="flex flex-col gap-4">
         {!mfaStep ? (
           <>
-            <div>
-              <label htmlFor="login-email" className="label">{t('account.email')}</label>
-              <input
+            <VeitField label={t('account.email')} htmlFor="login-email">
+              <VeitInput
                 id="login-email"
                 type="text"
                 inputMode="email"
@@ -156,11 +196,9 @@ export function LoginForm<User>({
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="username"
-                className={veitInputClass}
               />
-            </div>
-            <div>
-              <label htmlFor="login-password" className="label">{t('account.password')}</label>
+            </VeitField>
+            <VeitField label={t('account.password')} htmlFor="login-password">
               <VeitPasswordField
                 id="login-password"
                 showPasswordLabel={t('common.show_password')}
@@ -172,29 +210,41 @@ export function LoginForm<User>({
                 autoComplete="current-password"
                 className={veitInputClass}
               />
-            </div>
+            </VeitField>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">{t('auth.mfa_login_hint')}</p>
-            <div>
-              <label htmlFor="mfa-code" className="label">{t('auth.mfa_code_label')}</label>
-              <input id="mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={`${veitInputClass} tracking-widest font-mono`} placeholder="000000" />
-            </div>
-            {mfaMethods.includes('email') && onSendMfaEmailCode && (
-              <button type="button" disabled={submitting} onClick={() => void sendMfaEmailCode()} className="w-full btn-secondary py-2 text-sm">
+            <p className="m-0 text-sm text-muted-foreground">{t('auth.mfa_login_hint')}</p>
+            <VeitCodeInput
+              id="mfa-code"
+              label={t('auth.mfa_code_label')}
+              length={VEIT_AUTH_CODE_LENGTH}
+              groupAfter={3}
+              autoFocus
+              value={mfaCode}
+              onChange={setMfaCode}
+              onComplete={(code) => void verifyCode(code)}
+              disabled={submitting}
+            />
+            {mfaMethods.includes('email') && onSendMfaEmailCode ? (
+              <VeitButton
+                variant="secondary"
+                className="w-full"
+                disabled={submitting}
+                cooldownSeconds={resendCooldown(mfaEmailSent)}
+                locale={frame.locale}
+                onClick={() => void sendMfaEmailCode()}
+              >
                 {t('auth.mfa_send_code_email')}
-              </button>
-            )}
-            <button type="button" onClick={() => setMfaStep(false)} className="w-full text-sm text-muted-foreground hover:text-foreground">
-              {t('auth.mfa_back')}
-            </button>
+              </VeitButton>
+            ) : null}
           </>
         )}
-        <button type="submit" disabled={submitting} className="w-full btn-primary py-2.5">{mfaStep ? t('auth.mfa_verify') : t('auth.login')}</button>
+        <VeitButton type="submit" className="w-full" disabled={submitting}>
+          {mfaStep ? t('auth.mfa_verify') : t('auth.login')}
+        </VeitButton>
       </form>
-      {renderFooter?.()}
-    </AuthFrame>
+    </VeitAuthLayout>
   );
 }
 
@@ -202,22 +252,24 @@ export function RegisterForm<User>({
   t,
   parseError,
   onSuggestPassword,
-  renderLogo,
-  renderSkipToMain,
   renderPrivacyConsent,
   renderFooter,
   afterRegisterPath = '/',
-}: {
+  ...frameRest
+}: FrameProps & {
   /** Where to go after registering when neither router state nor ?next= names a page. */
   afterRegisterPath?: string;
   t: TFunction;
   parseError: (error: unknown) => string;
   onSuggestPassword?: () => Promise<string>;
-  renderLogo?: () => React.ReactNode;
-  renderSkipToMain?: () => React.ReactNode;
-  renderPrivacyConsent: (checked: boolean, onCheckedChange: (next: boolean) => void) => React.ReactNode;
+  /**
+   * Eigene Einwilligung. Ohne: `VeitCheckbox` „Ich habe die Datenschutzerklärung gelesen …“ mit Link auf
+   * `frame.legal.privacyUrl`.
+   */
+  renderPrivacyConsent?: (checked: boolean, onCheckedChange: (next: boolean) => void) => React.ReactNode;
   renderFooter?: () => React.ReactNode;
 }) {
+  const frame = frameProps(frameRest);
   const { register } = useAuth<User>();
   const blockGuestPage = useRedirectIfAuthenticated<User>(afterRegisterPath);
   const navigate = useNavigate();
@@ -274,48 +326,107 @@ export function RegisterForm<User>({
     }
   };
 
-  if (blockGuestPage) return <div className="min-h-screen flex items-center justify-center bg-background p-4">{t('common.loading')}</div>;
+  if (blockGuestPage) {
+    return <VeitAuthLayout {...frame} title={t('auth.register')} loading={{ label: t('common.loading') }} />;
+  }
+
+  const privacyUrl = frame.legal?.privacyUrl;
+  const consent = renderPrivacyConsent ? (
+    renderPrivacyConsent(agreePrivacy, setAgreePrivacy)
+  ) : (
+    <VeitCheckbox
+      checked={agreePrivacy}
+      onCheckedChange={setAgreePrivacy}
+      required
+      label={
+        <>
+          {t('auth.privacy_agree_before')}
+          {privacyUrl ? (
+            <a href={privacyUrl} target="_blank" rel="noreferrer" className={veitAuthLinkClass}>
+              {t('auth.privacy_link')}
+            </a>
+          ) : (
+            t('auth.privacy_link')
+          )}
+          {t('auth.privacy_agree_after')}
+        </>
+      }
+    />
+  );
 
   return (
-    <AuthFrame renderLogo={renderLogo} renderSkipToMain={renderSkipToMain}>
-      <>
-        <h1 className="heading-1 mb-6">{t('auth.register')}</h1>
-        <form onSubmit={submit} className="space-y-4">
-          {error && <div className="alert-error text-sm">{error}</div>}
-          <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required autoComplete="given-name" className={veitInputClass} placeholder={t('account.first_name')} />
-          <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" className={veitInputClass} placeholder={t('account.last_name')} />
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className={veitInputClass} placeholder={t('account.email')} />
-          <div>
-            <VeitPasswordField
-              showPasswordLabel={t('common.show_password')}
-              hidePasswordLabel={t('common.hide_password')}
-              visible={passwordVisible}
-              onVisibleChange={setPasswordVisible}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+    <VeitAuthLayout {...frame} title={t('auth.register')} error={error} footer={renderFooter?.()}>
+      <form onSubmit={submit} className="@container flex flex-col gap-4">
+        {/* Namen nebeneinander, sobald die Karte breit genug ist (auch randlos auf dem Telefon). */}
+        <div className="grid gap-4 @xs:grid-cols-2">
+          <VeitField label={t('account.first_name')} htmlFor="register-first-name">
+            <VeitInput
+              id="register-first-name"
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
               required
-              minLength={10}
-              autoComplete="new-password"
-              className={veitInputClass}
-              placeholder={t('auth.password_min_length_label')}
+              autoComplete="given-name"
             />
-            {onSuggestPassword && (
-              <button
-                type="button"
-                disabled={suggestingPassword || submitting}
-                onClick={() => void suggestPassword()}
-                className="mt-2 w-full btn-secondary py-2 text-sm"
-              >
-                {t('auth.suggest_password')}
-              </button>
-            )}
-          </div>
-          {renderPrivacyConsent(agreePrivacy, setAgreePrivacy)}
-          <button type="submit" disabled={submitting} className="w-full btn-primary py-2.5">{t('auth.register')}</button>
-        </form>
-      </>
-      {renderFooter?.()}
-    </AuthFrame>
+          </VeitField>
+          <VeitField label={t('account.last_name')} htmlFor="register-last-name">
+            <VeitInput
+              id="register-last-name"
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              required
+              autoComplete="family-name"
+            />
+          </VeitField>
+        </div>
+        <VeitField label={t('account.email')} htmlFor="register-email">
+          <VeitInput
+            id="register-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+          />
+        </VeitField>
+        <VeitField label={t('account.password')} htmlFor="register-password">
+          <VeitPasswordField
+            id="register-password"
+            showPasswordLabel={t('common.show_password')}
+            hidePasswordLabel={t('common.hide_password')}
+            visible={passwordVisible}
+            onVisibleChange={setPasswordVisible}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            policy={NEW_PASSWORD_POLICY}
+            locale={frame.locale}
+            autoComplete="new-password"
+            className={veitInputClass}
+          />
+          {onSuggestPassword ? (
+            <VeitButton
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              disabled={suggestingPassword || submitting}
+              onClick={() => void suggestPassword()}
+            >
+              {t('auth.suggest_password')}
+            </VeitButton>
+          ) : null}
+        </VeitField>
+        {consent}
+        <VeitButton
+          type="submit"
+          className="w-full"
+          disabled={submitting || password.length < PASSWORD_MIN_LENGTH || !agreePrivacy}
+        >
+          {t('auth.register')}
+        </VeitButton>
+      </form>
+    </VeitAuthLayout>
   );
 }
 
@@ -323,25 +434,22 @@ export function ForgotPasswordForm<User>({
   t,
   parseError,
   onRequestReset,
-  renderLogo,
-  renderSkipToMain,
   renderFooter,
-}: {
+  ...frameRest
+}: FrameProps & {
   t: TFunction;
   parseError: (error: unknown) => string;
   onRequestReset: (email: string) => Promise<void>;
-  renderLogo?: () => React.ReactNode;
-  renderSkipToMain?: () => React.ReactNode;
   renderFooter?: () => React.ReactNode;
 }) {
+  const frame = frameProps(frameRest);
   const blockGuestPage = useRedirectIfAuthenticated<User>();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const submit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const send = async () => {
     setError(null);
     setSubmitting(true);
     try {
@@ -354,23 +462,60 @@ export function ForgotPasswordForm<User>({
     }
   };
 
-  if (blockGuestPage) return <div className="min-h-screen flex items-center justify-center bg-background p-4">{t('common.loading')}</div>;
+  if (blockGuestPage) {
+    return <VeitAuthLayout {...frame} title={t('auth.forgot_password')} loading={{ label: t('common.loading') }} />;
+  }
 
   return (
-    <AuthFrame renderLogo={renderLogo} renderSkipToMain={renderSkipToMain}>
-      <h1 className="heading-1 mb-2">{t('auth.forgot_password')}</h1>
-      <p className="muted mb-6">{t('auth.forgot_password_hint')}</p>
+    <VeitAuthLayout
+      {...frame}
+      title={t('auth.forgot_password')}
+      identity={success ? { label: email, onChange: () => setSuccess(false) } : null}
+      error={error}
+      notice={success ? t('auth.password_reset_email_sent') : null}
+      footer={renderFooter?.()}
+    >
       {success ? (
-        <div className="alert-success text-sm mb-4">{t('auth.password_reset_email_sent')}</div>
+        <>
+          <p className="m-0 text-sm text-muted-foreground">{t('auth.forgot_spam_hint')}</p>
+          <VeitButton
+            variant="secondary"
+            className="w-full"
+            disabled={submitting}
+            cooldownSeconds={VEIT_AUTH_RESEND_COOLDOWN_SECONDS}
+            locale={frame.locale}
+            onClick={() => void send()}
+          >
+            {t('auth.resend')}
+          </VeitButton>
+        </>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
-          {error && <div className="alert-error text-sm">{error}</div>}
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className={veitInputClass} />
-          <button type="submit" disabled={submitting} className="w-full btn-primary py-2.5">{t('auth.send_reset_link')}</button>
-        </form>
+        <>
+          <p className="m-0 text-sm text-muted-foreground">{t('auth.forgot_password_hint')}</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <VeitField label={t('account.email')} htmlFor="forgot-email">
+              <VeitInput
+                id="forgot-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+              />
+            </VeitField>
+            <VeitButton type="submit" className="w-full" disabled={submitting}>
+              {t('auth.send_reset_link')}
+            </VeitButton>
+          </form>
+        </>
       )}
-      {renderFooter?.()}
-    </AuthFrame>
+    </VeitAuthLayout>
   );
 }
 
@@ -379,16 +524,17 @@ export function ResetPasswordForm({
   parseError,
   onConfirmReset,
   token,
-  renderLogo,
-  renderSkipToMain,
-}: {
+  renderFooter,
+  ...frameRest
+}: FrameProps & {
   t: TFunction;
   parseError: (error: unknown) => string;
   onConfirmReset: (token: string, password: string) => Promise<void>;
   token?: string | null;
-  renderLogo?: () => React.ReactNode;
-  renderSkipToMain?: () => React.ReactNode;
+  /** Unter der Karte, z. B. „Jetzt anmelden“ nach dem Speichern. */
+  renderFooter?: (saved: boolean) => React.ReactNode;
 }) {
+  const frame = frameProps(frameRest);
   const [searchParams] = useSearchParams();
   const tokenFromUrl = useMemo(() => (searchParams.get('token') ?? '').trim(), [searchParams]);
   const effectiveToken = (token ?? tokenFromUrl).trim();
@@ -413,28 +559,42 @@ export function ResetPasswordForm({
   };
 
   return (
-    <AuthFrame renderLogo={renderLogo} renderSkipToMain={renderSkipToMain}>
-      <h1 className="heading-1 mb-2">{t('auth.reset_password')}</h1>
-      <p className="muted mb-6">{t('auth.reset_password_hint')}</p>
-      {success ? (
-        <div className="alert-success text-sm mb-4">{t('auth.password_reset_success')}</div>
-      ) : (
-        <form onSubmit={submit} className="space-y-4">
-          {error && <div className="alert-error text-sm">{error}</div>}
-          <VeitPasswordField
-            showPasswordLabel={t('common.show_password')}
-            hidePasswordLabel={t('common.hide_password')}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={10}
-            autoComplete="new-password"
-            className={veitInputClass}
-          />
-          <button type="submit" disabled={submitting} className="w-full btn-primary py-2.5">{t('auth.set_new_password')}</button>
-        </form>
+    <VeitAuthLayout
+      {...frame}
+      title={t('auth.reset_password')}
+      error={error}
+      notice={success ? t('auth.password_reset_success') : null}
+      footer={renderFooter?.(success)}
+    >
+      {success ? null : (
+        <>
+          <p className="m-0 text-sm text-muted-foreground">{t('auth.reset_password_hint')}</p>
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <VeitField label={t('account.password')} htmlFor="reset-password">
+              <VeitPasswordField
+                id="reset-password"
+                showPasswordLabel={t('common.show_password')}
+                hidePasswordLabel={t('common.hide_password')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                policy={NEW_PASSWORD_POLICY}
+                locale={frame.locale}
+                autoComplete="new-password"
+                className={veitInputClass}
+              />
+            </VeitField>
+            <VeitButton
+              type="submit"
+              className="w-full"
+              disabled={submitting || password.length < PASSWORD_MIN_LENGTH}
+            >
+              {t('auth.set_new_password')}
+            </VeitButton>
+          </form>
+        </>
       )}
-    </AuthFrame>
+    </VeitAuthLayout>
   );
 }
 
@@ -478,29 +638,24 @@ export function PasswordLoginForm({
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-4">
-      {error ? (
-        <p className="text-destructive text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <label className="label" htmlFor={id}>
-        {passwordLabel}
-      </label>
-      <VeitPasswordField
-        id={id}
-        showPasswordLabel={showPasswordLabel}
-        hidePasswordLabel={hidePasswordLabel}
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        disabled={submitting}
-        required
-        className={veitInputClass}
-      />
-      <button type="submit" className="btn-primary w-full" disabled={submitting || password.length === 0}>
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+      {error ? <VeitAlert variant="error">{error}</VeitAlert> : null}
+      <VeitField label={passwordLabel} htmlFor={id}>
+        <VeitPasswordField
+          id={id}
+          showPasswordLabel={showPasswordLabel}
+          hidePasswordLabel={hidePasswordLabel}
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          disabled={submitting}
+          required
+          className={veitInputClass}
+        />
+      </VeitField>
+      <VeitButton type="submit" className="w-full" disabled={submitting || password.length === 0}>
         {submitting ? busyLabel : submitLabel}
-      </button>
+      </VeitButton>
     </form>
   );
 }

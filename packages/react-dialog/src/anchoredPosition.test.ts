@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { resolveVeitAnchoredPosition } from './anchoredPosition.js';
+import { resolveVeitAnchoredPosition, VEIT_ANCHORED_SHEET_BELOW_PX, veitAnchoredAsSheet } from './anchoredPosition.js';
 
 const viewport = { width: 1000, height: 800 };
 const panel = { width: 300, height: 200 };
@@ -36,5 +36,23 @@ describe('resolveVeitAnchoredPosition', () => {
       resolveVeitAnchoredPosition({ x: 0, y: 0, width: 0, height: 0 }, { width: 1200, height: 900 }, viewport),
       { left: 8, top: 8 },
     );
+  });
+});
+
+describe('veitAnchoredAsSheet', () => {
+  it('is a sheet below the compact boundary (700 px)', () => {
+    assert.equal(VEIT_ANCHORED_SHEET_BELOW_PX, 700);
+    assert.equal(veitAnchoredAsSheet(375), true);
+    assert.equal(veitAnchoredAsSheet(699), true);
+    assert.equal(veitAnchoredAsSheet(700), false);
+    assert.equal(veitAnchoredAsSheet(1280), false);
+  });
+
+  it('keeps the popover until more than 8 px below the boundary', () => {
+    assert.equal(veitAnchoredAsSheet(695, false), false);
+    assert.equal(veitAnchoredAsSheet(692, false), false);
+    assert.equal(veitAnchoredAsSheet(691.9, false), true);
+    assert.equal(veitAnchoredAsSheet(695, true), true);
+    assert.equal(veitAnchoredAsSheet(700, true), false);
   });
 });

@@ -68,6 +68,21 @@ Für Feinheiten ohne Strukturwechsel (z. B. die Mindestbreite eines Rasters je S
 Container-Query-Varianten: `@container` am Rahmen, dann `@stage-medium:` und `@stage-wide:` an den Kindern. Diese
 Varianten haben keine Hysterese; was zwischen Layouts umschaltet, nimmt den Hook.
 
+## `useVeitWidthAtLeast`
+
+Für Bausteine mit **einer** festen Grenze statt der drei Stufen (z. B. `VeitNumberField` inline ab 420 px,
+`VeitDisclosureGroup expandWide` ab 900 px, `VeitAuthLayout` Karte ab 480 px):
+
+```ts
+const { ref, atLeast } = useVeitWidthAtLeast(VEIT_NUMBER_FIELD_INLINE_FROM_PX);
+<div ref={ref}>{atLeast ? <Inline /> : <Stacked />}</div>
+```
+
+Misst die Innenbreite des Elements hinter `ref` (über `useVeitFit` ohne Messkopien), mit derselben Hysterese wie die
+Stufen (aufwärts genau an der Grenze, abwärts erst mehr als 8 px darunter). Vor der ersten Messung `false`. Die Grenze
+ist eine Konstante des Bausteins, kein Prop. Reine Funktion: `veitWidthAtLeast(width, minPx, previous?)` (getestet in
+`veitContainerStage.test.ts`).
+
 ## `useVeitFit`
 
 Die Passt-Messung aus `VeitHeaderBar`, als allgemeiner Hook: Der Baustein rendert jede Stufe einmal als unsichtbare

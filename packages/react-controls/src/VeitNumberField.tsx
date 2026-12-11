@@ -1,6 +1,13 @@
 import { useEffect, useId, useState } from 'react';
 import { VeitRange } from './VeitRange.js';
-import { clampVeitNumber, formatVeitNumber, parseVeitNumber } from './veitFormLogic.js';
+import { useVeitWidthAtLeast } from './useVeitWidthAtLeast.js';
+import {
+  clampVeitNumber,
+  formatVeitNumber,
+  parseVeitNumber,
+  resolveVeitNumberFieldLayout,
+  VEIT_NUMBER_FIELD_INLINE_FROM_PX,
+} from './veitFormLogic.js';
 
 export type VeitNumberFieldChange = {
   /** `range` beim Ziehen am Regler, `input` beim Tippen. */
@@ -29,7 +36,10 @@ export type VeitNumberFieldProps = {
   disabled?: boolean;
   /** `field`: Zahl + Einheit + Regler; `simple`: nur Regler mit Wert in Worten (`valueText`). */
   variant?: 'field' | 'simple';
-  /** `stacked`: Label und Zahl, Regler darunter; `inline`: Label | Regler | Zahl; `auto`: nach Containerbreite. */
+  /**
+   * `stacked`: Label und Zahl, Regler darunter; `inline`: Label | Regler | Zahl; `auto` (Standard): `inline` ab 420 px
+   * Breite des eigenen Containers, sonst `stacked`.
+   */
   layout?: 'stacked' | 'inline' | 'auto';
   /** Wert in Worten rechts neben dem Label (`simple`), z. B. „deutlich“ oder „18 cm“. */
   valueText?: (value: number) => string;
@@ -73,6 +83,8 @@ export function VeitNumberField({
   const lang = locale ?? documentLocale();
   const shown = (v: number) => formatVeitNumber(v, lang, integer ? 0 : digits);
   const [text, setText] = useState(() => shown(value));
+  // Gemessen wird das Feld selbst (es nimmt die Breite seines Containers ein).
+  const { ref: rootRef, atLeast: inlineFits } = useVeitWidthAtLeast(VEIT_NUMBER_FIELD_INLINE_FROM_PX);
 
   // Fremde Änderungen (Regler, Laden, Rückgängig) übernehmen, ohne die laufende Eingabe zu stören.
   useEffect(() => {
@@ -108,7 +120,7 @@ export function VeitNumberField({
 
   if (variant === 'simple') {
     return (
-      <div className={`flex flex-col gap-2 ${className}`.trim()}>
+      <div ref={rootRef} className={`flex flex-col gap-2 ${className}`.trim()}>
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor={id} className="text-base font-medium text-foreground">
             {label}
@@ -154,11 +166,9 @@ export function VeitNumberField({
     </label>
   );
 
-  // TODO(Phase 0): `auto` = `inline` ab ≈ 420 px Containerbreite (useVeitContainerStage/useVeitFit); bis dahin gestapelt.
-  const inline = layout === 'inline';
-  if (inline) {
+  if (resolveVeitNumberFieldLayout(layout, inlineFits) === 'inline') {
     return (
-      <div className={`flex flex-col gap-1 ${className}`.trim()}>
+      <div ref={rootRef} className={`flex flex-col gap-1 ${className}`.trim()}>
         <div className="flex items-center gap-3">
           <span className="w-1/3 min-w-0 shrink-0">{labelNode}</span>
           {range}
@@ -169,7 +179,7 @@ export function VeitNumberField({
     );
   }
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`.trim()}>
+    <div ref={rootRef} className={`flex flex-col gap-1.5 ${className}`.trim()}>
       <div className="flex items-center justify-between gap-3">
         {labelNode}
         {numberInput}

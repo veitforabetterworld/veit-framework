@@ -7,13 +7,17 @@ import {
   formatVeitCooldown,
   formatVeitNumber,
   parseVeitNumber,
+  resolveVeitNumberFieldLayout,
   resolveVeitStepperMode,
+  VEIT_DISCLOSURE_WIDE_FROM_PX,
+  VEIT_NUMBER_FIELD_INLINE_FROM_PX,
   sanitizeVeitCode,
   veitCodeSeparatorsAfter,
   veitDecimalSeparator,
   veitPasswordRulesMet,
   veitPasswordScore,
   veitPasswordStrengthFor,
+  veitStepperFitsBeside,
   veitStepperNeighbours,
 } from './veitFormLogic.ts';
 import { veitFormTexts, veitFormTextsFor } from './veitFormTexts.ts';
@@ -97,4 +101,26 @@ test('Passwort: Stärke und Regeln', () => {
 test('Texte: Sprache auflösen', () => {
   assert.equal(veitFormTextsFor('de-AT').stepper.progress(2, 5), '2 von 5');
   assert.equal(veitFormTextsFor('fr').stepper.progress(2, 5), '2 of 5');
+});
+
+test('Stepper: nebeneinander nur, wenn die Messkopie in die Zeile passt', () => {
+  assert.equal(veitStepperFitsBeside(0, 500), false);
+  assert.equal(veitStepperFitsBeside(480, 500), true);
+  assert.equal(veitStepperFitsBeside(500.4, 500), true);
+  assert.equal(veitStepperFitsBeside(501, 500), false);
+  assert.equal(resolveVeitStepperMode(4, veitStepperFitsBeside(480, 500)), 'beside');
+  assert.equal(resolveVeitStepperMode(4, veitStepperFitsBeside(620, 500)), 'below');
+  assert.equal(resolveVeitStepperMode(6, true), 'compact');
+});
+
+test('NumberField: auto ist inline ab 420 px, feste Layouts bleiben', () => {
+  assert.equal(VEIT_NUMBER_FIELD_INLINE_FROM_PX, 420);
+  assert.equal(resolveVeitNumberFieldLayout('auto', true), 'inline');
+  assert.equal(resolveVeitNumberFieldLayout('auto', false), 'stacked');
+  assert.equal(resolveVeitNumberFieldLayout('stacked', true), 'stacked');
+  assert.equal(resolveVeitNumberFieldLayout('inline', false), 'inline');
+});
+
+test('DisclosureGroup: expandWide ab 900 px', () => {
+  assert.equal(VEIT_DISCLOSURE_WIDE_FROM_PX, 900);
 });

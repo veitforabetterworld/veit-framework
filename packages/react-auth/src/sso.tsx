@@ -1,12 +1,13 @@
 import { useEffect, useMemo, type ReactElement, type ReactNode } from 'react';
 import { Link, Route, useLocation, useNavigate } from 'react-router-dom';
-import { AppShell, VeitButton, VeitSpinner, veitButtonClass } from '@veit/react-controls';
+import { VeitButton, veitButtonClass } from '@veit/react-controls';
 import { useOptionalAuth } from './AuthContext.js';
 import { veitLoginPathWithNext } from './ProtectedRoute.js';
 import { safeNextParam } from './postLoginPath.js';
 import { veitAuthT } from './messages.js';
 import { VeitApiError, veitFetchJson, type VeitWireUser } from './rest.js';
 import type { AuthClient } from './types.js';
+import { VeitAuthLayout, type VeitAuthFrame } from './VeitAuthLayout.js';
 
 /**
  * Single sign-on (server: `@veit/oidc-client`). Accounts live on the central account page; the app only knows its
@@ -113,11 +114,12 @@ export function VeitSsoLogin({
 }
 
 /**
- * The whole login page of an SSO app, the same in every app: no app frame, centred, design from
- * `@veit/react-controls`. Goes straight on to `loginUrl?next=…`; only after a refused login (`?sso_error=`) it shows
- * why, with „Erneut anmelden“ and a way back to the start page.
+ * The whole login page of an SSO app, the same in every app: the auth frame (`VeitAuthLayout`) without app frame.
+ * Goes straight on to `loginUrl?next=…` (spinner „Weiter zur Anmeldung …“); only after a refused login
+ * (`?sso_error=`) it shows why, with „Erneut anmelden“ and a way back to the start page. `frame`: header brand,
+ * legal links and locale of the app (optional).
  */
-export function VeitSsoLoginPage({ loginUrl, t: tProp }: { loginUrl: string; t?: Translate }) {
+export function VeitSsoLoginPage({ loginUrl, t: tProp, frame }: { loginUrl: string; t?: Translate; frame?: VeitAuthFrame }) {
   const t = tProp ?? documentT();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const error = params.get('sso_error');
@@ -127,30 +129,24 @@ export function VeitSsoLoginPage({ loginUrl, t: tProp }: { loginUrl: string; t?:
     if (!error) window.location.replace(target);
   }, [error, target]);
 
-  if (!error) return <VeitSsoWaiting label={t('auth.sso_redirecting')} />;
+  if (!error) return <VeitSsoWaiting label={t('auth.sso_redirecting')} title={t('auth.login')} frame={frame} />;
   const key = `auth.sso_error.${SSO_ERRORS.has(error) ? error : 'internal'}`;
   return (
-    <AppShell variant="center">
-      <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <p role="alert">{t(key)}</p>
-        <VeitButton onClick={() => window.location.assign(target)}>{t('auth.sso_retry')}</VeitButton>
-        <Link to="/" className={veitButtonClass('ghost')}>
+    <VeitAuthLayout {...frame} title={t('auth.login')} error={t(key)}>
+      <div className="flex flex-col gap-2">
+        <VeitButton className="w-full" onClick={() => window.location.assign(target)}>
+          {t('auth.sso_retry')}
+        </VeitButton>
+        <Link to="/" className={`${veitButtonClass('ghost')} w-full`}>
           {t('auth.sso_home')}
         </Link>
       </div>
-    </AppShell>
+    </VeitAuthLayout>
   );
 }
 
-function VeitSsoWaiting({ label }: { label: string }) {
-  return (
-    <AppShell variant="center">
-      <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status" aria-live="polite">
-        <VeitSpinner size="lg" />
-        <p>{label}</p>
-      </div>
-    </AppShell>
-  );
+function VeitSsoWaiting({ label, title, frame }: { label: string; title: string; frame?: VeitAuthFrame }) {
+  return <VeitAuthLayout {...frame} title={title} loading={{ label }} />;
 }
 
 /**
@@ -162,10 +158,12 @@ export function VeitSsoAccountRedirect({
   to,
   signedInTo,
   t: tProp,
+  frame,
 }: {
   to: string;
   signedInTo?: string;
   t?: Translate;
+  frame?: VeitAuthFrame;
 }) {
   const t = tProp ?? documentT();
   const auth = useOptionalAuth<unknown>();
@@ -179,13 +177,25 @@ export function VeitSsoAccountRedirect({
     else window.location.replace(to);
   }, [waiting, signedIn, signedInTo, to, navigate]);
 
-  return <VeitSsoWaiting label={t('auth.sso_redirecting')} />;
+  return <VeitSsoWaiting label={t('auth.sso_redirecting')} title={t('auth.login')} frame={frame} />;
 }
 
 /** The registration with the page's `?next=` (or `/`); signed-in visitors go to that page in the app. */
-function VeitSsoRegisterRedirect({ loginUrl, registerUrl, t }: { loginUrl: string; registerUrl?: string; t?: Translate }) {
+function VeitSsoRegisterRedirect({
+  loginUrl,
+  registerUrl,
+  t,
+  frame,
+}: {
+  loginUrl: string;
+  registerUrl?: string;
+  t?: Translate;
+  frame?: VeitAuthFrame;
+}) {
   const next = nextFromQuery(new URLSearchParams(useLocation().search));
-  return <VeitSsoAccountRedirect to={registerUrl ?? veitSsoRegisterUrl(loginUrl, next)} signedInTo={next} t={t} />;
+  return (
+    <VeitSsoAccountRedirect to={registerUrl ?? veitSsoRegisterUrl(loginUrl, next)} signedInTo={next} t={t} frame={frame} />
+  );
 }
 
 /** The old account paths of an app; `veitSsoRoutes` adds the given ones to these. */
@@ -220,6 +230,8 @@ export type VeitSsoRoutesOptions = {
   useT?: () => Translate;
   /** More paths per kind (aliases, e.g. English ones), added to `VEIT_SSO_DEFAULT_PATHS`. */
   paths?: VeitSsoRoutePaths;
+  /** Header brand, actions and legal links of the waiting and error pages (`VeitAuthLayout`). */
+  frame?: VeitAuthFrame;
 };
 
 /**
@@ -232,22 +244,32 @@ export type VeitSsoRoutesOptions = {
  *     {veitSsoRoutes({ loginUrl: `${API_BASE}/auth/login`, accountUrl: ACCOUNT_URL })}
  *   </Routes>
  */
-export function veitSsoRoutes({ loginUrl, accountUrl, registerUrl, t, useT, paths = {} }: VeitSsoRoutesOptions): ReactElement[] {
+export function veitSsoRoutes({
+  loginUrl,
+  accountUrl,
+  registerUrl,
+  t,
+  useT,
+  paths = {},
+  frame,
+}: VeitSsoRoutesOptions): ReactElement[] {
   const withT = (render: (t: Translate | undefined) => ReactNode) => <WithT t={t} useT={useT} render={render} />;
   const unique = (base: readonly string[], extra: readonly string[] = []) => [...new Set([...base, ...extra])];
   return [
     ...unique(VEIT_SSO_DEFAULT_PATHS.login, paths.login).map((path) => (
-      <Route key={`veit-sso:${path}`} path={path} element={withT((tt) => <VeitSsoLoginPage loginUrl={loginUrl} t={tt} />)} />
+      <Route key={`veit-sso:${path}`} path={path} element={withT((tt) => <VeitSsoLoginPage loginUrl={loginUrl} t={tt} frame={frame} />)} />
     )),
     ...unique(VEIT_SSO_DEFAULT_PATHS.register, paths.register).map((path) => (
       <Route
         key={`veit-sso:${path}`}
         path={path}
-        element={withT((tt) => <VeitSsoRegisterRedirect loginUrl={loginUrl} registerUrl={registerUrl} t={tt} />)}
+        element={withT((tt) => (
+          <VeitSsoRegisterRedirect loginUrl={loginUrl} registerUrl={registerUrl} t={tt} frame={frame} />
+        ))}
       />
     )),
     ...unique(VEIT_SSO_DEFAULT_PATHS.account, paths.account).map((path) => (
-      <Route key={`veit-sso:${path}`} path={path} element={withT((tt) => <VeitSsoAccountRedirect to={accountUrl} t={tt} />)} />
+      <Route key={`veit-sso:${path}`} path={path} element={withT((tt) => <VeitSsoAccountRedirect to={accountUrl} t={tt} frame={frame} />)} />
     )),
   ];
 }

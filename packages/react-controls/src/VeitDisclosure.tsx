@@ -1,9 +1,13 @@
 import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useVeitWidthAtLeast } from './useVeitWidthAtLeast.js';
+import { VEIT_DISCLOSURE_WIDE_FROM_PX } from './veitFormLogic.js';
 
 type GroupContext = {
   isOpen: (id: string) => boolean;
   toggle: (id: string) => void;
+  /** `expandWide` auf breitem Container: alle offen, Kopf ohne Aufklappen. */
+  expanded: boolean;
 };
 
 const VeitDisclosureGroupContext = createContext<GroupContext | null>(null);
@@ -13,15 +17,26 @@ export type VeitDisclosureGroupProps = {
   single?: boolean;
   /** Anfangs offene Abschnitte (`id` der `VeitDisclosure`). */
   defaultOpen?: string | readonly string[];
+  /**
+   * Auf breitem Container (ab 900 px, gemessen an der Gruppe) alle Abschnitte offen nebeneinander im Raster statt
+   * Akkordeon. Darunter wieder aufklappbar mit dem zuletzt gewählten Zustand.
+   */
+  expandWide?: boolean;
   children: ReactNode;
   className?: string;
 };
 
 /**
  * Gruppe aufklappbarer Abschnitte. Ohne `single` dürfen mehrere offen sein (Lampdesigner Profi), mit `single` ist es
- * ein Akkordeon (Brass Teil-Editor).
+ * ein Akkordeon (Brass Teil-Editor). Mit `expandWide` auf breitem Container alle offen im Raster.
  */
-export function VeitDisclosureGroup({ single = false, defaultOpen, children, className = '' }: VeitDisclosureGroupProps) {
+export function VeitDisclosureGroup({
+  single = false,
+  defaultOpen,
+  expandWide = false,
+  children,
+  className = '',
+}: VeitDisclosureGroupProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => {
     const initial = defaultOpen == null ? [] : typeof defaultOpen === 'string' ? [defaultOpen] : [...defaultOpen];
     return new Set(single ? initial.slice(0, 1) : initial);
@@ -38,11 +53,19 @@ export function VeitDisclosureGroup({ single = false, defaultOpen, children, cla
       }),
     [single],
   );
-  const value = useMemo<GroupContext>(() => ({ isOpen: (id) => open.has(id), toggle }), [open, toggle]);
-  // TODO(Phase 0): `expandWide` – ab ≈ 900 px Container alle offen als VeitGrid (useVeitContainerStage).
+  const { ref, atLeast } = useVeitWidthAtLeast(VEIT_DISCLOSURE_WIDE_FROM_PX);
+  const expanded = expandWide && atLeast;
+  const value = useMemo<GroupContext>(
+    () => ({ isOpen: (id) => expanded || open.has(id), toggle, expanded }),
+    [open, toggle, expanded],
+  );
+  // Breit: Raster mit den Begleitkarten-Maßen (höchstens 2 Spalten, Mindestbreite 22rem), wie `VeitGrid item="companion"`.
+  const layout = expanded ? 'grid grid-cols-veit-companion-wide items-start gap-grid-companion' : 'flex flex-col gap-2';
   return (
     <VeitDisclosureGroupContext.Provider value={value}>
-      <div className={`flex flex-col gap-2 ${className}`.trim()}>{children}</div>
+      <div ref={ref} className={`${layout} ${className}`.trim()}>
+        {children}
+      </div>
     </VeitDisclosureGroupContext.Provider>
   );
 }
@@ -84,35 +107,49 @@ export function VeitDisclosure({
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const open = group ? group.isOpen(key) : ownOpen;
   const toggle = () => (group ? group.toggle(key) : setOwnOpen((v) => !v));
+  const fixedOpen = group?.expanded === true;
   const buttonId = `${autoId}-button`;
   const panelId = `${autoId}-panel`;
+  const headInner = (
+    <>
+      {fixedOpen ? null : (
+        <ChevronDown
+          className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`}
+          aria-hidden
+        />
+      )}
+      {icon ? <span className="flex shrink-0 text-muted-foreground">{icon}</span> : null}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-semibold">{title}</span>
+          {badge ? <span className="shrink-0">{badge}</span> : null}
+        </span>
+        {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
+      </span>
+    </>
+  );
 
   return (
     <section
       className={`rounded-xl border border-border text-foreground ${nested ? 'bg-muted/40' : 'bg-card'} ${className}`.trim()}
     >
       <div className="flex min-h-12 items-center gap-2 pr-2">
-        <button
-          id={buttonId}
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={toggle}
-          className="flex min-h-12 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl py-2.5 pl-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronDown
-            className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`}
-            aria-hidden
-          />
-          {icon ? <span className="flex shrink-0 text-muted-foreground">{icon}</span> : null}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-semibold">{title}</span>
-              {badge ? <span className="shrink-0">{badge}</span> : null}
-            </span>
-            {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
-          </span>
-        </button>
+        {fixedOpen ? (
+          <div id={buttonId} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 py-2.5 pl-3.5">
+            {headInner}
+          </div>
+        ) : (
+          <button
+            id={buttonId}
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={toggle}
+            className="flex min-h-12 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl py-2.5 pl-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {headInner}
+          </button>
+        )}
         {trailing ? <div className="flex shrink-0 items-center gap-1">{trailing}</div> : null}
       </div>
       <div
@@ -122,7 +159,8 @@ export function VeitDisclosure({
         hidden={!open}
         className="flex flex-col gap-4 px-3.5 pb-4 pt-1"
       >
-        {children}
+        {/* Verschachtelte Abschnitte gehören nicht zur äußeren Gruppe (eigener Zustand, kein Akkordeon-Effekt). */}
+        <VeitDisclosureGroupContext.Provider value={null}>{children}</VeitDisclosureGroupContext.Provider>
       </div>
     </section>
   );

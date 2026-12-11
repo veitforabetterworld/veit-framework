@@ -6,13 +6,15 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react';
 
 import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
-import { VeitDockInsetProvider } from './VeitDockInset.js';
+import { useVeitDockInset, VeitDockInsetProvider } from './VeitDockInset.js';
+import { VEIT_ACTION_BAR_HEIGHT_VAR } from './VeitPageActionBar.js';
 import { VeitDockPanel, type VeitDockStackEntry } from './VeitDockPanel.js';
 import { VeitSurfaceContext, type VeitSurfaceContextValue } from './VeitSurfaceContext.js';
 import { VeitTabBar, VeitTabPanel, type VeitTabBarItem } from './VeitTabBar.js';
@@ -92,6 +94,11 @@ export type VeitWorkspaceProps = {
   footer?: ReactNode;
   /** `page`: unter dem ganzen Arbeitsbereich; `end`: unten in der `end`-Spalte (ab mittel). */
   footerIn?: VeitWorkspaceFooterIn;
+  /**
+   * Schwebender Knopf unten am Ende der Mitte (z. B. die Primäraktion von `VeitToolShell`): über `safe-area`, einer
+   * klebenden Aktionsleiste und dem Sheet bei `peek` (`useVeitDockInset`), nie über einem Seitendock.
+   */
+  floating?: ReactNode;
   stage?: VeitWorkspaceStage;
   locale?: string;
   texts?: Partial<VeitWorkspaceTexts>;
@@ -163,6 +170,7 @@ export function VeitWorkspace({
   end,
   footer,
   footerIn = 'page',
+  floating,
   stage: stageOptions,
   locale,
   texts: textsProp,
@@ -411,22 +419,31 @@ export function VeitWorkspace({
     );
   }
 
+  const floatingNode = floating != null && floating !== false ? <VeitWorkspaceFloating>{floating}</VeitWorkspaceFloating> : null;
+  // Die eigene Fußleiste steht unter bzw. neben der Mitte, nie über ihr: Fläche und schwebender Knopf rechnen dann
+  // nicht mit der Höhe einer klebenden Aktionsleiste (`--veit-action-bar-h` setzt die Leiste an <html>).
+  const bodyStyle = footer != null && footer !== false ? ({ [VEIT_ACTION_BAR_HEIGHT_VAR]: '0px' } as CSSProperties) : undefined;
+
   return (
     <VeitContainerStageProvider stage={stage}>
       <VeitDockInsetProvider>
         <VeitSurfaceContext.Provider value={surfaceContext}>
           <div ref={rootRef} data-stage={stage} className={`relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden ${className}`.trim()}>
-            <div className="relative flex min-h-0 flex-1">
+            <div className="relative flex min-h-0 flex-1" style={bodyStyle}>
               {layout.overlay ? (
                 <>
                   {center}
+                  {floatingNode}
                   {startDocks.map(renderDock)}
                   {endDocks.map(renderDock)}
                 </>
               ) : (
                 <>
                   {startDocks.map(renderDock)}
-                  <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{center}</div>
+                  <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+                    {center}
+                    {floatingNode}
+                  </div>
                   {endDocks.map(renderDock)}
                 </>
               )}
@@ -437,6 +454,23 @@ export function VeitWorkspace({
         </VeitSurfaceContext.Provider>
       </VeitDockInsetProvider>
     </VeitContainerStageProvider>
+  );
+}
+
+/**
+ * Platz des schwebenden Knopfs: unten am Ende, rückt um den verdeckten Rand (Sheet bei `peek`, schwebende Docks), um
+ * `safe-area` und eine klebende Aktionsleiste ein. Liegt unter dem Sheet (z-20 < z-30), wenn es weiter aufgezogen wird.
+ */
+function VeitWorkspaceFloating({ children }: { children: ReactNode }) {
+  const inset = useVeitDockInset();
+  const style: CSSProperties = {
+    insetInlineEnd: `calc(var(--veit-overlay-inset) + env(safe-area-inset-right, 0px) + ${inset.right}px)`,
+    bottom: `calc(var(--veit-overlay-inset) + env(safe-area-inset-bottom, 0px) + var(${VEIT_ACTION_BAR_HEIGHT_VAR}, 0px) + ${inset.bottom}px)`,
+  };
+  return (
+    <div className="pointer-events-none absolute z-20 flex" style={style} data-veit-workspace-floating="">
+      <div className="pointer-events-auto">{children}</div>
+    </div>
   );
 }
 

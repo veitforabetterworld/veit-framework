@@ -676,3 +676,24 @@ export {
   type VeitWorkspaceSurfaceMode,
   type VeitWorkspaceTexts,
 } from './veitWorkspace.js';
+export {
+  VeitToolShell,
+  type VeitToolShellAction,
+  type VeitToolShellProps,
+  type VeitToolShellViews,
+} from './VeitToolShell.js';
+export {
+  VEIT_TOOL_SHELL_GUTTER,
+  resolveVeitToolShellRow,
+  veitToolShellParts,
+  veitToolShellPrimaryPlacement,
+  veitToolShellTexts,
+  veitToolShellTextsFor,
+  veitToolShellWorkspace,
+  type VeitToolShellContent,
+  type VeitToolShellParts,
+  type VeitToolShellRowWidths,
+  type VeitToolShellTexts,
+  type VeitToolShellVariant,
+  type VeitToolShellWidgetSize,
+} from './veitToolShell.js';

@@ -1,5 +1,29 @@
 # Änderungen
 
+## Designvorlagen: Phase 3 – Werkzeug-Rahmen
+
+Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/werkzeug-rahmen.md).
+
+- Neu in `@veit/react-controls`: `VeitToolShell` (`icon`, `title`, `context`, `backTo`, `breadcrumbs`, `onNavigate`,
+  `primaryAction`, `actions`, `settings`, `notifications`, `account`, `tabs`/`tab`/`onTabChange`, `views`,
+  `filterBar`, `start`, `end`, `content="scroll|locked|canvas"`, `variant="page|widget|embed"`,
+  `widgetSize="s|m|l"`, `onOpenFull`/`openFullLink`, `brand`, `locale`, `texts`): Seitenrahmen eines Werkzeugs
+  (Komponente 21, K3). Kopf über `VeitHeaderBar` (Widget `variant="panel"`), Reiter und Ansicht (`segmented`) in einer
+  Zeile, wenn sie passen, sonst Ansicht darunter; Inhalt immer über `VeitWorkspace` (Detailspalte = `end`).
+  Primäraktion angeheftet im Kopf, ab Kopfzeilen-Stufe 2 (nur Icons) auf einer Seite als schwebender Knopf unten
+  rechts (Frage 3). Reine Logik `veitToolShellParts`, `veitToolShellPrimaryPlacement`, `resolveVeitToolShellRow`,
+  `veitToolShellWorkspace` (Tests in `veitToolShell.test.ts`), Texte `veitToolShellTexts`. Ersetzt Plenivos
+  `ToolTabShell`.
+- `VeitHeaderBar`: neues Prop `onLevelChange` (meldet die Stufe 0–3); `useVeitHeaderBar()` liefert zusätzlich
+  `measuring` (`true` in den Messkopien).
+- `VeitWorkspace`: neues Prop `floating` (schwebender Knopf unten am Ende der Mitte, über `safe-area`, Aktionsleiste
+  und Sheet bei `peek`). Mit `footer` gilt in der Mitte `--veit-action-bar-h: 0px`: Die eigene Fußleiste liegt nie
+  über der Fläche, `VeitStage` rückt seine Overlays deshalb nicht mehr um ihre Höhe ein (**Verhaltensänderung** für
+  Arbeitsbereiche mit `footer`, z. B. Lampdesigner-Editor: die Overlays sitzen jetzt am unteren Rand der Bühne).
+- `theme.css`: `--veit-tool-widget-s|m|l` (15 / 22,5 / 32 rem, `h-tool-widget-*`), `--veit-tool-fab` (`h-tool-fab`),
+  `--veit-tool-fab-clearance` (`pb-tool-fab-clearance`). Der doppelte Token `--spacing-safe-bottom` im Flächen-Block ist
+  entfernt; er steht nur noch im Integrationsblock (gleicher Wert, `pb-safe-bottom` unverändert).
+- Nicht brechend für den Typcheck.
 ## Designvorlagen: Integration
 
 Stand 2026-12-11. Verbindet die Bausteine der Phasen 0–5 miteinander (offene Punkte aus den Phasen).

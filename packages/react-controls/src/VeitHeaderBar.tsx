@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -37,9 +38,14 @@ type VeitHeaderBarContextValue = {
   compact: boolean;
   /** Reichlich Platz: auch Zusätze wie die Tagline. */
   roomy: boolean;
+  /**
+   * Inhalt steht in einer unsichtbaren Messkopie. Ein Baustein, der je nach Stufe woanders erscheint (z. B. die
+   * Primäraktion von `VeitToolShell` als schwebender Knopf), bleibt in der Messkopie stehen, damit die Stufe stabil ist.
+   */
+  measuring: boolean;
 };
 
-const VeitHeaderBarContext = createContext<VeitHeaderBarContextValue>({ compact: false, roomy: false });
+const VeitHeaderBarContext = createContext<VeitHeaderBarContextValue>({ compact: false, roomy: false, measuring: false });
 
 /** Lesen, ob die Kopfzeile gerade verdichtet ist (z. B. für eigene Brand-Inhalte). */
 export function useVeitHeaderBar(): VeitHeaderBarContextValue {
@@ -77,6 +83,11 @@ export type VeitHeaderBarProps = {
   account?: VeitHeaderBarAccount;
   /** `app`: Kopf der Seite mit Fläche und Linie; `panel`: Kopf einer Karte/eines Widgets ohne eigene Fläche. */
   variant?: 'app' | 'panel';
+  /**
+   * Meldet die gemessene Stufe (0–3), z. B. für `VeitToolShell`: ab Stufe 2 (nur Icons) wird die Primäraktion zum
+   * schwebenden Knopf. Nur Beobachtung, ändert nichts an der Messung.
+   */
+  onLevelChange?: (level: VeitHeaderBarLevel) => void;
   /**
    * Ersetzt Fläche, Linie und Ebene der Variante (Standard bei `app`: `z-40 border-b border-border bg-card`), z. B. für
    * eine klebende, halbtransparente Leiste. Abstände und Layout bleiben. Für Zusätze ohne Ersatz `className`.
@@ -134,6 +145,7 @@ export function VeitHeaderBar({
   notifications,
   account,
   variant = 'app',
+  onLevelChange,
   surfaceClassName,
   locale,
   texts,
@@ -179,6 +191,12 @@ export function VeitHeaderBar({
     </>
   );
 
+  const reportLevel = useRef(onLevelChange);
+  reportLevel.current = onLevelChange;
+  useEffect(() => {
+    reportLevel.current?.(level);
+  }, [level]);
+
   const menuInPanel = hasMenu && level >= 1;
   const actionsInPanel = hasActions && level >= 3;
   const showBurger = menuInPanel || actionsInPanel;
@@ -190,48 +208,50 @@ export function VeitHeaderBar({
 
   const measureCopies = (
     <VeitMeasureHost>
-      <VeitHeaderBarContext.Provider value={{ compact: false, roomy: true }}>
-        <div ref={measure('brandRoomy')} className="flex w-max items-center">
-          {brand}
+      <VeitHeaderBarContext.Provider value={{ compact, roomy, measuring: true }}>
+        <VeitHeaderBarContext.Provider value={{ compact: false, roomy: true, measuring: true }}>
+          <div ref={measure('brandRoomy')} className="flex w-max items-center">
+            {brand}
+          </div>
+        </VeitHeaderBarContext.Provider>
+        <VeitHeaderBarContext.Provider value={{ compact: false, roomy: false, measuring: true }}>
+          <div ref={measure('brandFull')} className="flex w-max items-center">
+            {brand}
+          </div>
+        </VeitHeaderBarContext.Provider>
+        <VeitHeaderBarContext.Provider value={{ compact: true, roomy: false, measuring: true }}>
+          <div ref={measure('brandCompact')} className="flex w-max items-center">
+            {brand}
+          </div>
+        </VeitHeaderBarContext.Provider>
+        <div ref={measure('menu')} className="w-max">
+          {hasMenu ? <VeitMenuItems items={menu} orientation="row" tabbable={false} /> : null}
+        </div>
+        <ActionsSurface surface="inline" labels close={close}>
+          <div ref={measure('actionsLabeled')} className="flex w-max items-center gap-1">
+            {actions}
+          </div>
+          <div ref={measure('pinnedLabeled')} className="flex w-max items-center gap-1">
+            {pinnedMeasure}
+          </div>
+        </ActionsSurface>
+        <ActionsSurface surface="inline" labels={false} close={close}>
+          <div ref={measure('actionsIcon')} className="flex w-max items-center gap-1">
+            {actions}
+          </div>
+          <div ref={measure('pinnedIcon')} className="flex w-max items-center gap-1">
+            {pinnedMeasure}
+          </div>
+        </ActionsSurface>
+        <div ref={measure('burger')} className="w-max">
+          {hasMenu || hasActions ? <span className="btn-icon-sm block" /> : null}
         </div>
       </VeitHeaderBarContext.Provider>
-      <VeitHeaderBarContext.Provider value={{ compact: false, roomy: false }}>
-        <div ref={measure('brandFull')} className="flex w-max items-center">
-          {brand}
-        </div>
-      </VeitHeaderBarContext.Provider>
-      <VeitHeaderBarContext.Provider value={{ compact: true, roomy: false }}>
-        <div ref={measure('brandCompact')} className="flex w-max items-center">
-          {brand}
-        </div>
-      </VeitHeaderBarContext.Provider>
-      <div ref={measure('menu')} className="w-max">
-        {hasMenu ? <VeitMenuItems items={menu} orientation="row" tabbable={false} /> : null}
-      </div>
-      <ActionsSurface surface="inline" labels close={close}>
-        <div ref={measure('actionsLabeled')} className="flex w-max items-center gap-1">
-          {actions}
-        </div>
-        <div ref={measure('pinnedLabeled')} className="flex w-max items-center gap-1">
-          {pinnedMeasure}
-        </div>
-      </ActionsSurface>
-      <ActionsSurface surface="inline" labels={false} close={close}>
-        <div ref={measure('actionsIcon')} className="flex w-max items-center gap-1">
-          {actions}
-        </div>
-        <div ref={measure('pinnedIcon')} className="flex w-max items-center gap-1">
-          {pinnedMeasure}
-        </div>
-      </ActionsSurface>
-      <div ref={measure('burger')} className="w-max">
-        {hasMenu || hasActions ? <span className="btn-icon-sm block" /> : null}
-      </div>
     </VeitMeasureHost>
   );
 
   return (
-    <VeitHeaderBarContext.Provider value={{ compact, roomy }}>
+    <VeitHeaderBarContext.Provider value={{ compact, roomy, measuring: false }}>
       <header
         ref={rootRef}
         className={`flex min-w-0 flex-nowrap items-center gap-2 text-foreground ${LAYOUT[variant]} ${surfaceClassName ?? SURFACE[variant]} ${className}`.trim()}

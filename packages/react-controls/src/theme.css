@@ -456,13 +456,13 @@
 }
 
 /* Flächen (docs/components/flaechen.md): Höhen der Bühne von VeitWorkspace auf kompakt (klebend 236 px mit
-   „Vergrößern“, mitscrollend 318 px, Streifen) und der Abstand des Sheets zum Home-Balken. Fest (Grundregel 6). */
+   „Vergrößern“, mitscrollend 318 px, Streifen). Fest (Grundregel 6). Den Abstand des Sheets zum Home-Balken
+   (`pb-safe-bottom`) definiert der Integrationsblock oben (`--spacing-safe-bottom`), nur dort. */
 @theme inline {
   --spacing-stage-sticky: var(--veit-stage-sticky);
   --spacing-stage-expanded: var(--veit-stage-expanded);
   --spacing-stage-static: var(--veit-stage-static);
   --spacing-stage-strip: var(--veit-stage-strip);
-  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 :root {
@@ -470,4 +470,24 @@
   --veit-stage-expanded: min(36rem, 70svh);
   --veit-stage-static: 19.875rem;
   --veit-stage-strip: 2.75rem;
+}
+
+/* VeitToolShell (docs/components/werkzeug-rahmen.md): feste Höhen des Widgets S/M/L (`h-tool-widget-s|m|l`), Höhe des
+   schwebenden Knopfs für die Primäraktion (`h-tool-fab`) und der Platz, den der Inhalt unten dafür freihält
+   (`pb-tool-fab`). Fest (Grundregel 6). */
+@theme inline {
+  --spacing-tool-widget-s: var(--veit-tool-widget-s);
+  --spacing-tool-widget-m: var(--veit-tool-widget-m);
+  --spacing-tool-widget-l: var(--veit-tool-widget-l);
+  --spacing-tool-fab: var(--veit-tool-fab);
+  --spacing-tool-fab-clearance: var(--veit-tool-fab-clearance);
+}
+
+:root {
+  --veit-tool-widget-s: 15rem;
+  --veit-tool-widget-m: 22.5rem;
+  --veit-tool-widget-l: 32rem;
+  --veit-tool-fab: 3.5rem;
+  /* Knopf + Abstand zum Rand + Luft: das letzte Listenelement bleibt über dem Knopf lesbar. */
+  --veit-tool-fab-clearance: 5.5rem;
 }

@@ -161,7 +161,9 @@ Aktionsleiste am unteren Rand einer Seite (Editor, Teil-Editor, Lampe kompakt).
   unten 0,75 rem plus `safe-area-inset-bottom` (Token `--veit-action-bar-bottom`, Tailwind `pb-action-bar`).
 - **Höhe:** solange die Leiste eingehängt ist, steht ihre Höhe als `--veit-action-bar-h` an `<html>`
   (`VEIT_ACTION_BAR_HEIGHT_VAR`). Inhalt und `VeitDockPanel` halten damit Abstand: Tailwind `pb-action-bar-inset`
-  (ohne Leiste 0).
+  (ohne Leiste 0). `VeitStage` rückt seine unteren Overlays darum ein, der schwebende Knopf von `VeitWorkspace`
+  (`floating`) ebenso. Steht die Leiste als `footer` in einem `VeitWorkspace`, liegt sie unter bzw. neben der Fläche,
+  nie darüber: Der Arbeitsbereich setzt den Wert für seine Mitte dann auf 0, Bühne und Knopf rücken nicht doppelt ein.
 - **Kompakt** (Container < 700 px, Grenze `kompakt` der Containerstufen): „Zurück“ nur als Pfeil (mit aria-label),
   `stretch` in voller Breite. Passen Zurück, `secondary` und `primary` nicht in eine Zeile, steht `secondary` darüber
   (Passt-Messung). Reine Funktion: `resolveVeitPageActionBarLayout` (getestet).

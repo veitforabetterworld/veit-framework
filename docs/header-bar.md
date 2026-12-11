@@ -89,6 +89,7 @@ export function Layout({ children }: { children: ReactNode }) {
 | `notifications` | Glocke mit Zähler, angeheftet rechts neben `pinned` (siehe unten). |
 | `account` | Konto-Menü, angeheftet ganz rechts (siehe unten). |
 | `variant` | `app` (Standard): Kopf der Seite mit Fläche und Linie. `panel`: Kopf einer Karte oder eines Widgets ohne eigene Fläche. |
+| `onLevelChange` | meldet die gemessene Stufe (0–3), nur zur Beobachtung (z. B. `VeitToolShell`: ab Stufe 2 wird die Primäraktion zum schwebenden Knopf). |
 | `locale`, `texts` | Sprache der eingebauten Texte (Menü öffnen/schließen, Navigation, Konto-Menü, Konto, Abmelden, Benachrichtigungen, Schließen); `de`/`en`, `de-DE` geht auch. |
 
 Die Fläche (`bg-card`, `border-border`) und alle Farben kommen aus dem Theme der App. Eine eigene Fläche (z. B.
@@ -169,7 +170,9 @@ Reine Funktionen (getestet in `veitHeaderAccount.test.ts`): `veitHeaderAccountSe
 
 `logoSrc` (quadratisches App-Icon, meist `/app-icon.svg` aus `veit-app-icons`) oder `logo` (eigenes Element, z. B. ein
 breites Wortmarken-SVG), `name`, optional `tagline`. Bei wenig Platz bleibt nur das Logo, der Name ist dann nur noch
-für Screenreader da. `useVeitHeaderBar()` liefert `compact` und `roomy` für eigene Brand-Inhalte.
+für Screenreader da. `useVeitHeaderBar()` liefert `compact` und `roomy` für eigene Brand-Inhalte, dazu `measuring`
+(`true` in den unsichtbaren Messkopien): Ein Baustein, der je nach Stufe woanders erscheint, bleibt in der Messkopie
+stehen, damit die Stufe nicht hin und her springt (so die Primäraktion von `VeitToolShell`).
 
 ### `VeitHeaderAction`
 

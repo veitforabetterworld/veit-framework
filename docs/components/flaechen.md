@@ -13,8 +13,8 @@ Rastpunkten, Breiten und demselben Inset.
 | `useVeitDockInset()` | react-controls | verdeckter Rand der Fläche (`{ top, right, bottom, left }` in px) |
 | `VeitMap` | react-map | Karte als `VeitStage`; Kartenknöpfe als Glas-Overlays, Inset als Kamera-`padding` |
 
-`VeitToolShell` (Seitenrahmen mit Kopf, Reitern, Filterleiste) rendert seinen Inhalt später über `VeitWorkspace`;
-seine Detailspalte ist `end`.
+`VeitToolShell` (Seitenrahmen mit Kopf, Reitern, Filterleiste, [werkzeug-rahmen.md](werkzeug-rahmen.md)) rendert
+seinen Inhalt über `VeitWorkspace`; seine Detailspalte ist `end`.
 
 Reine Logik mit Tests (`veitSurface.test.ts`, `pnpm --filter @veit/react-controls test`): `veitDock.ts`
 (Rastpunkte, Loslassen, Tasten, Inset), `veitStage.ts` (Zuklappen der Overlay-Plätze), `veitWorkspace.ts`
@@ -43,7 +43,7 @@ für alle.
 | 40 % (20–75 %), Schritt 5 % | `VEIT_WORKSPACE_SPLIT_*` | Teiler Fläche/`main` ab mittel |
 | 2.25rem / 2.75rem | `--veit-overlay-target(-coarse)` | Overlay-Knöpfe (Maus / Touch) |
 | 0.75rem | `--veit-overlay-inset` | Abstand der Overlays und schwebenden Docks zum Rand |
-| `env(safe-area-inset-bottom)` | `--spacing-safe-bottom` (`pb-safe-bottom`) | Sheet über dem Home-Balken |
+| `env(safe-area-inset-bottom)` | `--spacing-safe-bottom` (`pb-safe-bottom`, einmal im Integrationsblock von `theme.css`) | Sheet über dem Home-Balken |
 
 ## VeitWorkspace
 
@@ -72,7 +72,8 @@ für alle.
 | `main`, `mainFill` | Hauptbereich unter der Fläche; `mainFill` = füllt die Höhe ohne eigenes Scrollen (Zeichenfläche mit `useVeitCanvasGestures`) |
 | `mainTabs`, `mainTab`, `onMainTabChange` | Reiter über `main` (`VeitTabBar`); Panels mit `compact: 'tabs'` hängen sich als weiterer Reiter an |
 | `start`, `end` | Panels (`VeitWorkspacePanel`, siehe unten) |
-| `footer`, `footerIn` | Leiste unten (`VeitPageActionBar`); `page` unter allem, `end` unten in der `end`-Spalte (ab mittel) |
+| `footer`, `footerIn` | Leiste unten (`VeitPageActionBar`); `page` unter allem, `end` unten in der `end`-Spalte (ab mittel). Mit `footer` gilt in der Mitte `--veit-action-bar-h: 0px` (die Leiste liegt nie über der Fläche). |
+| `floating` | schwebender Knopf unten am Ende der Mitte (Primäraktion von `VeitToolShell`): über `safe-area`, einer klebenden Aktionsleiste und dem Sheet bei `peek` (`useVeitDockInset`), unter dem weiter aufgezogenen Sheet (z-20 < z-30), nie über einem Seitendock |
 | `stage` | Bühne bei `top`: `{ compact: 'sticky'\|'static'\|'strip'\|'hidden', collapsed, onCollapsedChange, expandable, split }` |
 | `locale`, `texts` | `veitWorkspaceTexts` (Bühne ein-/ausblenden, Vergrößern/Verkleinern, Teiler, Reiter) |
 

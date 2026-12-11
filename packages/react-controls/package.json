@@ -66,6 +66,6 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test src/*.test.ts"
+    "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
   }
 }

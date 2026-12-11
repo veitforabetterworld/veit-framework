@@ -6,8 +6,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
-  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -18,14 +16,11 @@ import { Slot } from '@radix-ui/react-slot';
 import type { VeitButtonVariant } from './VeitButton.js';
 import { VeitInlineActionLayoutProvider, useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 import { VeitInlineActionMenuProvider, useVeitInlineActionMenu } from './VeitInlineActionMenuContext.js';
-import { VeitMeasureHost, VeitMenuBurger, VeitMenuItems, type VeitMenuItem, type VeitMenuNavigate } from './VeitMenuBar.js';
-import {
-  readInnerWidth,
-  readRowGap,
-  resolveVeitHeaderBarLevel,
-  resolveVeitHeaderBarRoomy,
-  type VeitHeaderBarLevel,
-} from './veitHeaderBarLayout.js';
+import { VeitMeasureHost } from './VeitMeasureHost.js';
+import { VeitMenuBurger, VeitMenuItems, type VeitMenuItem, type VeitMenuNavigate } from './VeitMenuBar.js';
+import { useVeitFit } from './useVeitFit.js';
+import { readMinWidth, type VeitFitMeasurement } from './veitFit.js';
+import { resolveVeitHeaderBarLevel, resolveVeitHeaderBarRoomy, type VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
 import { veitHeaderTextsFor, type VeitHeaderTexts } from './veitHeaderTexts.js';
 
 type VeitHeaderBarContextValue = {
@@ -78,20 +73,29 @@ export type VeitHeaderBarProps = {
 const LAYOUT = { app: 'relative px-3 py-2', panel: 'relative px-2 py-1' } as const;
 const SURFACE = { app: 'z-40 border-b border-border bg-card', panel: '' } as const;
 
-type Measured = {
-  brandRoomy: HTMLDivElement | null;
-  brandFull: HTMLDivElement | null;
-  brandCompact: HTMLDivElement | null;
-  menu: HTMLDivElement | null;
-  actionsLabeled: HTMLDivElement | null;
-  actionsIcon: HTMLDivElement | null;
-  pinnedLabeled: HTMLDivElement | null;
-  pinnedIcon: HTMLDivElement | null;
-  burger: HTMLDivElement | null;
-};
+/** Gemessene Teile der Kopfzeile: Messkopien je Stufe, dazu der echte Mittelbereich (mit seiner Mindestbreite). */
+const PARTS = [
+  'brandRoomy',
+  'brandFull',
+  'brandCompact',
+  'menu',
+  'center',
+  'actionsLabeled',
+  'actionsIcon',
+  'pinnedLabeled',
+  'pinnedIcon',
+  'burger',
+] as const;
+type Part = (typeof PARTS)[number];
+type Fit = { level: VeitHeaderBarLevel; roomy: boolean };
 
-function width(el: HTMLElement | null): number {
-  return el != null && el.childNodes.length > 0 ? el.offsetWidth : 0;
+const READ = { center: readMinWidth };
+
+function resolveFit({ available, gap, parts }: VeitFitMeasurement<Part>): Fit {
+  const { brandRoomy, ...widths } = parts;
+  const w = { available, gap, ...widths };
+  const level = resolveVeitHeaderBarLevel(w);
+  return { level, roomy: level === 0 && resolveVeitHeaderBarRoomy(w, brandRoomy) };
 }
 
 /**
@@ -115,60 +119,23 @@ export function VeitHeaderBar({
   className = '',
 }: VeitHeaderBarProps) {
   const t = { ...veitHeaderTextsFor(locale), ...texts };
-  const rowRef = useRef<HTMLElement | null>(null);
-  const centerRef = useRef<HTMLDivElement | null>(null);
-  const measured = useRef<Measured>({
-    brandRoomy: null,
-    brandFull: null,
-    brandCompact: null,
-    menu: null,
-    actionsLabeled: null,
-    actionsIcon: null,
-    pinnedLabeled: null,
-    pinnedIcon: null,
-    burger: null,
-  });
-  const [level, setLevel] = useState<VeitHeaderBarLevel>(0);
-  const [roomy, setRoomy] = useState(false);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const panelId = useId();
   const hasMenu = menu.length > 0;
   const hasActions = actions != null && actions !== false;
   const hasCenter = center != null;
-
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (row == null || typeof ResizeObserver === 'undefined') return;
-    const m = measured.current;
-    const update = () => {
-      const centerEl = centerRef.current;
-      const widths = {
-        available: readInnerWidth(row),
-        gap: readRowGap(row),
-        brandFull: width(m.brandFull),
-        brandCompact: width(m.brandCompact),
-        menu: hasMenu ? width(m.menu) : 0,
-        center: centerEl != null ? Number.parseFloat(getComputedStyle(centerEl).minWidth) || 0 : 0,
-        actionsLabeled: width(m.actionsLabeled),
-        actionsIcon: width(m.actionsIcon),
-        pinnedLabeled: width(m.pinnedLabeled),
-        pinnedIcon: width(m.pinnedIcon),
-        burger: width(m.burger),
-      };
-      const next = resolveVeitHeaderBarLevel(widths);
-      const nextRoomy = next === 0 && resolveVeitHeaderBarRoomy(widths, width(m.brandRoomy));
-      setLevel((prev) => (prev === next ? prev : next));
-      setRoomy((prev) => (prev === nextRoomy ? prev : nextRoomy));
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(row);
-    for (const el of Object.values(m)) if (el != null) ro.observe(el);
-    // Der Mittelbereich (z. B. ein später gesetztes Suchfeld) zählt mit seiner Mindestbreite.
-    if (centerRef.current != null) ro.observe(centerRef.current);
-    return () => ro.disconnect();
-  }, [hasMenu, hasCenter]);
+  const {
+    level: { level, roomy },
+    rootRef,
+    measure,
+  } = useVeitFit<Part, Fit>({
+    parts: PARTS,
+    resolve: resolveFit,
+    initial: { level: 0, roomy: false },
+    read: READ,
+    deps: [hasMenu, hasActions, hasCenter],
+  });
 
   const menuInPanel = hasMenu && level >= 1;
   const actionsInPanel = hasActions && level >= 3;
@@ -179,47 +146,43 @@ export function VeitHeaderBar({
     if (!showBurger) setOpen(false);
   }, [showBurger]);
 
-  const ref = <K extends keyof Measured>(key: K) => (el: HTMLDivElement | null) => {
-    measured.current[key] = el;
-  };
-
   const measureCopies = (
     <VeitMeasureHost>
       <VeitHeaderBarContext.Provider value={{ compact: false, roomy: true }}>
-        <div ref={ref('brandRoomy')} className="flex w-max items-center">
+        <div ref={measure('brandRoomy')} className="flex w-max items-center">
           {brand}
         </div>
       </VeitHeaderBarContext.Provider>
       <VeitHeaderBarContext.Provider value={{ compact: false, roomy: false }}>
-        <div ref={ref('brandFull')} className="flex w-max items-center">
+        <div ref={measure('brandFull')} className="flex w-max items-center">
           {brand}
         </div>
       </VeitHeaderBarContext.Provider>
       <VeitHeaderBarContext.Provider value={{ compact: true, roomy: false }}>
-        <div ref={ref('brandCompact')} className="flex w-max items-center">
+        <div ref={measure('brandCompact')} className="flex w-max items-center">
           {brand}
         </div>
       </VeitHeaderBarContext.Provider>
-      <div ref={ref('menu')} className="w-max">
+      <div ref={measure('menu')} className="w-max">
         {hasMenu ? <VeitMenuItems items={menu} orientation="row" tabbable={false} /> : null}
       </div>
       <ActionsSurface surface="inline" labels close={close}>
-        <div ref={ref('actionsLabeled')} className="flex w-max items-center gap-1">
+        <div ref={measure('actionsLabeled')} className="flex w-max items-center gap-1">
           {actions}
         </div>
-        <div ref={ref('pinnedLabeled')} className="flex w-max items-center gap-1">
+        <div ref={measure('pinnedLabeled')} className="flex w-max items-center gap-1">
           {pinned}
         </div>
       </ActionsSurface>
       <ActionsSurface surface="inline" labels={false} close={close}>
-        <div ref={ref('actionsIcon')} className="flex w-max items-center gap-1">
+        <div ref={measure('actionsIcon')} className="flex w-max items-center gap-1">
           {actions}
         </div>
-        <div ref={ref('pinnedIcon')} className="flex w-max items-center gap-1">
+        <div ref={measure('pinnedIcon')} className="flex w-max items-center gap-1">
           {pinned}
         </div>
       </ActionsSurface>
-      <div ref={ref('burger')} className="w-max">
+      <div ref={measure('burger')} className="w-max">
         {hasMenu || hasActions ? <span className="btn-icon-sm block" /> : null}
       </div>
     </VeitMeasureHost>
@@ -228,7 +191,7 @@ export function VeitHeaderBar({
   return (
     <VeitHeaderBarContext.Provider value={{ compact, roomy }}>
       <header
-        ref={rowRef}
+        ref={rootRef}
         className={`flex min-w-0 flex-nowrap items-center gap-2 text-foreground ${LAYOUT[variant]} ${surfaceClassName ?? SURFACE[variant]} ${className}`.trim()}
       >
         {measureCopies}
@@ -239,7 +202,7 @@ export function VeitHeaderBar({
           </nav>
         ) : null}
         {center != null ? (
-          <div ref={centerRef} className={`flex flex-1 items-center ${centerClassName}`.trim()}>
+          <div ref={measure('center')} className={`flex flex-1 items-center ${centerClassName}`.trim()}>
             {center}
           </div>
         ) : (

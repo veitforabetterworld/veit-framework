@@ -1,5 +1,36 @@
 # Änderungen
 
+## Designvorlagen: Phase 0 – Fundament
+
+Stand 2026-12-11. Siehe [docs/components/fundament.md](docs/components/fundament.md).
+
+- Neu in `@veit/react-controls`:
+  - `useVeitContainerStage(ref?)` → `'compact' | 'medium' | 'wide'` (Grenzen 700/1100 px fest, 8 px Hysterese abwärts,
+    erste Darstellung `compact`), `VeitContainerStageProvider`, `useVeitContainerStageContext`; reine Funktionen
+    `resolveVeitContainerStage`, `veitStageAtLeast`, Konstanten `VEIT_CONTAINER_STAGE_*` (Tests in
+    `veitContainerStage.test.ts`).
+  - `useVeitFit({ parts, resolve, initial, read?, deps? })` → `{ level, rootRef, measure }`: die Passt-Messung aus
+    `VeitHeaderBar` als allgemeiner Hook; reine Funktionen `veitFitNeed`, `veitFits`, `resolveVeitFitLevel`,
+    `veitFitLevels`, `sameVeitFit`, Leser `readInnerWidth`, `readRowGap`, `readContentWidth`, `readMinWidth` (Tests in
+    `veitFit.test.ts`); `VeitMeasureHost` ist jetzt exportiert (eigene Datei; der Re-Export aus `VeitMenuBar.tsx` bleibt).
+    `useVeitIsomorphicLayoutEffect` für SSR-sichere Messungen.
+  - `VeitHeaderBar` und `VeitMenuBar` messen über `useVeitFit`; `resolveVeitHeaderBarLevel` und
+    `resolveVeitMenuBarCollapsed` bauen auf `resolveVeitFitLevel`/`veitFits` auf. Verhalten unverändert.
+- `theme.css`: Tokens für Containerstufen (`--veit-stage-medium|wide`, Varianten `@stage-medium:`/`@stage-wide:`),
+  Raster-Mindestbreiten, Höchstspalten und Abstände je `VeitGrid`-`item` (`choice`, `stat`, `tile`, `card`, `media`,
+  `companion`; Klassen `grid-cols-veit-<item>-<stufe>`, `gap-grid-<item>`), Dock-Breiten und Rastpunkte
+  (`w-dock-medium|wide|rail`, `min-h-dock-peek-min`, `max-h-dock-peek-max`, `h-dock-half`), Widget-Höhen
+  (`h-widget-s|m|l|l-wide`), Overlay-Maße (`size-overlay-target`, `inset-overlay-inset`), Bühne (`--stage`,
+  `--stage-line`, `--stage-floor`, `--stage-text`, `--stage-text-muted`; `bg-stage`, `text-stage-foreground` …) und Glas
+  (`--glass`, `--glass-text`, `--glass-text-muted`, `--glass-border`, `--glass-shadow`, `--veit-glass-blur`; `bg-glass`,
+  `backdrop-blur-glass`, `shadow-glass` …), hell und dunkel mit Kontrast ≥ 4,5:1.
+- `theme.css` hell: `--muted-foreground` von `#64748b` auf `#556274` (vorher 4,1:1 auf `--muted`, jetzt 5,3:1). Apps
+  mit eigener Brand-Datei sind nicht betroffen.
+- Tests von `@veit/react-controls` laufen mit `node --import ./test/resolve-ts.mjs --test` (löst `.js`-Importe auf die
+  `.ts`-Quelle auf), damit getestete Module andere Module importieren dürfen.
+- Nicht brechend. Hosts, die `--stage`/`--stage-line`/`--stage-floor` schon in der Brand-Datei setzen, behalten ihre
+  Werte (Brand-Datei lädt nach `theme.css`).
+
 ## Eine Kopfzeile und ein Menü für alle Apps
 
 Stand 2026-12-11. Siehe [docs/header-bar.md](docs/header-bar.md).

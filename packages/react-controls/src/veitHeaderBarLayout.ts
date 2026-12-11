@@ -1,3 +1,7 @@
+import { resolveVeitFitLevel, veitFits } from './veitFit.js';
+
+export { readInnerWidth, readRowGap } from './veitFit.js';
+
 /**
  * Stufen der Kopfzeile, von viel zu wenig Platz:
  * - `0`: alles in der Leiste (Name, Menü, Aktionen mit Text)
@@ -26,41 +30,30 @@ export type VeitHeaderBarWidths = {
   burger: number;
 };
 
-function need(parts: number[], gap: number): number {
-  const present = parts.filter((p) => p > 0);
-  return present.reduce((sum, p) => sum + p, 0) + gap * Math.max(0, present.length - 1);
-}
-
-/** Kleinste Stufe, bei der alles in eine Zeile passt; sonst `3`. */
+/** Kleinste Stufe, bei der alles in eine Zeile passt; sonst `3`. Spezialfall von `resolveVeitFitLevel`. */
 export function resolveVeitHeaderBarLevel(w: VeitHeaderBarWidths): VeitHeaderBarLevel {
   const hasMenu = w.menu > 0;
   const hasActions = w.actionsLabeled > 0;
-  const fits = (parts: number[]) => need(parts, w.gap) <= w.available + 0.5;
-  if (fits([w.brandFull, w.menu, w.center, w.actionsLabeled, w.pinnedLabeled])) return 0;
-  if (hasMenu && fits([w.brandFull, w.center, w.actionsLabeled, w.pinnedLabeled, w.burger])) return 1;
-  if (fits([w.brandCompact, w.center, w.actionsIcon, w.pinnedIcon, hasMenu ? w.burger : 0])) return 2;
+  const level = resolveVeitFitLevel(
+    [
+      [w.brandFull, w.menu, w.center, w.actionsLabeled, w.pinnedLabeled],
+      hasMenu && [w.brandFull, w.center, w.actionsLabeled, w.pinnedLabeled, w.burger],
+      [w.brandCompact, w.center, w.actionsIcon, w.pinnedIcon, hasMenu ? w.burger : 0],
+    ],
+    w.available,
+    w.gap,
+  );
+  if (level >= 0) return level as VeitHeaderBarLevel;
   return hasActions || hasMenu ? 3 : 2;
 }
 
 /** Auf Stufe 0: ist auch noch Platz für den Zusatz hinter dem Namen (`brandRoomy`, Breite mit Zusatz)? */
 export function resolveVeitHeaderBarRoomy(w: VeitHeaderBarWidths, brandRoomy: number): boolean {
   if (brandRoomy <= w.brandFull) return false;
-  return need([brandRoomy, w.menu, w.center, w.actionsLabeled, w.pinnedLabeled], w.gap) <= w.available + 0.5;
+  return veitFits([brandRoomy, w.menu, w.center, w.actionsLabeled, w.pinnedLabeled], w.gap, w.available);
 }
 
 /** Stufe einer alleinstehenden Menüleiste: passt sie, bleibt sie offen, sonst Hamburger. */
 export function resolveVeitMenuBarCollapsed(natural: number, available: number): boolean {
-  return natural > available + 0.5;
-}
-
-/** Breite des Gaps einer Flex-Zeile in px. */
-export function readRowGap(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  return Number.parseFloat(style.columnGap || style.gap || '0') || 0;
-}
-
-/** Innenbreite ohne Padding. */
-export function readInnerWidth(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  return el.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
+  return !veitFits([natural], 0, available);
 }

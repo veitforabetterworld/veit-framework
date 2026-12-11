@@ -18,7 +18,8 @@ in der alles in eine Zeile passt:
 | 3 | nur Logo | im Hamburger | im Hamburger (angeheftete bleiben als Icon) |
 
 Ändert sich der Inhalt (z. B. nach der Anmeldung ein Name statt „Anmelden“), wird neu gemessen. Die Logik steht in
-`resolveVeitHeaderBarLevel` (`packages/react-controls/src/veitHeaderBarLayout.ts`, mit Tests).
+`resolveVeitHeaderBarLevel` (`packages/react-controls/src/veitHeaderBarLayout.ts`, mit Tests), die Messung selbst ist
+der allgemeine Hook `useVeitFit` ([components/fundament.md](components/fundament.md)).
 
 `VeitMenuBar` allein (z. B. als Bereichsnavigation unter der Kopfzeile) misst genauso: passen die Einträge in den
 Platz, stehen sie in einer Zeile, sonst ein Hamburger. Innerhalb der Kopfzeile nicht `VeitMenuBar` einsetzen, sondern

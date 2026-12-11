@@ -17,6 +17,43 @@ export {
 } from './VeitMenuBar.js';
 export { veitHeaderTexts, veitHeaderTextsFor, type VeitHeaderTexts, type VeitHeaderLocale } from './veitHeaderTexts.js';
 export { resolveVeitHeaderBarLevel, type VeitHeaderBarLevel, type VeitHeaderBarWidths } from './veitHeaderBarLayout.js';
+/** Fundament: Passt-Messung für Leisten und Containerstufen für Flächen (docs/components/fundament.md). */
+export {
+  useVeitFit,
+  useVeitIsomorphicLayoutEffect,
+  type UseVeitFitOptions,
+  type UseVeitFitResult,
+} from './useVeitFit.js';
+export {
+  VEIT_FIT_SLACK_PX,
+  veitFitNeed,
+  veitFits,
+  resolveVeitFitLevel,
+  veitFitLevels,
+  sameVeitFit,
+  readInnerWidth,
+  readRowGap,
+  readContentWidth,
+  readMinWidth,
+  type VeitFitLevel,
+  type VeitFitMeasurement,
+} from './veitFit.js';
+export { VeitMeasureHost } from './VeitMeasureHost.js';
+export {
+  VeitContainerStageProvider,
+  useVeitContainerStage,
+  useVeitContainerStageContext,
+} from './useVeitContainerStage.js';
+export {
+  VEIT_CONTAINER_STAGE_MEDIUM_PX,
+  VEIT_CONTAINER_STAGE_WIDE_PX,
+  VEIT_CONTAINER_STAGE_HYSTERESIS_PX,
+  VEIT_CONTAINER_STAGE_INITIAL,
+  VEIT_CONTAINER_STAGES,
+  resolveVeitContainerStage,
+  veitStageAtLeast,
+  type VeitContainerStage,
+} from './veitContainerStage.js';
 export {
   VeitButton,
   veitButtonClass,

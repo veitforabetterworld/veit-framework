@@ -1,18 +1,14 @@
 import { Menu, X } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 
 import { VeitCountBadge } from './VeitCountBadge.js';
-import { readInnerWidth, resolveVeitMenuBarCollapsed } from './veitHeaderBarLayout.js';
+import { VeitMeasureHost } from './VeitMeasureHost.js';
+import { useVeitFit } from './useVeitFit.js';
+import type { VeitFitMeasurement } from './veitFit.js';
+import { resolveVeitMenuBarCollapsed } from './veitHeaderBarLayout.js';
+
+/** Früher hier definiert; jetzt in `VeitMeasureHost.tsx` (Messfläche für `useVeitFit`). */
+export { VeitMeasureHost } from './VeitMeasureHost.js';
 import { veitHeaderTextsFor, type VeitHeaderTexts } from './veitHeaderTexts.js';
 
 /** Ein Eintrag der Menüleiste. Navigiert über `href` (mit `onNavigate` ohne Seitenwechsel) oder ruft `onSelect`. */
@@ -185,13 +181,10 @@ function useDismiss(
   }, [open, rootRef, buttonRef, close]);
 }
 
-/** Unsichtbare Messfläche außerhalb des Layouts; Inhalt in voller Breite (`w-max`). */
-export function VeitMeasureHost({ children }: { children: ReactNode }) {
-  return (
-    <div className="pointer-events-none invisible fixed top-0 left-0 -z-10 size-0 overflow-hidden" aria-hidden inert>
-      {children}
-    </div>
-  );
+const PARTS = ['items'] as const;
+
+function resolveCollapsed({ available, parts }: VeitFitMeasurement<'items'>): boolean {
+  return resolveVeitMenuBarCollapsed(parts.items, available);
 }
 
 export type VeitMenuBarProps = {
@@ -213,24 +206,10 @@ export type VeitMenuBarProps = {
  */
 export function VeitMenuBar({ items, onNavigate, locale, texts, ariaLabel, className = '' }: VeitMenuBarProps) {
   const t = { ...veitHeaderTextsFor(locale), ...texts };
-  const rootRef = useRef<HTMLElement | null>(null);
-  const measureRef = useRef<HTMLDivElement | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const { level: collapsed, rootRef, measure } = useVeitFit({ parts: PARTS, resolve: resolveCollapsed, initial: false });
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const panelId = useId();
-
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const measure = measureRef.current;
-    if (root == null || measure == null || typeof ResizeObserver === 'undefined') return;
-    const update = () => setCollapsed(resolveVeitMenuBarCollapsed(measure.offsetWidth, readInnerWidth(root)));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(root);
-    ro.observe(measure);
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!collapsed) setOpen(false);
@@ -239,7 +218,7 @@ export function VeitMenuBar({ items, onNavigate, locale, texts, ariaLabel, class
   return (
     <nav ref={rootRef} aria-label={ariaLabel ?? t.navigation} className={`relative flex min-w-0 flex-1 items-center ${className}`.trim()}>
       <VeitMeasureHost>
-        <div ref={measureRef} className="w-max">
+        <div ref={measure('items')} className="w-max">
           <VeitMenuItems items={items} orientation="row" tabbable={false} />
         </div>
       </VeitMeasureHost>

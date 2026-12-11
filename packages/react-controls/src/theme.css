@@ -31,6 +31,64 @@
   --background-image-temp-ramp: linear-gradient(90deg, rgb(30, 60, 180) 0%, rgb(70, 180, 220) 25%, rgb(100, 230, 100) 50%, rgb(255, 200, 20) 75%, rgb(255, 40, 20) 100%);
   --animate-ticker: ticker 40s linear infinite;
   --radius-lg: var(--radius);
+
+  /* Fundament (docs/components/fundament.md): Bühne, Glas, Raster, Dock, Widgets. Werte stehen unten in :root. */
+  --color-stage: var(--stage);
+  --color-stage-line: var(--stage-line);
+  --color-stage-floor: var(--stage-floor);
+  --color-stage-foreground: var(--stage-text);
+  --color-stage-muted-foreground: var(--stage-text-muted);
+  --color-glass: var(--glass);
+  --color-glass-foreground: var(--glass-text);
+  --color-glass-muted-foreground: var(--glass-text-muted);
+  --color-glass-border: var(--glass-border);
+  --shadow-glass: 0 8px 24px var(--glass-shadow);
+  --blur-glass: var(--veit-glass-blur);
+  --spacing-grid-choice: var(--veit-grid-choice-gap);
+  --spacing-grid-stat: var(--veit-grid-stat-gap);
+  --spacing-grid-tile: var(--veit-grid-tile-gap);
+  --spacing-grid-card: var(--veit-grid-card-gap);
+  --spacing-grid-media: var(--veit-grid-media-gap);
+  --spacing-grid-companion: var(--veit-grid-companion-gap);
+  --grid-template-columns-veit-choice-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-compact)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
+  --grid-template-columns-veit-choice-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-medium)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
+  --grid-template-columns-veit-choice-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-wide)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
+  --grid-template-columns-veit-stat-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-stat-min-compact)), calc((100% - (var(--veit-grid-stat-max) - 1) * var(--veit-grid-stat-gap)) / var(--veit-grid-stat-max))), 1fr));
+  --grid-template-columns-veit-stat-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-stat-min-medium)), calc((100% - (var(--veit-grid-stat-max) - 1) * var(--veit-grid-stat-gap)) / var(--veit-grid-stat-max))), 1fr));
+  --grid-template-columns-veit-stat-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-stat-min-wide)), calc((100% - (var(--veit-grid-stat-max) - 1) * var(--veit-grid-stat-gap)) / var(--veit-grid-stat-max))), 1fr));
+  --grid-template-columns-veit-tile-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-tile-min-compact)), calc((100% - (var(--veit-grid-tile-max) - 1) * var(--veit-grid-tile-gap)) / var(--veit-grid-tile-max))), 1fr));
+  --grid-template-columns-veit-tile-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-tile-min-medium)), calc((100% - (var(--veit-grid-tile-max) - 1) * var(--veit-grid-tile-gap)) / var(--veit-grid-tile-max))), 1fr));
+  --grid-template-columns-veit-tile-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-tile-min-wide)), calc((100% - (var(--veit-grid-tile-max) - 1) * var(--veit-grid-tile-gap)) / var(--veit-grid-tile-max))), 1fr));
+  --grid-template-columns-veit-card-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-card-min-compact)), calc((100% - (var(--veit-grid-card-max) - 1) * var(--veit-grid-card-gap)) / var(--veit-grid-card-max))), 1fr));
+  --grid-template-columns-veit-card-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-card-min-medium)), calc((100% - (var(--veit-grid-card-max) - 1) * var(--veit-grid-card-gap)) / var(--veit-grid-card-max))), 1fr));
+  --grid-template-columns-veit-card-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-card-min-wide)), calc((100% - (var(--veit-grid-card-max) - 1) * var(--veit-grid-card-gap)) / var(--veit-grid-card-max))), 1fr));
+  --grid-template-columns-veit-media-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-media-min-compact)), calc((100% - (var(--veit-grid-media-max) - 1) * var(--veit-grid-media-gap)) / var(--veit-grid-media-max))), 1fr));
+  --grid-template-columns-veit-media-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-media-min-medium)), calc((100% - (var(--veit-grid-media-max) - 1) * var(--veit-grid-media-gap)) / var(--veit-grid-media-max))), 1fr));
+  --grid-template-columns-veit-media-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-media-min-wide)), calc((100% - (var(--veit-grid-media-max) - 1) * var(--veit-grid-media-gap)) / var(--veit-grid-media-max))), 1fr));
+  --grid-template-columns-veit-companion-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-compact)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
+  --grid-template-columns-veit-companion-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-medium)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
+  --grid-template-columns-veit-companion-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-wide)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
+  --spacing-dock-medium: var(--veit-dock-medium);
+  --spacing-dock-wide: var(--veit-dock-wide);
+  --spacing-dock-rail: var(--veit-dock-rail);
+  --spacing-dock-peek-min: var(--veit-dock-peek-min);
+  --spacing-dock-peek-max: var(--veit-dock-peek-max);
+  --spacing-dock-half: var(--veit-dock-half);
+  --spacing-widget-s: var(--veit-widget-s);
+  --spacing-widget-m: var(--veit-widget-m);
+  --spacing-widget-l: var(--veit-widget-l);
+  --spacing-widget-l-wide: var(--veit-widget-l-wide);
+  --spacing-overlay-target: var(--veit-overlay-target);
+  --spacing-overlay-target-coarse: var(--veit-overlay-target-coarse);
+  --spacing-overlay-inset: var(--veit-overlay-inset);
+}
+
+/* Containerstufen als Container-Query-Varianten (`@container` am Rahmen, dann `@stage-medium:` / `@stage-wide:`).
+   Nur für Feinheiten ohne Strukturwechsel; Struktur folgt `useVeitContainerStage` (mit Hysterese). Feste Werte, weil
+   Container-Queries keine Variablen lesen. Gleiche Grenzen wie VEIT_CONTAINER_STAGE_*_PX. */
+@theme {
+  --container-stage-medium: 700px;
+  --container-stage-wide: 1100px;
 }
 
 /* Dunkel ist der Standard; @veit/react-theme setzt data-theme="light|dark" an <html>. color-scheme folgt mit
@@ -53,6 +111,18 @@
   --info: #38bdf8;
   --success: #4ade80;
   --radius: 0.625rem;
+  /* Bühne: Fläche hinter 3D-Ansichten, Karten und Vorschaubildern (VeitStage). Brand-Dateien dürfen sie ersetzen. */
+  --stage: #070d18;
+  --stage-line: rgba(255, 255, 255, 0.08);
+  --stage-floor: #16203a;
+  --stage-text: #e8eef7;
+  --stage-text-muted: #93a0b5;
+  /* Glas: Overlay-Flächen auf Bühnen und Karten (85 % Karte + Blur). Schrift hält 4,5:1 auch über Weiß/Schwarz. */
+  --glass: color-mix(in srgb, var(--card) 85%, transparent);
+  --glass-text: var(--foreground);
+  --glass-text-muted: color-mix(in srgb, var(--muted-foreground) 70%, var(--foreground));
+  --glass-border: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --glass-shadow: rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="light"] {
@@ -62,7 +132,7 @@
   --primary: #0369a1;
   --primary-foreground: #ffffff;
   --muted: #e8eef6;
-  --muted-foreground: #64748b;
+  --muted-foreground: #556274;
   --border: rgba(15, 23, 42, 0.1);
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -72,6 +142,67 @@
   --warning-foreground: #92400e;
   --info: #0284c7;
   --success: #15803d;
+  --stage: #e9eef5;
+  --stage-line: rgba(15, 23, 42, 0.1);
+  --stage-floor: #d5dde8;
+  --stage-text: #0f172a;
+  --stage-text-muted: #475569;
+  --glass-shadow: rgba(15, 23, 42, 0.12);
+}
+
+/* Maße des Fundaments, in beiden Modi gleich und fest (Grundregel 6: nicht pro App oder Baustein überschreiben). */
+:root {
+  /* Containerstufen: kompakt < 700 px ≤ mittel < 1100 px ≤ breit (useVeitContainerStage). */
+  --veit-stage-medium: 700px;
+  --veit-stage-wide: 1100px;
+  /* VeitGrid je item: Mindestbreite je Stufe, höchstens so viele Spalten, Abstand. */
+  --veit-grid-choice-min-compact: 10rem;
+  --veit-grid-choice-min-medium: 11rem;
+  --veit-grid-choice-min-wide: 12rem;
+  --veit-grid-choice-max: 4;
+  --veit-grid-choice-gap: 0.75rem;
+  --veit-grid-stat-min-compact: 9rem;
+  --veit-grid-stat-min-medium: 10rem;
+  --veit-grid-stat-min-wide: 11rem;
+  --veit-grid-stat-max: 7;
+  --veit-grid-stat-gap: 0.75rem;
+  --veit-grid-tile-min-compact: 9rem;
+  --veit-grid-tile-min-medium: 10rem;
+  --veit-grid-tile-min-wide: 11rem;
+  --veit-grid-tile-max: 8;
+  --veit-grid-tile-gap: 0.75rem;
+  --veit-grid-card-min-compact: 15rem;
+  --veit-grid-card-min-medium: 16rem;
+  --veit-grid-card-min-wide: 18rem;
+  --veit-grid-card-max: 4;
+  --veit-grid-card-gap: 1rem;
+  --veit-grid-media-min-compact: 9.5rem;
+  --veit-grid-media-min-medium: 12.5rem;
+  --veit-grid-media-min-wide: 13.25rem;
+  --veit-grid-media-max: 6;
+  --veit-grid-media-gap: 1rem;
+  --veit-grid-companion-min-compact: 18rem;
+  --veit-grid-companion-min-medium: 20rem;
+  --veit-grid-companion-min-wide: 22rem;
+  --veit-grid-companion-max: 2;
+  --veit-grid-companion-gap: 1rem;
+  /* VeitDockPanel: Seitendock je Stufe, eingeklappte Leiste, Rastpunkte des Sheets (peek nach Inhalt zwischen min und max). */
+  --veit-dock-medium: 21rem;
+  --veit-dock-wide: 23.75rem;
+  --veit-dock-rail: 3.5rem;
+  --veit-dock-peek-min: 6rem;
+  --veit-dock-peek-max: 10.5rem;
+  --veit-dock-half: 50%;
+  /* VeitToolShell variant="widget": feste Höhen S/M/L (L auf breitem Container höher). */
+  --veit-widget-s: 14rem;
+  --veit-widget-m: 22rem;
+  --veit-widget-l: 28rem;
+  --veit-widget-l-wide: 36rem;
+  /* VeitStage: Trefferfläche der Overlay-Knöpfe (Maus/Touch), Abstand zum Rand, Blur des Glases. */
+  --veit-overlay-target: 2.25rem;
+  --veit-overlay-target-coarse: 2.75rem;
+  --veit-overlay-inset: 0.75rem;
+  --veit-glass-blur: 12px;
 }
 
 @keyframes ticker {

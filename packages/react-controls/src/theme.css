@@ -81,6 +81,10 @@
   --spacing-overlay-target: var(--veit-overlay-target);
   --spacing-overlay-target-coarse: var(--veit-overlay-target-coarse);
   --spacing-overlay-inset: var(--veit-overlay-inset);
+  /* Diagramm und Zeit (docs/components/diagramm-zeit.md). */
+  --spacing-time-scrubber: var(--veit-time-scrubber-max);
+  --spacing-legend-overlay: var(--veit-legend-overlay);
+  --spacing-chart-fullscreen: var(--veit-chart-fullscreen);
 }
 
 /* Containerstufen als Container-Query-Varianten (`@container` am Rahmen, dann `@stage-medium:` / `@stage-wide:`).
@@ -222,6 +226,10 @@
   --veit-overlay-target-coarse: 2.75rem;
   --veit-overlay-inset: 0.75rem;
   --veit-glass-blur: 12px;
+  /* VeitTimeScrubber: höchste Breite als Overlay; VeitLegend collapsible: Breite; VeitChartFrame: Vollbild-Höhe. */
+  --veit-time-scrubber-max: 35rem;
+  --veit-legend-overlay: 13.75rem;
+  --veit-chart-fullscreen: calc(100dvh - 11rem);
 }
 
 @keyframes ticker {

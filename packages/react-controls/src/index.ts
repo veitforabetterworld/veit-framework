@@ -433,3 +433,50 @@ export { VeitRating, VeitRatingInput, type VeitRatingProps, type VeitRatingInput
 export { veitRatingTexts, type VeitRatingTexts } from './veitRating.js';
 export { VeitCodeBlock, type VeitCodeBlockProps } from './VeitCodeBlock.js';
 export { veitCodeBlockTexts, type VeitCodeBlockTexts } from './veitCodeBlock.js';
+/** Diagramm und Zeit (Phase 5): Legende, Diagramm-Rahmen, Zeitregler. Siehe docs/components/diagramm-zeit.md. */
+export {
+  VeitLegend,
+  VeitLegendItems,
+  VeitLegendSwatchMark,
+  type VeitLegendItem,
+  type VeitLegendProps,
+  type VeitLegendRamp,
+  type VeitLegendSwatch,
+} from './VeitLegend.js';
+export {
+  VeitChartFrame,
+  type VeitChartFrameProps,
+  type VeitChartPeriod,
+  type VeitChartRenderContext,
+} from './VeitChartFrame.js';
+export {
+  VEIT_CHART_ASPECT,
+  VEIT_CHART_MIN_HEIGHT_PX,
+  resolveVeitChartLayout,
+  veitChartAspectFor,
+  veitChartHeight,
+  veitChartIsPortrait,
+  veitChartTexts,
+  veitChartTextsFor,
+  veitChartTicks,
+  type VeitChartAspect,
+  type VeitChartLayout,
+  type VeitChartTexts,
+} from './veitChart.js';
+export { VeitTimeScrubber, type VeitTimeScrubberFormat, type VeitTimeScrubberProps } from './VeitTimeScrubber.js';
+export {
+  VEIT_TIME_SCRUBBER_END_HOLD_MS,
+  VEIT_TIME_SCRUBBER_FRAME_MS,
+  clampVeitScrubberIndex,
+  veitScrubberHoldMs,
+  veitScrubberIndexAt,
+  veitScrubberKey,
+  veitScrubberLiveIndex,
+  veitScrubberNextIndex,
+  veitScrubberPercent,
+  veitTimeScrubberTexts,
+  veitTimeScrubberTextsFor,
+  type VeitScrubberKeyAction,
+  type VeitTimeFrame,
+  type VeitTimeScrubberTexts,
+} from './veitTimeScrubber.js';

@@ -134,6 +134,19 @@ Stand 2026-12-11. Siehe [docs/components/daten.md](docs/components/daten.md).
   **Optik geändert:** Inhalt mittig mit Innenabstand (vorher linksbündig ohne Abstand).
 - Neu `VeitFrameProvider`/`useVeitInFrame` (`veitFrame.tsx`): Bereiche mit eigenem Rahmen (z. B. `VeitPanel`) setzen
   ihn, damit Tabelle und `VeitEmptyState variant="framed"` keinen zweiten Rahmen zeichnen.
+## Designvorlagen: Phase 5 – Diagramm und Zeit
+
+Stand 2026-12-11. Siehe [docs/components/diagramm-zeit.md](docs/components/diagramm-zeit.md).
+
+- Neu in `@veit/react-controls`: `VeitLegend` (Muster `dot|ring|square|line|dash|area` in `currentColor`, Farbskala
+  `ramp` mit `unit`, `collapsible` als Glas-Overlay; dazu `VeitLegendItems`, `VeitLegendSwatchMark`),
+  `VeitChartFrame` (Rahmen, Zeichnung beim Host: Höhe aus Seitenverhältnis, `layout` je Stufe, Ablesezeile, Legende,
+  Vollbild im `VeitOverlayDialog` auf kompakter Stufe, `period` mit Wischen über `useVeitSwipe`), `VeitTimeScrubber`
+  (Zeit + Art immer sichtbar, Spur als Slider, Tastatur, Abspielen mit festem Takt, „Live“). Reine Logik in
+  `veitChart.ts`/`veitTimeScrubber.ts` mit Tests.
+- `theme.css`: `--veit-time-scrubber-max` (`max-w-time-scrubber`), `--veit-legend-overlay` (`w-legend-overlay`),
+  `--veit-chart-fullscreen` (`h-chart-fullscreen`).
+- Nicht brechend. `VeitMapLegend` gab es nicht im Framework; Dienste ersetzen eigene Legenden durch `VeitLegend`.
 
 ## Designvorlagen: Phase 0 – Fundament
 

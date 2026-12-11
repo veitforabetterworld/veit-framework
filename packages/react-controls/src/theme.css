@@ -85,6 +85,10 @@
   --spacing-time-scrubber: var(--veit-time-scrubber-max);
   --spacing-legend-overlay: var(--veit-legend-overlay);
   --spacing-chart-fullscreen: var(--veit-chart-fullscreen);
+  /* VeitChat (@veit/react-chat): Blasenbreite, Abstand der Eingabe zum unteren Rand, Tipp-Punkte. */
+  --max-width-chat-bubble: var(--veit-chat-bubble-max);
+  --spacing-chat-composer: var(--veit-chat-composer-bottom);
+  --animate-chat-dot: veit-chat-dot 1.2s ease-in-out infinite;
 }
 
 /* Containerstufen als Container-Query-Varianten (`@container` am Rahmen, dann `@stage-medium:` / `@stage-wide:`).
@@ -230,6 +234,14 @@
   --veit-time-scrubber-max: 35rem;
   --veit-legend-overlay: 13.75rem;
   --veit-chart-fullscreen: calc(100dvh - 11rem);
+  /* VeitChat: Blasen höchstens 80 % des Verlaufs bzw. 36 rem; Eingabe 0,75 rem über dem Rand bzw. dem Home-Balken. */
+  --veit-chat-bubble-max: min(80%, 36rem);
+  --veit-chat-composer-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes veit-chat-dot {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
 }
 
 @keyframes ticker {

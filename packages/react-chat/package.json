@@ -1,0 +1,33 @@
+{
+  "name": "@veit/react-chat",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chat building blocks: transcript that sticks to the end, messages, tool calls, typing indicator, composer.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
+  },
+  "peerDependencies": {
+    "@veit/react-controls": "workspace:*",
+    "lucide-react": ">=0.400.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@veit/react-controls": "workspace:*",
+    "lucide-react": "^0.454.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.2"
+  }
+}

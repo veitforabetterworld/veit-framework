@@ -147,6 +147,23 @@ Stand 2026-12-11. Siehe [docs/components/diagramm-zeit.md](docs/components/diagr
 - `theme.css`: `--veit-time-scrubber-max` (`max-w-time-scrubber`), `--veit-legend-overlay` (`w-legend-overlay`),
   `--veit-chart-fullscreen` (`h-chart-fullscreen`).
 - Nicht brechend. `VeitMapLegend` gab es nicht im Framework; Dienste ersetzen eigene Legenden durch `VeitLegend`.
+## Designvorlagen: Phase 5 – Chat
+
+Stand 2026-12-11. Siehe [docs/components/chat.md](docs/components/chat.md).
+
+- Neues Paket `@veit/react-chat`: `VeitChat` (Rahmen, verbindet Senden mit dem Sprung ans Ende),
+  `VeitChatTranscript` (`role="log"`, klebt am Ende mit 48 px Toleranz, „Neue Nachrichten ↓“ nur bei Neuem am Ende),
+  `VeitChatMessage` (`role` `user|other|assistant`, `author`, `avatar`, `time`, `actions`, `position`; Blasen höchstens
+  80 % bzw. 36 rem, Aktionen auf Touch immer sichtbar), `VeitChatToolCalls` (Zeile „n Aktionen“, aufgeklappt
+  Lauf-Daten und Karten mit Status und eingeklappten Daten), `VeitChatTyping` (zweite Warteansage nach 8 s),
+  `VeitChatComposer` (wächst bis 5 Zeilen, Enter sendet, `leading`/`trailing`, `safe-area`) und `VeitChatEmpty`
+  (Leerzustand ohne Vorschläge, Nutzerentscheidung zu Frage 34). Texte `veitChatTexts` (de/en).
+- Reine Logik mit Tests in `veitChat.ts`: `veitChatStick`, `veitChatGroupPositions`, `veitChatComposerHeight`,
+  `veitChatComposerKeyAction`, `veitChatTypingPhrase`, `veitChatToolSummary`, `veitChatRunMetaParts`,
+  `veitChatTimeLabel` u. a.; feste Werte als `VEIT_CHAT_*`.
+- `theme.css`: Tokens `--veit-chat-bubble-max` (`max-w-chat-bubble`), `--veit-chat-composer-bottom`
+  (`pb-chat-composer`) und Animation `animate-chat-dot`.
+- Nicht brechend. Hosts mit Chat ergänzen `@source` für `packages/react-chat/src`.
 
 ## Designvorlagen: Phase 0 – Fundament
 

@@ -70,14 +70,15 @@ für alle.
 | `surface` | die Fläche (`VeitStage`, `VeitMap`) |
 | `surfaceMode` | `fill` (Standard): Fläche vollflächig, Seitendocks schweben darüber und melden ihren Rand (Karten). `top`: Fläche oben bzw. in der Mitte, Panels daneben (Bühnen). Mit `main` gilt immer `top`. |
 | `main`, `mainFill` | Hauptbereich unter der Fläche; `mainFill` = füllt die Höhe ohne eigenes Scrollen (Zeichenfläche mit `useVeitCanvasGestures`) |
-| `mainTabs`, `mainTab`, `onMainTabChange` | Reiter über `main` (`VeitTabBar`); Panels mit `compact: 'tabs'` hängen sich als weiterer Reiter an |
+| `mainTabs`, `mainTab`, `onMainTabChange` | Reiter über `main` (`VeitTabBar overflow="scroll"`: eine wischbare Zeile, gleichrangige Modi bleiben sichtbar statt im „Mehr“); Panels mit `compact: 'tabs'` hängen sich als weiterer Reiter an |
 | `start`, `end` | Panels (`VeitWorkspacePanel`, siehe unten) |
 | `footer`, `footerIn` | Leiste unten (`VeitPageActionBar`); `page` unter allem, `end` unten in der `end`-Spalte (ab mittel). Mit `footer` gilt in der Mitte `--veit-action-bar-h: 0px` (die Leiste liegt nie über der Fläche). |
 | `floating` | schwebender Knopf unten am Ende der Mitte (Primäraktion von `VeitToolShell`): über `safe-area`, einer klebenden Aktionsleiste und dem Sheet bei `peek` (`useVeitDockInset`), unter dem weiter aufgezogenen Sheet (z-20 < z-30), nie über einem Seitendock |
 | `stage` | Bühne bei `top`: `{ compact: 'sticky'\|'static'\|'strip'\|'hidden', collapsed, onCollapsedChange, expandable, split }` |
 | `locale`, `texts` | `veitWorkspaceTexts` (Bühne ein-/ausblenden, Vergrößern/Verkleinern, Teiler, Reiter) |
 
-`VeitWorkspacePanel`: `content` oder `stack` (+ `onBack`), `title`, `actions`, `peek`, `collapsible`,
+`VeitWorkspacePanel`: `content` oder `stack` (+ `onBack`), `title`, `actions`, `peek`, `collapsible` (+ `collapsed`/
+`onCollapsedChange`, wenn der Host das Seitendock selbst einklappt, z. B. Brass im Bauplan),
 `compact: 'sheet'|'inline'|'tabs'` (Standard `sheet`), `snapValue`/`onSnapChange`, `open` (nur `end`, Standard
 `true`), `onClose`, `ariaLabel`. Keine Breiten, keine Rastpunkte.
 

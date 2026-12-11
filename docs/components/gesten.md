@@ -64,7 +64,9 @@ const { bind, dragging, lifted, toScreen, toWorld } = useVeitCanvasGestures<Targ
   füllt (`VeitWorkspace`, `VeitStage`), nicht in eine Scroll-Liste.
 - `mode="handles"`: Die Fläche ist `touch-pan-y` und scrollt mit der Seite; nur Griffe fangen. Griffe bekommen
   `VEIT_GESTURE_HANDLE_CLASS` (`touch-none`) und 44 px Trefferfläche. Touch auf einem Griff zieht sofort (kein Halten),
-  Touch daneben gehört dem Browser; kein Zoom, kein Mausrad.
+  Touch daneben gehört dem Browser; kein Zoom, kein Mausrad. Weil Chromium `touch-action` an SVG-Elementen (`<circle>`)
+  nicht auswertet, ruft der Hook zusätzlich bei einem `touchstart` auf einem Griff (laut `hitTest`) `preventDefault`;
+  so scrollt die Seite auch bei SVG-Griffen nicht mit.
 
 Beispiel (Bauplan):
 

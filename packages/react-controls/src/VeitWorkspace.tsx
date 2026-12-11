@@ -51,6 +51,12 @@ export type VeitWorkspacePanel = {
   peek?: ReactNode;
   /** Seitendock lässt sich zur schmalen Leiste einklappen. */
   collapsible?: boolean;
+  /**
+   * Eingeklappt (kontrolliert, nur mit `collapsible`), z. B. wenn der Host das Panel in einem Modus selbst einklappt.
+   * Ohne: der Arbeitsbereich merkt es sich selbst.
+   */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** Form, wenn das Panel nicht angedockt ist: Sheet (Standard), inline unter der Fläche oder Reiter neben `mainTabs`. */
   compact?: VeitWorkspacePanelCompact;
   snapValue?: VeitDockSnap;
@@ -277,8 +283,12 @@ export function VeitWorkspace({
       else topPanel.onClose?.();
     };
     const lead = panels[panels.length - 1]?.panel;
-    const collapsed = dock.key === 'start' ? collapsedStart : dock.key === 'end' ? collapsedEnd : false;
-    const setCollapsed = dock.key === 'start' ? setCollapsedStart : setCollapsedEnd;
+    const own = dock.key === 'start' ? start : dock.key === 'end' ? end : undefined;
+    const collapsed = own?.collapsed ?? (dock.key === 'start' ? collapsedStart : dock.key === 'end' ? collapsedEnd : false);
+    const setCollapsed = (next: boolean) => {
+      if (own?.collapsed == null) (dock.key === 'start' ? setCollapsedStart : setCollapsedEnd)(next);
+      own?.onCollapsedChange?.(next);
+    };
     return (
       <VeitDockPanel
         key={dock.key}
@@ -307,14 +317,30 @@ export function VeitWorkspace({
   const tabs =
     tabItems.length > 0 ? (
       <div className="shrink-0 border-b border-border bg-background px-2">
-        <VeitTabBar value={tabValue} items={tabItems} onChange={onTab} panelId={panelId} ariaLabel={t.tabs} locale={locale} />
+        <VeitTabBar
+          value={tabValue}
+          items={tabItems}
+          onChange={onTab}
+          overflow="scroll"
+          panelId={panelId}
+          ariaLabel={t.tabs}
+          locale={locale}
+        />
       </div>
     ) : null;
   const regionPanel = activeRegionTab ? (activeRegionTab === 'start' ? start : end) : null;
   const mainBody = regionPanel ? panelEntries(activeRegionTab as VeitWorkspaceRegion, regionPanel).at(-1)?.content : main;
   const mainNode =
     tabItems.length > 0 ? (
-      <VeitTabPanel id={panelId} value={tabValue} items={tabItems} onChange={onTab} className={mainFill && !regionPanel ? 'flex min-h-0 flex-1 flex-col' : ''}>
+      // Eine Zeichenfläche (`mainFill`) wertet Gesten selbst aus: dort kein Wischen zum Nachbarreiter (und keine
+      // innere Wisch-Hülle, die die Höhe nicht weitergibt).
+      <VeitTabPanel
+        id={panelId}
+        value={tabValue}
+        items={mainFill && !regionPanel ? undefined : tabItems}
+        onChange={onTab}
+        className={mainFill && !regionPanel ? 'flex min-h-0 flex-1 flex-col' : ''}
+      >
         {mainBody}
       </VeitTabPanel>
     ) : (

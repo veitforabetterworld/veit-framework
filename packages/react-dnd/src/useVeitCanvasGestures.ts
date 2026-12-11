@@ -373,6 +373,23 @@ export function useVeitCanvasGestures<T>(options: UseVeitCanvasGesturesOptions<T
     // changeView liest nur Refs.
   }, [ref, mode]);
 
+  // `handles`: Ein Finger auf einem Griff darf die Seite nicht scrollen. `touch-action` an den Griffen reicht dafür nicht
+  // überall (Chromium wertet es an SVG-Elementen wie `<circle>` nicht aus), deshalb hier ein nicht-passives
+  // `touchstart`, das nur auf einem Griff `preventDefault` ruft. Daneben bleibt der Finger beim Browser.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || mode !== 'handles') return;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || event.touches.length > 1) return;
+      const rect = element.getBoundingClientRect();
+      const screen = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+      if (latest.current.hitTest?.(veitToWorld(viewRef.current, screen), screen, 'touch') != null) event.preventDefault();
+    };
+    element.addEventListener('touchstart', onTouchStart, { passive: false });
+    return () => element.removeEventListener('touchstart', onTouchStart);
+  }, [ref, mode]);
+
   // touch-action: none nur, wenn kein Vorfahre scrollt; neu prüfen, wenn Fläche oder Scroll-Container die Größe ändern.
   useLayoutEffect(() => {
     const element = ref.current;

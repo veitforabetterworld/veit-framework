@@ -56,6 +56,22 @@ Stand 2026-12-11.
 
 - `VeitPersonAvatarThumb`: Größen `lg` (56 px) und `xl` (80 px) für Köpfe, Profil und Kontoübersicht (Konto-Konzept
   „`size="xl"`“); Typ `VeitPersonAvatarSize`. Nicht brechend.
+## Designvorlagen: Phase 6 – Brass Sandbox
+
+Stand 2026-12-11.
+
+- `VeitWorkspacePanel`: `collapsed`/`onCollapsedChange` machen das Einklappen eines Seitendocks (`collapsible`)
+  kontrollierbar. Brass klappt damit die Klang/Analyse-Leiste im Bauplan auf breit selbst ein (Frage 46); ohne die
+  Props merkt sich der Arbeitsbereich den Zustand wie bisher.
+- `VeitWorkspace`: Die Reiter über `main` sind `VeitTabBar overflow="scroll"` (wischbare Zeile statt „Mehr“), wie in
+  [navigation.md](docs/components/navigation.md) für gleichrangige Modi vorgesehen. **Optik**: Bei Platzmangel
+  scrollen die Reiter statt in „Mehr“ zu wandern.
+- `VeitWorkspace` mit `mainFill`: Der Reiterinhalt wischt nicht zum Nachbarreiter (die Zeichenfläche wertet ihre
+  Gesten selbst aus), und ohne die innere Wisch-Hülle bekommt `main` wieder die volle Höhe (vorher 0 px).
+- `useVeitCanvasGestures` `mode="handles"`: Touch auf einem Griff ruft im nicht-passiven `touchstart`
+  `preventDefault`, wenn `hitTest` einen Griff trifft. Chromium wertet `touch-action` an SVG-Elementen nicht aus; ohne
+  das brach der Browser das Ziehen eines SVG-Griffs nach wenigen Pixeln ab und scrollte die Seite (Brass Teil-Editor).
+- Nicht brechend in der API.
 
 ## Designvorlagen: Integration
 

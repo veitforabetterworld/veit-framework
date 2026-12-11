@@ -15,4 +15,4 @@ export {
   type VeitBackNavigationScopeValue,
 } from './VeitBackNavigationScope.js';
 export { VeitBackButton, type VeitBackButtonProps } from './VeitBackButton.js';
-export { useVeitMenuNav, isVeitMenuEntryActive, type VeitMenuNavEntry } from './useVeitMenuNav.js';
+export { useVeitMenuNav, useVeitNavigate, isVeitMenuEntryActive, type VeitMenuNavEntry } from './useVeitMenuNav.js';

@@ -1,0 +1,160 @@
+# Seite, Kopf und Panel
+
+`VeitPageHeader`, `VeitPage`, `VeitPanel` und `VeitSettingsSection` aus `@veit/react-controls` (Komponentenplan
+3.2, Bausteine 1–4). Alle vier teilen **ein Kopfmuster** (K8): dieselben Props `title`, `description`, `leading`,
+`badge`, `count`, `actions` und dieselbe Passt-Messung. Grundlage ist das [Fundament](fundament.md).
+
+Maße, Abstände und Grenzen sind fest (Grundregel 6); Props gibt es nur für Inhalt und Bedeutung.
+
+## Kopfmuster
+
+```
+[leading] Titel [count] [badge]                 [actions]
+          Beschreibung
+```
+
+- **Passt-Messung** (`useVeitFit`): Titelzeile (Icon, Titel, Zähler, Badge, ungebrochen) und Aktionen werden als
+  unsichtbare Kopien gemessen. Passen beide nebeneinander, stehen die Aktionen rechts, sonst **unter** dem Titel
+  (dort dürfen sie umbrechen). Kein Breakpoint, kein `flex-wrap` der Kopfzeile. Ohne Aktionen wird nicht gemessen.
+- Einzeiliger Kopf (ohne Beschreibung) richtet Titel und Aktionen mittig aus, mit Beschreibung oben.
+- Das Icon in `leading` sitzt mittig zur ersten Titelzeile (`h-lh`).
+- `count` zeigt `VeitCountBadge` (0 wird ausgeblendet), `badge` ist frei (z. B. `VeitStatusBadge`).
+- Reine Logik: `resolveVeitHeadLayout({ available, gap, parts: { title, actions } })` → `'inline' | 'stacked'`
+  (Tests in `veitHeadLayout.test.ts`).
+
+## `VeitPageHeader`
+
+Seitenkopf mit `h1`.
+
+| Prop | |
+|---|---|
+| `title` | Titel (`h1`) |
+| `description` | Text darunter; `subtitle` ist ein veralteter Alias |
+| `leading` | vor dem Titel, z. B. `VeitBackButton` |
+| `actions` | Knöpfe; `trailing` ist ein veralteter Alias |
+| `eyebrow` | kleine Rubrik über dem Titel (Großbuchstaben, Primärfarbe) |
+| `breadcrumbs` | `{ label, to }[]`, übergeordnete Seiten von oben nach unten; die aktuelle Seite ist der Titel |
+| `size` | `default` (24 px) oder `display` (Hero) |
+| `badge`, `count` | neben dem Titel |
+| `onNavigate` | Brotkrumen ohne Seitenwechsel: `useVeitNavigate()` aus `@veit/react-navigation` |
+| `locale`, `texts` | eingebaute Texte (`veitPageTexts`: `breadcrumbs` = aria-label der Navigation), de/en |
+
+Verhalten je Containerstufe (vom umgebenden `VeitPage` bzw. `VeitContainerStageProvider`, sonst eigene Messung):
+
+| | kompakt (< 700 px) | mittel | breit (≥ 1100 px) |
+|---|---|---|---|
+| Brotkrumen | nur „‹ Elternteil“ (letzter Eintrag) | Kette `Karte / Main / Würzburg` | Kette |
+| `size="display"` | 30 px | 42 px | 54 px |
+
+`display` setzt die Schrift `font-display`: die Brand-Datei bestimmt sie in ihrem `@theme inline`
+(`--font-display: "Outfit", …`); ohne Angabe ist es die normale Schrift. Brotkrumen sind echte Links (`<a href>`,
+Strg-Klick öffnet einen Tab), mit `onNavigate` navigiert ein einfacher Klick ohne Seitenwechsel. Auf Touch sind sie
+mindestens 44 px hoch. Die aktuelle Seite steht in der Kette mit `aria-current="page"`, wenn `title` ein Text ist.
+
+```tsx
+<VeitPageHeader
+  title="Würzburg"
+  description="Main · Bayern · Pegel der WSV"
+  breadcrumbs={[{ label: t('map'), to: '/' }, { label: 'Main', to: '/gewaesser/main' }]}
+  onNavigate={useVeitNavigate()}
+  badge={<VeitStatusBadge variant="info">{t('live')}</VeitStatusBadge>}
+  actions={<VeitButton>{t('watch')}</VeitButton>}
+/>
+```
+
+## `VeitPage`
+
+Zentrierte Seitenspalte mit Rand, optional mit Kopf und Begleitspalte. Mit `title` (oder `breadcrumbs`) beginnt sie
+mit einem `VeitPageHeader`; die Kopf-Props `description`, `leading`, `actions`, `eyebrow`, `breadcrumbs`,
+`headerSize`, `badge`, `count`, `onNavigate`, `locale`, `texts` werden durchgereicht.
+
+| Prop | |
+|---|---|
+| `width` | Höchstbreite: `compact` (36 rem), `narrow` (48 rem), `default` (72 rem), `wide` (80 rem), `full`; gilt für die ganze Seite einschließlich Begleitspalte |
+| `padded` | `false`: kein eigener Rand (wenn das Layout drumherum schon einrückt) |
+| `aside` | Begleitspalte ohne Auswahl (Überblick, Filter, Kartenausschnitt) |
+| `asidePosition` | `end` (Standard) oder `start` |
+| `asideWidth` | `sm` 18 rem (Standard) oder `md` 22 rem |
+| `asideSticky` | Spalte bleibt beim Scrollen stehen (nur nebeneinander) |
+
+Verhalten:
+
+- **Rand** nach Containerstufe der Seite: 16 / 24 / 32 px (kompakt / mittel / breit). Gemessen wird die äußere Hülle
+  ohne eigenes Padding, damit der Rand die Stufe nicht zurückverändert. Die Stufe gilt auch für den Kopf.
+- **Begleitspalte:** nebeneinander, wenn Hauptspalte (≥ 36 rem) + Abstand (1,5 rem) + Spalte (18/22 rem) in den
+  Inhaltsbereich passen, also ab 55,5 bzw. 59,5 rem; zurück untereinander erst 8 px darunter (Hysterese). Sonst steht
+  `aside` **über** (`start`) bzw. **unter** (`end`) dem Inhalt, in voller Breite. Die Reihenfolge im DOM folgt
+  `asidePosition`, Tastatur und Screenreader lesen also in der sichtbaren Reihenfolge. Die Spalte ist ein
+  `<aside>`.
+- Für Liste + Detail mit Auswahl gibt es `VeitSplitView`, für Fläche + Panels `VeitWorkspace` (K11).
+- Reine Logik: `resolveVeitPageAsideBeside(width, asideWidth, remPx, previous)`, `veitPageAsideNeedPx`.
+
+```tsx
+<VeitPage
+  width="wide"
+  title={gauge.name}
+  breadcrumbs={[{ label: t('map'), to: '/' }, { label: river.name, to: `/gewaesser/${river.id}` }]}
+  onNavigate={useVeitNavigate()}
+  aside={<><VeitPanel title={t('current')}>…</VeitPanel><VeitPanel title={t('thresholds')}>…</VeitPanel></>}
+  asideSticky
+>
+  <VeitPanel title={t('hydrograph')}>…</VeitPanel>
+</VeitPage>
+```
+
+## `VeitPanel`
+
+Fläche für einen Abschnitt (`.card`). Ohne `title` wie bisher eine reine Fläche.
+
+| Prop | |
+|---|---|
+| `title`, `description`, `leading` (Icon), `count`, `badge`, `actions` | Kopf, siehe Kopfmuster |
+| `headingLevel` | 2 (Standard), 3 oder 4 |
+| `id` | id des Panels (Anker); die Überschrift bekommt `<id>-title` und benennt das Panel (`aria-labelledby`) |
+| `tone` | `default`, `info` (Rand Primärfarbe, Fläche leicht getönt), `danger` (Gefahrenzone: Rand und Icon in `--destructive`, Fläche leicht getönt) |
+| `padding` | `none`: Inhalt bündig am Rand (Tabellen, Listen), der Kopf behält seinen Abstand |
+| `as` | `section` (Standard), `div`, `aside`, `ul`, `li`; mit `title` nur `section`/`div`/`aside` |
+
+- **Eine Rahmenebene:** Was im Panel steht (Tabelle, Liste, Leerzustand), zeichnet keinen eigenen Rahmen.
+- Icons in `leading` bekommen die Farbe des Tons (Primärfarbe, bei `danger` `--destructive`).
+- Flächen der Töne: Tokens `bg-tone-info-surface` und `bg-tone-danger-surface` in `theme.css`.
+
+```tsx
+<VeitPanel
+  title={t('myVouchers')}
+  count={vouchers.length}
+  leading={<Ticket className="size-4" aria-hidden />}
+  actions={<VeitButton onClick={add}>{t('newVoucher')}</VeitButton>}
+>
+  …
+</VeitPanel>
+
+<VeitPanel title={t('users')} padding="none">
+  <VeitDataTable … />
+</VeitPanel>
+```
+
+## `VeitSettingsSection`
+
+Preset von `VeitPanel` für Einstellungsseiten: gleiche Optik, gleicher Kopf, Icon als Komponente (`icon={User}`) und
+Inhalt mit Abständen (`settings-section-body`, `bodyClassName`).
+
+| Prop | |
+|---|---|
+| `title`, `description`, `actions`, `count`, `badge`, `id` | wie `VeitPanel` |
+| `icon` | Lucide-Icon vor dem Titel; bei `tone="danger"` ohne eigenes Icon ein Warndreieck |
+| `tone` | `default`, `info`, `danger` (Gefahrenzone) |
+| `variant` | veralteter Alias für `tone` |
+
+```tsx
+<VeitSettingsSection
+  tone="danger"
+  title={t('deleteAccount')}
+  description={t('deleteAccountHint')}
+  actions={<VeitDeleteButton … />}
+>
+  …
+</VeitSettingsSection>
+```
+
+Gefahrenzonen stehen auf einer Seite immer zuletzt.

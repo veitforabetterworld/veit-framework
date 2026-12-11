@@ -23,6 +23,37 @@ Stand 2026-12-11. Siehe [docs/components/raster.md](docs/components/raster.md).
 - `theme.css`: Container-Größe `--container-card-tight` (13rem, Variante `@max-card-tight:`) für die Fußzeile der
   Karte.
 - Nicht brechend.
+## Designvorlagen: Phase 1 – Seite, Kopf, Panel
+
+Stand 2026-12-11. Siehe [docs/components/seite.md](docs/components/seite.md).
+
+- `VeitPageHeader`, `VeitPanel` und `VeitSettingsSection` teilen ein Kopfmuster (`title`, `description`, `leading`,
+  `badge`, `count`, `actions`) mit Passt-Messung: Aktionen rechts neben dem Titel, wenn sie passen, sonst darunter
+  (statt `flex-wrap`). Reine Logik `resolveVeitHeadLayout` mit Tests (`veitHeadLayout.test.ts`).
+- `VeitPageHeader`: neu `description`, `actions`, `eyebrow`, `breadcrumbs` (`{ label, to }[]`; kompakt nur
+  „‹ Elternteil“, sonst Kette mit aktueller Seite), `size="default|display"` (30/42/54 px nach Containerstufe, Schrift
+  `font-display`), `badge`, `count`, `onNavigate`, `locale`, `texts` (`veitPageTexts`, de/en). `title` nimmt jetzt
+  `ReactNode`.
+- `VeitPage`: neu `aside`, `asidePosition="start|end"`, `asideWidth="sm|md"` (18/22 rem), `asideSticky`,
+  `breadcrumbs`, `headerSize`, `eyebrow`, `badge`, `count`, `onNavigate`, `locale`, `texts`. Begleitspalte daneben, wenn
+  Hauptspalte (≥ 36 rem) und Spalte passen, sonst darüber/darunter (`resolveVeitPageAsideBeside`, 8 px Hysterese).
+  Rand 16/24/32 px nach Containerstufe statt `p-4 sm:p-6`.
+- `VeitPanel`: neu Kopf (`title`, `description`, `leading`, `count`, `badge`, `actions`, `headingLevel`), `id`,
+  `aria-labelledby`, `tone="default|info|danger"`, `padding="default|none"`; `children` optional. Ohne `title`
+  unverändert.
+- `VeitSettingsSection` ist ein Preset von `VeitPanel`: neu `tone` (auch `danger`: Rand und Icon in `--destructive`,
+  getönte Fläche, Warndreieck ohne eigenes `icon`), `count`, `badge`.
+- `theme.css`: `font-display` (Standard: normale Schrift; die Brand-Datei setzt `--font-display`), `text-display-compact`,
+  `text-display-medium`, `text-display-wide`, Flächen `bg-tone-info-surface`, `bg-tone-danger-surface`.
+- Neu in `@veit/react-navigation`: `useVeitNavigate()` (Navigation ohne Seitenwechsel für `onNavigate`).
+- **Veraltet** (bleiben eine Version als Alias): `VeitPageHeader` `subtitle` → `description`, `trailing` → `actions`;
+  `VeitSettingsSection` `variant` → `tone`.
+- **Verhaltensänderungen** (nicht brechend für den Typcheck):
+  - Icons in `VeitSettingsSection` stehen vor statt in der Überschrift und sind in der Primärfarbe (vorher Schriftfarbe).
+  - Die Überschrift von `VeitSettingsSection` hat die id `<id>-title` statt derselben id wie der Abschnitt (vorher
+    doppelte id); der Abschnitt ist darüber benannt. Wer `#<id>` als Anker nutzt, ist nicht betroffen.
+  - `tone="info"` tönt die Kartenfläche (`--primary` zu 5 % in `--card`) statt durchsichtig über dem Seitenhintergrund.
+  - `VeitPage` misst seinen Container: der Rand ist erst ab 1100 px Seitenbreite 32 px.
 
 ## Designvorlagen: Phase 0 – Fundament
 

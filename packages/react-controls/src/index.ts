@@ -81,6 +81,19 @@ export {
   type VeitToastTexts,
 } from './VeitToast.js';
 export { VeitPage, type VeitPageProps, type VeitPageWidth } from './VeitPage.js';
+export {
+  resolveVeitHeadLayout,
+  resolveVeitBreadcrumbs,
+  resolveVeitPageAsideBeside,
+  veitPageAsideNeedPx,
+  VEIT_PAGE_MAIN_MIN_REM,
+  VEIT_PAGE_ASIDE_REM,
+  VEIT_PAGE_COLUMN_GAP_REM,
+  type VeitHeadLayout,
+  type VeitBreadcrumb,
+  type VeitPageAsideWidth,
+} from './veitHeadLayout.js';
+export { veitPageTexts, veitPageTextsFor, type VeitPageTexts, type VeitPageLocale } from './veitPageTexts.js';
 export { VeitCombobox, type VeitComboboxProps } from './VeitCombobox.js';
 export {
   VeitDescriptionList,
@@ -89,7 +102,7 @@ export {
   type VeitDescriptionRowProps,
 } from './VeitDescriptionList.js';
 export { VeitLog, type VeitLogProps } from './VeitLog.js';
-export { VeitPanel, type VeitPanelProps } from './VeitPanel.js';
+export { VeitPanel, type VeitPanelProps, type VeitPanelTone } from './VeitPanel.js';
 export { VeitRange, type VeitRangeProps } from './VeitRange.js';
 export { VeitScrollArea, type VeitScrollAreaProps } from './VeitScrollArea.js';
 export { VeitSwitch, type VeitSwitchProps } from './VeitSwitch.js';
@@ -168,6 +181,7 @@ export {
   VEIT_SETTINGS_ACTIONS_STACK,
   VEIT_SETTINGS_ACTIONS_ITEM,
   type VeitSettingsSectionProps,
+  type VeitSettingsSectionTone,
   type VeitSettingsSubsectionProps,
   type VeitSettingsPageGroupProps,
 } from './VeitSettingsSection.js';
@@ -238,6 +252,7 @@ export {
 export {
   VeitPageHeader,
   type VeitPageHeaderProps,
+  type VeitPageHeaderSize,
 } from './VeitPageHeader.js';
 export {
   VeitProgressBar,

@@ -95,6 +95,21 @@
   --container-card-tight: 13rem;
 }
 
+/* Seite und Panel (docs/components/seite.md): Hero-Titel je Containerstufe (30/42/54 px), Schrift der Marke für
+   Hero-Titel (die Brand-Datei setzt `--font-display` in ihrem `@theme inline`, sonst die normale Schrift) und die
+   getönten Flächen von `VeitPanel tone="info|danger"`. */
+@theme inline {
+  --font-display: var(--font-sans);
+  --text-display-compact: 1.875rem;
+  --text-display-compact--line-height: 1.1;
+  --text-display-medium: 2.625rem;
+  --text-display-medium--line-height: 1.08;
+  --text-display-wide: 3.375rem;
+  --text-display-wide--line-height: 1.05;
+  --color-tone-info-surface: color-mix(in srgb, var(--primary) 5%, var(--card));
+  --color-tone-danger-surface: color-mix(in srgb, var(--destructive) 6%, var(--card));
+}
+
 /* Dunkel ist der Standard; @veit/react-theme setzt data-theme="light|dark" an <html>. color-scheme folgt mit
    (Scrollbalken, Formular-Controls), damit dafür kein JS nötig ist. */
 :root {

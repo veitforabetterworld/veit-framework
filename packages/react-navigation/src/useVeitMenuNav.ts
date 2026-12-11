@@ -19,13 +19,21 @@ export function isVeitMenuEntryActive(pathname: string, to: string, exact = to =
 }
 
 /**
+ * Navigation ohne Seitenwechsel für Links der Framework-Bausteine (`onNavigate` an `VeitPage`/`VeitPageHeader` für
+ * die Brotkrumen, an `VeitHeaderBar`/`VeitMenuBar`): `<VeitPage breadcrumbs={…} onNavigate={useVeitNavigate()} />`.
+ */
+export function useVeitNavigate(): VeitMenuNavigate {
+  const navigate = useNavigate();
+  return useCallback<VeitMenuNavigate>((href) => navigate(href), [navigate]);
+}
+
+/**
  * Menüeinträge für `VeitHeaderBar`/`VeitMenuBar` aus Routen: markiert den aktuellen Bereich und navigiert ohne
  * Seitenwechsel. `<VeitHeaderBar menu={nav.items} onNavigate={nav.onNavigate} … />`
  */
 export function useVeitMenuNav(entries: readonly VeitMenuNavEntry[]): { items: VeitMenuItem[]; onNavigate: VeitMenuNavigate } {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const onNavigate = useCallback<VeitMenuNavigate>((href) => navigate(href), [navigate]);
+  const onNavigate = useVeitNavigate();
   const items = useMemo(
     () =>
       entries.map((entry) => ({

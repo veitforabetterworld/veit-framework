@@ -262,3 +262,54 @@ export {
 /** Read side for actions inside `VeitHeaderBar` (`actions`/`pinned`): labels shown, icon-only or in the hamburger. */
 export { VeitInlineActionLayoutProvider, useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 export { useVeitMediaQuery, useMediaQuery } from './useVeitMediaQuery.js';
+
+// Designvorlagen Phase 4: Formular-Bausteine
+export {
+  VeitStepper,
+  VeitStepperSwipeArea,
+  useVeitStepperNav,
+  type VeitStepperNav,
+  type VeitStepperProps,
+  type VeitStepperStep,
+  type VeitStepperSwipeAreaProps,
+} from './VeitStepper.js';
+export { VeitNumberField, type VeitNumberFieldChange, type VeitNumberFieldProps } from './VeitNumberField.js';
+export {
+  VeitDisclosure,
+  VeitDisclosureGroup,
+  type VeitDisclosureGroupProps,
+  type VeitDisclosureProps,
+} from './VeitDisclosure.js';
+export { VeitCheckbox, type VeitCheckboxProps } from './VeitCheckbox.js';
+export { VeitCodeInput, type VeitCodeInputProps } from './VeitCodeInput.js';
+export { VeitPasswordStrengthMeter } from './VeitPasswordField.js';
+export type { WizardChoiceTileLayout } from './VeitChoicePrimitives.js';
+export {
+  VEIT_STEPPER_COMPACT_FROM,
+  clampVeitNumber,
+  formatVeitCooldown,
+  formatVeitNumber,
+  parseVeitNumber,
+  resolveVeitStepperMode,
+  sanitizeVeitCode,
+  veitCodeSeparatorsAfter,
+  veitDecimalSeparator,
+  veitPasswordRulesMet,
+  veitPasswordScore,
+  veitPasswordStrengthFor,
+  veitStepperNeighbours,
+  type VeitPasswordPolicy,
+  type VeitPasswordRule,
+  type VeitPasswordStrength,
+  type VeitStepperMode,
+  type VeitStepperNeighbours,
+} from './veitFormLogic.js';
+export {
+  veitFormTexts,
+  veitFormTextsFor,
+  type VeitCooldownTexts,
+  type VeitFormLocale,
+  type VeitFormTexts,
+  type VeitPasswordStrengthTexts,
+  type VeitStepperTexts,
+} from './veitFormTexts.js';

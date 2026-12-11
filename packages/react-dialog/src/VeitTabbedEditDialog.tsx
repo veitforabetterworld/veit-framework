@@ -1,11 +1,30 @@
-import type { ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { VeitOverlayEditDialog, type VeitEditDialogFooterProps } from './VeitDialogPresets.js';
+import type { VeitDialogEditActionsFooterEditProps } from './VeitDialogEditActionsFooter.js';
 import type { DialogFormBaselineBinding } from './dialogFormDirty.js';
 import type { ManagedOverlayDialogBinding } from './managedOverlayDialog.js';
+
 export type VeitTabbedEditDialogTab<TTab extends string = string> = {
   id: TTab;
   label: string;
+  /** Fehler in diesem Reiter (z. B. Pflichtfeld leer): roter Punkt, Screenreader-Zusatz. */
+  invalid?: boolean;
 };
+
+export type VeitTabbedEditDialogTexts = {
+  /** Screenreader-Zusatz an Reitern mit `invalid`. */
+  invalid: string;
+};
+
+export const veitTabbedEditDialogTexts: Record<'de' | 'en', VeitTabbedEditDialogTexts> = {
+  de: { invalid: 'enthält Fehler' },
+  en: { invalid: 'has errors' },
+};
+
+/** Weitere Props der Fußzeile (Löschen, Speichern ohne Änderung, Zusatzaktion links). */
+export type VeitTabbedEditDialogFooterExtras = Partial<
+  Pick<VeitDialogEditActionsFooterEditProps, 'deleteAction' | 'saveRequiresDirty' | 'saveDisabled' | 'leading'>
+>;
 
 export type VeitTabbedOverlayEditDialogProps<TTab extends string = string> = {
   binding: ManagedOverlayDialogBinding;
@@ -16,16 +35,108 @@ export type VeitTabbedOverlayEditDialogProps<TTab extends string = string> = {
   onSave: () => void | Promise<void>;
   dirty: boolean;
   formBaseline: DialogFormBaselineBinding;
-  saving?: boolean;  busy?: boolean;
+  saving?: boolean;
+  busy?: boolean;
   localError?: string | null;
   tabs?: VeitTabbedEditDialogTab<TTab>[];
   tabsAriaLabel?: string;
   activeTab?: TTab;
   onTabChange?: (tab: TTab) => void;
+  /** Löschen im Footer, `saveRequiresDirty={false}` für Anlegen-Dialoge usw. */
+  footerProps?: VeitTabbedEditDialogFooterExtras;
+  /** Standard `sm`; `lg` für große Formulare (Plenivo). */
+  size?: 'sm' | 'lg';
+  /** Standard `responsive` (Sheet auf dem Handy). */
+  variant?: 'responsive' | 'centered';
+  locale?: string;
+  texts?: Partial<VeitTabbedEditDialogTexts>;
   children: ReactNode;
 };
 
-/** Overlay-Edit-Dialog mit optionalen Tabs und Fehlerbanner (z. B. Tool-Zugriff). */
+function textsFor(locale: string | undefined): VeitTabbedEditDialogTexts {
+  const resolved = locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : '');
+  return (resolved || 'de').split('-')[0]?.toLowerCase() === 'de' ? veitTabbedEditDialogTexts.de : veitTabbedEditDialogTexts.en;
+}
+
+function EditDialogTabs<TTab extends string>({
+  tabs,
+  activeTab,
+  onTabChange,
+  ariaLabel,
+  idBase,
+  texts,
+}: {
+  tabs: VeitTabbedEditDialogTab<TTab>[];
+  activeTab: TTab;
+  onTabChange: (tab: TTab) => void;
+  ariaLabel?: string;
+  idBase: string;
+  texts: VeitTabbedEditDialogTexts;
+}) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusTab = (index: number) => {
+    const tab = tabs[(index + tabs.length) % tabs.length];
+    if (!tab) return;
+    onTabChange(tab.id);
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-tab-id="${tab.id}"]`)?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex((t) => t.id === activeTab);
+    if (event.key === 'ArrowRight') focusTab(index + 1);
+    else if (event.key === 'ArrowLeft') focusTab(index - 1);
+    else if (event.key === 'Home') focusTab(0);
+    else if (event.key === 'End') focusTab(tabs.length - 1);
+    else return;
+    event.preventDefault();
+  };
+
+  // TODO(Phase 1/0): Reiter über das gemessene `VeitTabBar` (Überlauf „Mehr“), sobald react-dialog es ohne
+  // Abhängigkeitskreis zu react-controls nutzen kann; bis dahin waagrecht scrollbar, ohne Umbruch.
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
+      className="veit-scroll -mb-2 flex gap-1 overflow-x-auto"
+    >
+      {tabs.map((tab) => {
+        const active = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            id={`${idBase}-tab-${tab.id}`}
+            data-tab-id={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={`${idBase}-panel`}
+            tabIndex={active ? 0 : -1}
+            className={`flex shrink-0 touch-manipulation items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              active
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => onTabChange(tab.id)}
+          >
+            {tab.label}
+            {tab.invalid ? (
+              <>
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-destructive" />
+                <span className="sr-only">({texts.invalid})</span>
+              </>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Overlay-Edit-Dialog mit optionalen Reitern und Fehlerbanner (z. B. Chatbot bearbeiten, Messstelle). Die Reiter
+ * stehen fest unter dem Titel und scrollen nicht mit dem Formular.
+ */
 export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
   binding,
   title,
@@ -35,16 +146,24 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
   onSave,
   dirty,
   formBaseline,
-  saving = false,  busy = false,
+  saving = false,
+  busy = false,
   localError,
   tabs,
   tabsAriaLabel,
   activeTab,
   onTabChange,
+  footerProps: footerExtras,
+  size = 'sm',
+  variant = 'responsive',
+  locale,
+  texts,
   children,
 }: VeitTabbedOverlayEditDialogProps<TTab>) {
+  const idBase = useId();
   const locked = saving || busy;
   const footerProps: VeitEditDialogFooterProps = {
+    ...footerExtras,
     busy: locked,
     dirty,
     formBaseline,
@@ -52,20 +171,34 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
     saveLabel,
     onSave: () => void onSave(),
   };
+  const hasTabs = tabs != null && tabs.length > 0 && activeTab != null && onTabChange != null;
+  const t = { ...textsFor(locale), ...texts };
   return (
     <VeitOverlayEditDialog
       binding={binding}
       title={title}
       titleClassName="heading-2 pr-2"
       closeAriaLabel={closeAriaLabel}
-      variant="responsive"
-      size="sm"
+      variant={variant}
+      size={size}
       className="max-h-[92vh] sm:max-h-[90vh]"
       backdropBlur={false}
       backdropClassName="bg-black/45"
       disabled={locked}
       blockBackdropClose={locked}
       footerProps={footerProps}
+      subheader={
+        hasTabs ? (
+          <EditDialogTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={onTabChange}
+            ariaLabel={tabsAriaLabel}
+            idBase={idBase}
+            texts={t}
+          />
+        ) : undefined
+      }
     >
       <div className="space-y-4">
         {localError ? (
@@ -73,27 +206,11 @@ export function VeitTabbedOverlayEditDialog<TTab extends string = string>({
             {localError}
           </p>
         ) : null}
-        {tabs != null && tabs.length > 0 && activeTab != null && onTabChange != null ? (
-          <div role="tablist" aria-label={tabsAriaLabel} className="flex flex-wrap gap-0.5 border-b border-border">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`rounded-t-lg px-3 py-2 text-sm font-medium transition ${
-                  activeTab === tab.id
-                    ? 'border border-b-0 border-border bg-card text-foreground'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-                onClick={() => onTabChange(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div role={tabs != null ? 'tabpanel' : undefined} className={tabs != null ? 'pt-1' : undefined}>
+        <div
+          id={`${idBase}-panel`}
+          role={hasTabs ? 'tabpanel' : undefined}
+          aria-labelledby={hasTabs ? `${idBase}-tab-${activeTab}` : undefined}
+        >
           {children}
         </div>
       </div>

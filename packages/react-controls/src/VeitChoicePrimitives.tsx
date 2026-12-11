@@ -149,11 +149,22 @@ export function PickerChoiceRow({
   );
 }
 
-const WIZARD_CHOICE_TILE_BASE =
-  'flex min-h-[72px] flex-col items-start gap-1 rounded-card border p-3 text-left text-sm transition disabled:opacity-50 touch-manipulation';
+export type WizardChoiceTileLayout = 'start' | 'stack-center';
 
-export function wizardChoiceTileClassFor(selected: boolean, extra = ''): string {
-  return `${WIZARD_CHOICE_TILE_BASE} ${
+const WIZARD_CHOICE_TILE_BASE =
+  'flex min-h-choice-tile gap-1 rounded-card border p-3 text-sm transition disabled:opacity-50 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+const WIZARD_CHOICE_TILE_LAYOUT: Record<WizardChoiceTileLayout, string> = {
+  start: 'flex-col items-start text-left',
+  'stack-center': 'flex-col items-center justify-center gap-2 text-center font-medium',
+};
+
+export function wizardChoiceTileClassFor(
+  selected: boolean,
+  extra = '',
+  layout: WizardChoiceTileLayout = 'start',
+): string {
+  return `${WIZARD_CHOICE_TILE_BASE} ${WIZARD_CHOICE_TILE_LAYOUT[layout]} ${
     selected
       ? 'border-primary/40 bg-primary/5 hover:bg-primary/10'
       : 'border-border/60 bg-muted/10 hover:bg-muted/35'
@@ -161,29 +172,47 @@ export function wizardChoiceTileClassFor(selected: boolean, extra = ''): string 
 }
 
 type WizardChoiceTileProps = {
+  /** Nur Optik „gewählt“; für Umschalter `pressed` nehmen. */
   selected?: boolean;
+  /** Gewählt mit `aria-pressed` (Auswahl in einer Kachelgruppe). */
+  pressed?: boolean;
+  /** Symbol bzw. Bild über (stack-center) oder vor dem Text. */
+  icon?: ReactNode;
+  /** `start`: Text links (Standard); `stack-center`: Symbol über dem Wort, mittig (Lampdesigner Form/Muster/Licht). */
+  layout?: WizardChoiceTileLayout;
   children: ReactNode;
   className?: string;
   onClick?: () => void;
   disabled?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'className' | 'children' | 'onClick'>;
 
+/** Wahlkachel für Assistenten. Mehrere Kacheln stehen in `VeitGrid item="choice"`. */
 export function WizardChoiceTile({
   selected = false,
+  pressed,
+  icon,
+  layout = 'start',
   children,
   className = '',
   onClick,
   disabled,
   ...rest
 }: WizardChoiceTileProps) {
+  const active = pressed ?? selected;
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={wizardChoiceTileClassFor(selected, className)}
+      aria-pressed={pressed}
+      className={wizardChoiceTileClassFor(active, className, layout)}
       {...rest}
     >
+      {icon ? (
+        <span className={`flex shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden>
+          {icon}
+        </span>
+      ) : null}
       {children}
     </button>
   );

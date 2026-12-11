@@ -30,6 +30,32 @@ Stand 2026-12-11. Siehe [docs/components/fundament.md](docs/components/fundament
   `.ts`-Quelle auf), damit getestete Module andere Module importieren dürfen.
 - Nicht brechend. Hosts, die `--stage`/`--stage-line`/`--stage-floor` schon in der Brand-Datei setzen, behalten ihre
   Werte (Brand-Datei lädt nach `theme.css`).
+## Designvorlagen: Phase 4 – Formular und Dialog
+
+Stand 2026-12-11. Siehe [docs/components/formular.md](docs/components/formular.md).
+
+- Neu in `@veit/react-controls`: `VeitStepper` (bis 4 Schritte Zahl + Wort, ab 5 kompakt „2 von 5 · Wort“),
+  `VeitStepperSwipeArea` und `useVeitStepperNav` (Stelle für `useVeitSwipe`), `VeitNumberField` (Zahl + Regler,
+  `variant="simple"`, Dezimalkomma je Sprache), `VeitDisclosure`/`VeitDisclosureGroup`, `VeitCheckbox`, `VeitCodeInput`
+  (ein `one-time-code`-Feld über den Kästchen), `VeitPasswordStrengthMeter`, Texte `veitFormTexts` (de/en), reine Logik
+  in `veitFormLogic.ts` mit Tests.
+- `WizardChoiceTile`: `icon`, `layout="start|stack-center"`, `pressed`; Mindesthöhe als Token
+  `--min-height-choice-tile` (`theme.css`).
+- `VeitButton`: `cooldownSeconds`, `cooldownLabel`, `pressed`, `locale`.
+- `VeitPasswordField`: `strength` oder `policy` (`{ minLength: PASSWORD_MIN_LENGTH }`) zeigen Balken und Regeln;
+  offene Regeln sperren das Absenden über `setCustomValidity`.
+- Neu in `@veit/react-dialog`: `VeitDialog` `subheader` (fester Bereich unter dem Titel) und `anchor` (Popover an
+  Klickstelle oder Element, `resolveVeitAnchoredPosition`); `VeitWizardDialog` `stepper`; `VeitConfirmDialog`
+  `confirmText` (`veitConfirmTextMatches`); `VeitOptionPickerDialog` `anchor`, `description`;
+  `VeitTabbedOverlayEditDialog` `footerProps` (Löschen, `saveRequiresDirty` …), `size`, `variant`, `tabs[].invalid`,
+  `texts`/`locale`, Reiter fest unter dem Titel mit Pfeiltasten.
+- Abweichung vom Plan: `VeitWizardDialog` bekommt den Stepper als Element (`stepper={<VeitStepper …/>}`) statt
+  `showSteps`, weil `@veit/react-dialog` nicht von `@veit/react-controls` abhängt (umgekehrt schon).
+- Optik geändert, nicht brechend: Reiter im `VeitTabbedOverlayEditDialog` sind unterstrichen statt als Karteireiter
+  und brechen nicht mehr um; `VeitButton` reicht `onClick`/`disabled` weiter wie bisher, ist während einer Wartezeit
+  aber gesperrt.
+- Offen bis Phase 0 (Containermessung): Stepper nebeneinander, `VeitNumberField layout="auto"`, `expandWide`,
+  Sheet statt Popover auf kompaktem Container, gemessene Reiter.
 
 ## Eine Kopfzeile und ein Menü für alle Apps
 

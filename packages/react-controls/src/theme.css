@@ -89,6 +89,8 @@
 @theme {
   --container-stage-medium: 700px;
   --container-stage-wide: 1100px;
+  /* Formular-Bausteine (Phase 4): Mindesthöhe der Wahlkachel (`min-h-choice-tile`). */
+  --min-height-choice-tile: 4.5rem;
 }
 
 /* Dunkel ist der Standard; @veit/react-theme setzt data-theme="light|dark" an <html>. color-scheme folgt mit

@@ -103,3 +103,13 @@ export {
   VeitLanguagePickerDialog,
   type VeitLanguagePickerDialogProps,
 } from './VeitLanguagePickerDialog.js';
+
+// Designvorlagen Phase 4: Dialog-Bausteine
+export type { VeitDialogAnchor } from './VeitDialog.js';
+export { resolveVeitAnchoredPosition, VEIT_ANCHORED_GAP_PX, type VeitAnchorRect } from './anchoredPosition.js';
+export { veitConfirmTextMatches, type VeitConfirmText } from './confirmText.js';
+export {
+  veitTabbedEditDialogTexts,
+  type VeitTabbedEditDialogFooterExtras,
+  type VeitTabbedEditDialogTexts,
+} from './VeitTabbedEditDialog.js';

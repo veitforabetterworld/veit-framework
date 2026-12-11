@@ -32,6 +32,18 @@ import {
   type HistoryCloseFn,
 } from './dialogHistory.js';
 import { resolveVeitDialogHistoryMode, veitDialogHistoryFlags, type VeitDialogHistoryMode } from './dialogHistoryMode.js';
+import { resolveVeitAnchoredPosition, type VeitAnchorRect } from './anchoredPosition.js';
+
+/** Klickstelle (Fensterkoordinaten) oder Element, an dem ein Dialog als Popover erscheint. */
+export type VeitDialogAnchor = { x: number; y: number } | HTMLElement;
+
+function anchorRect(anchor: VeitDialogAnchor): VeitAnchorRect {
+  if ('getBoundingClientRect' in anchor) {
+    const r = anchor.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  }
+  return { x: anchor.x, y: anchor.y, width: 0, height: 0 };
+}
 
 function isVeitDialogDevMode(): boolean {
   const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV;
@@ -452,6 +464,16 @@ export type VeitDialogProps = {
    * `undefined`: Fallback {@link VEIT_DIALOG_UNSAVED_CHANGES_DEFAULTS_EN}; `null`: Abfrage aus.
    */
   unsavedChangesConfirm?: VeitDialogUnsavedChangesConfirm | null;
+  /**
+   * Fester Bereich unter dem Titel, der nicht mit dem Body scrollt (Schrittanzeige im Assistenten, Reiter im
+   * Bearbeiten-Dialog).
+   */
+  subheader?: ReactNode;
+  /**
+   * Nur `presentation="modal"`: Popover an der Klickstelle bzw. am Element statt zentriert (Kontextmenü), mit
+   * durchsichtigem Hintergrund und ohne Wischen zum Schließen.
+   */
+  anchor?: VeitDialogAnchor | null;
 };
 
 export function VeitDialogCloseButton({
@@ -512,6 +534,8 @@ export function VeitDialog(props: VeitDialogProps) {
   presentation = 'modal',
   bottomDockRoot = null,
   unsavedChangesConfirm,
+  subheader,
+  anchor = null,
   } = props;
   const resolvedUnsavedConfirm =
     unsavedChangesConfirm === null
@@ -714,7 +738,34 @@ export function VeitDialog(props: VeitDialogProps) {
     attemptDismiss();
   }, [disabled, attemptDismiss]);
 
-  const swipeDismissDisabled = disabled || blockBackdropClose;
+  const swipeDismissDisabled = disabled || blockBackdropClose || anchor != null;
+
+  /** Popover-Position: erst messen, dann zeigen (kein Springen). */
+  const [anchoredPos, setAnchoredPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open || !mounted || anchor == null || presentation === 'bottom' || typeof window === 'undefined') {
+      setAnchoredPos(null);
+      return;
+    }
+    const place = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const next = resolveVeitAnchoredPosition(
+        anchorRect(anchor),
+        { width: panel.offsetWidth, height: panel.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      setAnchoredPos((cur) => (cur && cur.left === next.left && cur.top === next.top ? cur : next));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    if (panelRef.current) ro.observe(panelRef.current);
+    window.addEventListener('resize', place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [open, mounted, anchor, presentation]);
   useVeitDialogSwipeDismissEffect({
     open: open && mounted,
     swipeDisabled: swipeDismissDisabled,
@@ -914,6 +965,9 @@ export function VeitDialog(props: VeitDialogProps) {
                   <VeitDialogCloseButton onClick={dismissFromCloseButton} label={closeAriaLabel} disabled={disabled} />
                 ) : null}
               </div>
+              {subheader != null ? (
+                <div className="shrink-0 border-b border-border/60 bg-background px-5 py-2 sm:px-6">{subheader}</div>
+              ) : null}
               <div
                 ref={bodyScrollRef}
                 className={`min-h-0 grow-0 shrink overflow-x-hidden overflow-y-hidden bg-background px-5 py-4 sm:px-6 sm:py-5 ${bodyClassName}`.trim()}
@@ -936,13 +990,16 @@ export function VeitDialog(props: VeitDialogProps) {
     return createPortal(node, portalTarget);
   }
 
-  const overlayAlign =
-    variant === 'centered'
+  const anchored = anchor != null;
+  const overlayAlign = anchored
+    ? ''
+    : variant === 'centered'
       ? 'items-center justify-center p-4'
       : 'items-end justify-center p-0 sm:items-center sm:p-4';
 
-  const panelShape =
-    variant === 'centered'
+  const panelShape = anchored
+    ? `${DIALOG_PANEL_MAX_H} absolute w-80 max-w-full overflow-hidden rounded-2xl border border-border/80 bg-surface text-foreground shadow-2xl`
+    : variant === 'centered'
       ? `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-2xl border border-border/80 bg-surface text-foreground shadow-2xl`
       : `${DIALOG_PANEL_MAX_H} w-full ${sizeMax[size]} overflow-hidden rounded-t-[1.25rem] border border-border/80 bg-surface text-foreground shadow-2xl sm:rounded-2xl`;
 
@@ -960,7 +1017,7 @@ export function VeitDialog(props: VeitDialogProps) {
               <VeitDialogDismissAfterSaveContext.Provider value={dismissAfterSave}>
                 <Dialog.Overlay
                   aria-label={backdropAriaLabel}
-                  className={`fixed inset-0 ${backdropClassName ?? 'bg-black/50'} ${backdropBlur ? 'backdrop-blur-[2px]' : ''}`.trim()}
+                  className={`fixed inset-0 ${anchored ? 'bg-transparent' : (backdropClassName ?? 'bg-black/50')} ${backdropBlur && !anchored ? 'backdrop-blur-[2px]' : ''}`.trim()}
                   style={{ zIndex: zBack }}
                 />
                 <div
@@ -978,6 +1035,13 @@ export function VeitDialog(props: VeitDialogProps) {
                       if (inactive) event.preventDefault();
                     }}
                     className={`pointer-events-auto flex flex-col ${panelShape} ${className}`.trim()}
+                    style={
+                      anchored
+                        ? anchoredPos
+                          ? { left: anchoredPos.left, top: anchoredPos.top }
+                          : { left: 0, top: 0, visibility: 'hidden' }
+                        : undefined
+                    }
                     onClick={(event) => event.stopPropagation()}
                   >
                     <div
@@ -1010,6 +1074,9 @@ export function VeitDialog(props: VeitDialogProps) {
                         <VeitDialogCloseButton onClick={dismissFromCloseButton} label={closeAriaLabel} disabled={disabled} />
                       ) : null}
                     </div>
+                    {subheader != null ? (
+                      <div className="shrink-0 border-b border-border/60 bg-surface px-5 py-2 sm:px-6">{subheader}</div>
+                    ) : null}
                     <div
                       ref={bodyScrollRef}
                       className={`min-h-0 grow-0 shrink overflow-x-hidden overflow-y-hidden bg-surface px-5 py-4 sm:px-6 sm:py-5 ${bodyClassName}`.trim()}

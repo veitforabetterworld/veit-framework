@@ -264,6 +264,12 @@ export type VeitWizardDialogProps = VeitOverlayPresetBase & OverlayBindingProps 
   /** Zusätzliche Footer-Aktionen rechts (z. B. Bestätigen). */
   trailing?: ReactNode;
   unsavedChangesConfirm?: VeitDialogUnsavedConfirmOverride;
+  /**
+   * Schrittanzeige im Kopf, fest unter dem Titel: `<VeitStepper steps value />` aus `@veit/react-controls`
+   * (react-dialog hängt nicht von react-controls ab, daher als Element). Den Inhalt der Schritte in
+   * `VeitStepperSwipeArea` legen, dann kommt das Wischen zwischen den Schritten mit `useVeitSwipe`.
+   */
+  stepper?: ReactNode;
 };
 
 /** Mehrstufiger Overlay-Wizard (z. B. Verknüpfung hinzufügen). */
@@ -277,6 +283,8 @@ export function VeitWizardDialog({
   disabled,
   blockBackdropClose,
   unsavedChangesConfirm: unsavedOverride,
+  stepper,
+  subheader,
   ...props
 }: VeitWizardDialogProps) {
   const unsavedChangesConfirm = useResolvedVeitDialogUnsavedConfirm(unsavedOverride, 'edit');
@@ -288,6 +296,7 @@ export function VeitWizardDialog({
         ...props,
         open,
         onClose,
+        subheader: stepper ?? subheader,
         disabled: isBusy,
         blockBackdropClose: blockBackdropClose ?? isBusy,
       })}

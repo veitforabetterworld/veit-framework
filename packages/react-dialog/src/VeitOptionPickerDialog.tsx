@@ -1,5 +1,5 @@
 import { useId, useMemo, type ReactNode } from 'react';
-import { useVeitDialogDismiss, VeitDialog, VeitDialogFooter } from './VeitDialog.js';
+import { useVeitDialogDismiss, VeitDialog, VeitDialogFooter, type VeitDialogAnchor } from './VeitDialog.js';
 
 export type VeitOptionPickerItem<T extends string | number = number> = {
   value: T;
@@ -23,6 +23,13 @@ export type VeitOptionPickerDialogProps<T extends string | number = number> = {
   closeAriaLabel: string;
   backdropDismissLabel?: string;
   disabled?: boolean;
+  /** Erklärung unter dem Titel. */
+  description?: ReactNode;
+  /**
+   * Klickstelle oder Element (Kontextmenü, „Teil hinzufügen“ an der Stelle): Popover dort statt zentriert, ohne
+   * Fußzeile (Escape, Klick daneben oder das X schließen).
+   */
+  anchor?: VeitDialogAnchor | null;
 };
 
 function swatchClass(shape: 'circle' | 'rounded'): string {
@@ -127,6 +134,8 @@ export function VeitOptionPickerDialog<T extends string | number = number>({
   closeAriaLabel,
   backdropDismissLabel,
   disabled = false,
+  description,
+  anchor = null,
 }: VeitOptionPickerDialogProps<T>) {
   const listId = useId();
 
@@ -146,13 +155,16 @@ export function VeitOptionPickerDialog<T extends string | number = number>({
       open={open}
       onClose={onClose}
       title={title}
+      description={description}
+      anchor={anchor}
       closeAriaLabel={closeAriaLabel}
       backdropDismissLabel={backdropDismissLabel ?? closeAriaLabel}
       disabled={disabled}
       variant="centered"
       size="sm"
       bodyScrollable
-      footer={({ dismiss }) => (
+      // TODO(Phase 0): mit `anchor` auf kompaktem Container (useVeitContainerStage) als Sheet statt Popover.
+      footer={anchor != null ? undefined : ({ dismiss }) => (
         <VeitDialogFooter>
           <button type="button" className="btn-secondary" disabled={disabled} onClick={dismiss}>
             {closeAriaLabel}

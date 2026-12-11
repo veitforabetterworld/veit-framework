@@ -12,10 +12,13 @@ import {
 import { ensureBuildings3dLayer, removeBuildings3dLayer } from '../../map/src/buildings3d.js';
 import { applyGlobe } from '../../map/src/globe.js';
 import { applyMapTerrain, clearMapTerrain } from '../../map/src/terrain.js';
+import { useVeitDockInset, VeitStage, type VeitStageProps } from '@veit/react-controls';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap, MapOptions } from 'maplibre-gl';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VeitMapContext } from './MapContext.js';
+import { VeitMapControls } from './VeitMapControls.js';
+import { veitMapPadding, veitMapTextsFor, type VeitMapTexts } from './veitMapTexts.js';
 
 /** What the map needs from a 3D world: attach on every style load, dispose on unmount. */
 export type VeitMapWorld3d = {
@@ -54,8 +57,21 @@ export type VeitMapProps = {
   buildings3d?: boolean;
   /** Attached on style load and again when this value changes. */
   world3d?: VeitMapWorld3d | null;
-  /** Default `compass`. */
+  /** Zoom-Knöpfe (mit Kompass bei `compass`, Standard) als Glas-Overlay oben rechts; `false` = keine. */
   navigationControl?: 'compass' | 'zoom-only' | false;
+  /** Knopf „Mein Standort“ (Browser-Standort, fliegt hin). */
+  locate?: boolean;
+  /** Nach „Mein Standort“, z. B. für einen eigenen Marker. */
+  onLocated?: (lngLat: [lng: number, lat: number]) => void;
+  /** Mit diesem Rückruf zeigt die Karte einen Knopf für den Hintergrund (`BasemapSwitcher` im Glas-Feld). */
+  onBasemapChange?: (id: string) => void;
+  /**
+   * Weitere Overlays der Kartenfläche (`VeitStage`-Plätze): Suche, Legende, Zeitregler, Werkzeuge. `topEnd` steht
+   * vor den eingebauten Knöpfen.
+   */
+  overlays?: Pick<VeitStageProps, 'topStart' | 'topCenter' | 'topEnd' | 'bottomStart' | 'bottomCenter' | 'bottomEnd' | 'tools'>;
+  locale?: string;
+  texts?: Partial<VeitMapTexts>;
   /** Passed to `new maplibregl.Map`. Overrides the defaults here, except container and style. */
   mapOptions?: Partial<Omit<MapOptions, 'container' | 'style'>>;
   /** Once, after the first style loaded and the scene is set up. */
@@ -111,7 +127,19 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     liveSun,
     world3d,
     config,
+    navigationControl = 'compass',
+    locate = false,
+    onLocated,
+    onBasemapChange,
+    overlays,
+    locale,
+    texts: textsProp,
   } = props;
+  const texts = { ...veitMapTextsFor(locale), ...textsProp };
+  const inset = useVeitDockInset();
+  const padding = useMemo(() => veitMapPadding(inset), [inset]);
+  const paddingRef = useRef(padding);
+  paddingRef.current = padding;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const controllerRef = useRef<BasemapController | null>(null);
@@ -153,10 +181,8 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     const devHandle = initial.devHandle;
     if (devHandle) Reflect.set(window, devHandle, instance);
 
-    const nav = initial.navigationControl ?? 'compass';
-    if (nav) {
-      instance.addControl(new maplibregl.NavigationControl({ showCompass: nav === 'compass' }), 'top-right');
-    }
+    // Verdeckter Rand (Panels, Sheet) als Kamera-padding: flyTo/easeTo zentrieren im freien Teil, fitBounds hält ihn frei.
+    instance.setPadding(paddingRef.current);
 
     let first = true;
     const controller = createBasemapController(instance, {
@@ -203,6 +229,18 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     controllerRef.current?.setBasemap(basemap);
   }, [basemap]);
 
+  // Panel rastet ein / klappt ein: Kamera gleitet so, dass der freie Teil dieselbe Mitte zeigt.
+  const appliedPadding = useRef(padding);
+  useEffect(() => {
+    const instance = mapRef.current;
+    if (instance == null) return;
+    const prev = appliedPadding.current;
+    appliedPadding.current = padding;
+    if (prev.top === padding.top && prev.right === padding.right && prev.bottom === padding.bottom && prev.left === padding.left) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    instance.easeTo({ padding, duration: reduce ? 0 : 240 });
+  }, [padding, map]);
+
   useEffect(() => {
     controllerRef.current?.setTheme(theme);
   }, [theme]);
@@ -212,10 +250,39 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     [map, allBasemaps, basemap, theme],
   );
 
+  const controls = (
+    <VeitMapControls
+      map={map}
+      navigation={navigationControl}
+      locate={locate}
+      onLocated={onLocated}
+      basemaps={allBasemaps}
+      basemap={basemap}
+      onBasemapChange={onBasemapChange}
+      texts={texts}
+    />
+  );
+
   return (
-    <div className={className}>
+    <VeitStage
+      surface="map"
+      className={className}
+      locale={locale}
+      topStart={overlays?.topStart}
+      topCenter={overlays?.topCenter}
+      topEnd={
+        <>
+          {overlays?.topEnd}
+          {controls}
+        </>
+      }
+      bottomStart={overlays?.bottomStart}
+      bottomCenter={overlays?.bottomCenter}
+      bottomEnd={overlays?.bottomEnd}
+      tools={overlays?.tools}
+    >
       <div ref={containerRef} className="h-full w-full" />
       {context ? <VeitMapContext.Provider value={context}>{children}</VeitMapContext.Provider> : null}
-    </div>
+    </VeitStage>
   );
 });

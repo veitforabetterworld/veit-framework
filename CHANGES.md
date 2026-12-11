@@ -116,6 +116,37 @@ Stand 2026-12-11. Siehe [docs/components/layout.md](docs/components/layout.md).
   - `VeitAccountTexts` = bisherige Schlüssel + neue optionale (`veitAccountTextsFor(locale, texts)` füllt sie);
     Deep-Links `veitAccountDeepLink(manageUrl, 'security')` → `…/sicherheit`, `VEIT_ACCOUNT_SECTION_IDS`.
 - Brechend nur in der Darstellung (siehe oben); TypeScript-API kompatibel.
+## Designvorlagen: Phase 3 – Flächen (Dock-Panel, Bühne, Arbeitsbereich, Karte)
+
+Stand 2026-12-11. Siehe [docs/components/flaechen.md](docs/components/flaechen.md).
+
+- Neu in `@veit/react-controls`:
+  - `VeitDockPanel` (statt VeitMapPanel, K1): Seitendock über die volle Höhe (einklappbar zur Leiste) oder
+    nicht-modales Sheet mit festen Rastpunkten peek (96–168 px nach Inhalt) / half (50 %) / full. Ziehen nur an
+    Griff und Kopf (Wurf springt einen Rastpunkt weiter), Griff als Slider mit Pfeiltasten, `stack` als Drill-in mit
+    Zurück und Browser-Zurück. Keine `width`/`snap`-Props (Grundregel 6).
+  - `useVeitDockInset()` / `VeitDockInsetProvider`: verdeckter Rand der Fläche für Overlays und Kamera.
+  - `VeitStage` (K7) mit Overlay-Plätzen `topStart` … `bottomEnd` und `tools` im Glas-Stil, rückt um Inset und
+    `--veit-action-bar-h` ein, klappt Plätze mit `label` zum Knopf, wenn eine Zeile nicht passt; dazu
+    `VeitStageButton`, `VeitStageGroup`, `VeitStagePanel`.
+  - `VeitWorkspace` (K3, K11): Fläche + `main` (+ `mainTabs`) + Panels `start`/`end` + Fußleiste. Kompakt ein Sheet
+    für beide Panels (bzw. `inline`/`tabs`), mittel ein Dock (bevorzugt `end`, `start` als Stapel darin), breit
+    beide (Frage 6). `surfaceMode="fill|top"`, Bühne kompakt `sticky` (236 px, „Vergrößern“, Frage 48) / `static`
+    (318 px) / `strip` (Streifen, eingeblendet oberes Drittel, Frage 41) / `hidden`, Teiler Fläche/`main` gemerkt.
+    `useVeitWorkspaceStageState(id)` merkt den Streifen in `localStorage`.
+  - Reine Logik mit Tests: `veitDock.ts`, `veitStage.ts`, `veitWorkspace.ts` (`veitSurface.test.ts`).
+- `theme.css`: `--veit-stage-sticky|expanded|static|strip` (`h-stage-*`) und `--spacing-safe-bottom`
+  (`pb-safe-bottom`).
+- Neu in `@veit/react-dialog`: `useVeitHistoryDepth(depth, onBack)` – Verlaufseinträge je Stapelebene im Stapel der
+  Dialoge.
+- `@veit/react-map` – `VeitMap`: rendert als `VeitStage surface="map"`; Zoom/Kompass sind Glas-Knöpfe statt der
+  MapLibre-`NavigationControl` (gleiche Prop `navigationControl`, **Optik und Ort geändert**), neu `locate`,
+  `onLocated`, `onBasemapChange` (Hintergrund-Knopf mit `BasemapSwitcher`), `overlays`, `locale`, `texts`. Die Karte
+  nutzt `useVeitDockInset()` als Kamera-`padding`; Hosts brauchen für „Alle zeigen“ kein eigenes Panel-`padding`
+  mehr (vorhandenes `fitBounds({ padding })` addiert sich – in Phase 6 entfernen). `VeitMapControls`,
+  `veitMapTexts`, `veitMapPadding` exportiert.
+- Nicht brechend in der API. Hosts, die eigene Kartenknöpfe oben rechts über `VeitMap` legen, kollidieren mit den
+  neuen Glas-Knöpfen: `navigationControl={false}` oder in Phase 6 auf `overlays` umstellen.
 
 ## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen
 

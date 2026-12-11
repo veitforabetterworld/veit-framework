@@ -592,3 +592,87 @@ export {
   type VeitPageActionBarTexts,
 } from './veitFilterBarLayout.js';
 export { VeitPageAsideProvider, useVeitPageAsideBeside } from './veitPageAside.js';
+
+/** Flächen (Phase 3): Dock-Panel, Bühne, Arbeitsbereich. Siehe docs/components/flaechen.md. */
+export {
+  VeitDockPanel,
+  type VeitDockPanelProps,
+  type VeitDockStackEntry,
+} from './VeitDockPanel.js';
+export { VeitDockInsetProvider, useVeitDockInset } from './VeitDockInset.js';
+export {
+  VEIT_DOCK_DRAG_SLOP_PX,
+  VEIT_DOCK_FLING_PX_PER_MS,
+  VEIT_DOCK_HALF_RATIO,
+  VEIT_DOCK_INSET_NONE,
+  VEIT_DOCK_MEDIUM_PX,
+  VEIT_DOCK_PEEK_MAX_PX,
+  VEIT_DOCK_PEEK_MIN_PX,
+  VEIT_DOCK_RAIL_PX,
+  VEIT_DOCK_SNAP_INITIAL,
+  VEIT_DOCK_SNAP_MS,
+  VEIT_DOCK_SNAPS,
+  VEIT_DOCK_WIDE_PX,
+  clampVeitDockHeight,
+  mergeVeitDockInsets,
+  resolveVeitDockRelease,
+  sameVeitDockInset,
+  veitDockInsetFor,
+  veitDockSnapCycle,
+  veitDockSnapForKey,
+  veitDockSnapHeights,
+  veitDockSnapStep,
+  veitDockTexts,
+  veitDockTextsFor,
+  type VeitDockInset,
+  type VeitDockPlacement,
+  type VeitDockSide,
+  type VeitDockSnap,
+  type VeitDockSnapHeights,
+  type VeitDockTexts,
+} from './veitDock.js';
+export {
+  VeitStage,
+  VeitStageButton,
+  VeitStageGroup,
+  VeitStagePanel,
+  type VeitStageButtonProps,
+  type VeitStageProps,
+  type VeitStageSlotContent,
+} from './VeitStage.js';
+export {
+  VEIT_STAGE_SLOTS,
+  resolveVeitStageCollapsed,
+  veitStageTexts,
+  veitStageTextsFor,
+  type VeitStageRowPart,
+  type VeitStageSlot,
+  type VeitStageTexts,
+} from './veitStage.js';
+export {
+  VeitWorkspace,
+  useVeitWorkspaceStageState,
+  type VeitWorkspacePanel,
+  type VeitWorkspaceProps,
+  type VeitWorkspaceStage,
+} from './VeitWorkspace.js';
+export {
+  VEIT_WORKSPACE_SPLIT_INITIAL,
+  VEIT_WORKSPACE_SPLIT_MAX,
+  VEIT_WORKSPACE_SPLIT_MIN,
+  clampVeitWorkspaceSplit,
+  parseVeitWorkspaceSplit,
+  resolveVeitWorkspaceLayout,
+  veitWorkspaceStorageKey,
+  veitWorkspaceTexts,
+  veitWorkspaceTextsFor,
+  type VeitWorkspaceDock,
+  type VeitWorkspaceFooterIn,
+  type VeitWorkspaceLayout,
+  type VeitWorkspaceLayoutInput,
+  type VeitWorkspacePanelCompact,
+  type VeitWorkspaceRegion,
+  type VeitWorkspaceStageCompact,
+  type VeitWorkspaceSurfaceMode,
+  type VeitWorkspaceTexts,
+} from './veitWorkspace.js';

@@ -121,3 +121,6 @@ export {
   type VeitTabbedEditDialogFooterExtras,
   type VeitTabbedEditDialogTexts,
 } from './VeitTabbedEditDialog.js';
+
+// Designvorlagen Phase 3: Browser-Zurück für Drill-in-Stapel (VeitDockPanel)
+export { useVeitHistoryDepth } from './useVeitHistoryDepth.js';

@@ -454,3 +454,20 @@
     height: 0;
   }
 }
+
+/* Flächen (docs/components/flaechen.md): Höhen der Bühne von VeitWorkspace auf kompakt (klebend 236 px mit
+   „Vergrößern“, mitscrollend 318 px, Streifen) und der Abstand des Sheets zum Home-Balken. Fest (Grundregel 6). */
+@theme inline {
+  --spacing-stage-sticky: var(--veit-stage-sticky);
+  --spacing-stage-expanded: var(--veit-stage-expanded);
+  --spacing-stage-static: var(--veit-stage-static);
+  --spacing-stage-strip: var(--veit-stage-strip);
+  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+:root {
+  --veit-stage-sticky: 14.75rem;
+  --veit-stage-expanded: min(36rem, 70svh);
+  --veit-stage-static: 19.875rem;
+  --veit-stage-strip: 2.75rem;
+}

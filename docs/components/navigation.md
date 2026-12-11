@@ -46,10 +46,18 @@ Ein Item: `id`, `label`, `icon?` (vor dem Text), `count?` (Zahl über `VeitCount
 - **`scroll`**: eine wischbare Zeile ohne Scrollbalken, mit Randschatten, solange es links bzw. rechts weitergeht. Der
   aktive Reiter wird waagrecht eingescrollt (die Seite springt nicht; mit `prefers-reduced-motion` ohne Animation).
   Für viele gleichrangige Modi (Brass-Werkbank).
-- **`segmented`**: kompakte Gruppe (Ansicht, Zeitraum, Sortierung, Einfach|Profi). Passt die Gruppe nicht, wird sie
-  zur Auswahlliste (`VeitSelect`) mit denselben Einträgen. Ersetzt `ChoiceButtonGroup variant="segment"` (veraltet).
+- **`segmented`**: kompakte Gruppe (Ansicht, Zeitraum, Sortierung, Einfach|Profi), so breit wie ihre Segmente
+  (höchstens wie der Platz). Passt die Gruppe nicht, bleiben der aktive und von vorn so viele Segmente wie passen mit
+  „Mehr ▾“ **in der Gruppe** stehen (Menü bzw. Sheet wie bei `measure`), solange mindestens zwei Segmente sichtbar
+  bleiben; sonst wird sie zur Auswahlliste (`VeitSelect`) mit denselben Einträgen. Ersetzt
+  `ChoiceButtonGroup variant="segment"` (veraltet). Reine Logik: `resolveVeitSegmentedLayout` (die gemessene Breite
+  der ganzen Gruppe entscheidet „alle passen“, damit gerundete Einzelbreiten keinen Überlauf vortäuschen).
+- **Mehrere segmentierte Leisten in einer Zeile** (z. B. zwei im `tools`-Platz von `VeitChartFrame` oder zwei in
+  `VeitFilterBar chips`): Jede ist nur so breit wie ihre Gruppe, sie teilen sich die Zeile nach Bedarf und fallen
+  nicht gemeinsam zur Auswahl zusammen; in einer umbrechenden Zeile (`flex-wrap`) rutscht die zweite in die nächste
+  Zeile. Mit `fullWidth` füllt eine Gruppe ihren Platz wie bisher.
 
-Die Leiste nimmt die Breite ihres Platzes (`w-full`) und meldet nach außen nur ihre gemessene Breite ohne Überlauf
+Die Leiste nimmt die Breite ihres Platzes (`w-full`, `segmented` ohne `fullWidth`: `w-fit`) und meldet nach außen nur ihre gemessene Breite ohne Überlauf
 (`contain: inline-size` mit `contain-intrinsic-inline-size`): In einer Zeile, die sich nach dem Inhalt richtet, wird sie
 so breit wie alle Reiter; wird der Platz kleiner, greift der Überlauf. So bestätigt sich die Messung nie selbst.
 

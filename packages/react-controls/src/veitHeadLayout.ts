@@ -10,14 +10,32 @@ import { veitFits, type VeitFitMeasurement } from './veitFit.js';
 /** `inline`: Aktionen rechts neben dem Titel; `stacked`: Aktionen unter dem Titel. */
 export type VeitHeadLayout = 'inline' | 'stacked';
 
-/** Gemessene Teile eines Kopfes: Titelzeile (Icon, Titel, Zähler, Badge) in einer Zeile und die Aktionen. */
-export const VEIT_HEAD_PARTS = ['title', 'actions'] as const;
+/**
+ * Gemessene Teile eines Kopfes: Titelzeile (Icon, Titel, Zähler, Badge) in einer Zeile, die Beschreibung in einer
+ * Zeile (`0` = keine) und die Aktionen.
+ */
+export const VEIT_HEAD_PARTS = ['title', 'description', 'actions'] as const;
 export type VeitHeadPart = (typeof VEIT_HEAD_PARTS)[number];
 
-/** Aktionen stehen neben dem Titel, solange Titelzeile und Aktionen ungebrochen nebeneinander passen. */
+/**
+ * Mindestbreite der Textspalte (px) neben den Aktionen, wenn es eine Beschreibung gibt: Darunter würde die
+ * Beschreibung zu einem schmalen Streifen umbrechen, die Aktionen gehen dann unter den Titel (fest, Grundregel 6).
+ */
+export const VEIT_HEAD_DESCRIPTION_MIN_PX = 320;
+
+/** Platzbedarf der Textspalte: Titelzeile, mit Beschreibung mindestens deren Breite bis `VEIT_HEAD_DESCRIPTION_MIN_PX`. */
+export function veitHeadTextNeed(parts: Pick<Record<VeitHeadPart, number>, 'title' | 'description'>): number {
+  if (parts.description <= 0) return parts.title;
+  return Math.max(parts.title, Math.min(parts.description, VEIT_HEAD_DESCRIPTION_MIN_PX));
+}
+
+/**
+ * Aktionen stehen neben dem Titel, solange Titelzeile und Aktionen ungebrochen nebeneinander passen und eine
+ * Beschreibung daneben noch mindestens `VEIT_HEAD_DESCRIPTION_MIN_PX` breit bleibt (oder ganz in eine Zeile passt).
+ */
 export function resolveVeitHeadLayout({ available, gap, parts }: VeitFitMeasurement<VeitHeadPart>): VeitHeadLayout {
   if (parts.actions <= 0) return 'inline';
-  return veitFits([parts.title, parts.actions], gap, available) ? 'inline' : 'stacked';
+  return veitFits([veitHeadTextNeed(parts), parts.actions], gap, available) ? 'inline' : 'stacked';
 }
 
 /** Ein Eintrag der Brotkrumen: übergeordnete Seite mit Ziel. Die aktuelle Seite ist der Titel. */

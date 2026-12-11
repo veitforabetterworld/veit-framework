@@ -54,3 +54,32 @@ export function useVeitContainerStage(ref?: RefObject<HTMLElement | null> | null
   if (ref == null) return inherited ?? VEIT_CONTAINER_STAGE_INITIAL;
   return measured;
 }
+
+/**
+ * Innenbreite (px, ohne Padding) des Elements hinter `ref`, gemessen mit `ResizeObserver`; `0` vor der ersten
+ * Messung. Auch später eingehängte Elemente zählen (wie bei `useVeitContainerStage`).
+ */
+export function useVeitInnerWidth(ref: RefObject<HTMLElement | null> | null): number {
+  const [width, setWidth] = useState(0);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const observed = useRef<HTMLElement | null>(null);
+
+  useVeitIsomorphicLayoutEffect(() => {
+    const el = ref?.current ?? null;
+    if (el !== observed.current) {
+      observed.current = el;
+      setTarget(el);
+    }
+  });
+
+  useVeitIsomorphicLayoutEffect(() => {
+    if (target == null || typeof ResizeObserver === 'undefined') return;
+    const update = () => setWidth(Math.round(readInnerWidth(target)));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(target);
+    return () => ro.disconnect();
+  }, [target]);
+
+  return ref == null ? 0 : width;
+}

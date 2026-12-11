@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Children, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 
-import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
-import { VeitPageAsideProvider } from './veitPageAside.js';
+import { useVeitContainerStage, useVeitInnerWidth, VeitContainerStageProvider } from './useVeitContainerStage.js';
+import { VeitPageAsideProvider, VeitPageMainProvider, type VeitPageMain } from './veitPageAside.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
 import type { VeitContainerStage } from './veitContainerStage.js';
 import { readInnerWidth } from './veitFit.js';
@@ -58,6 +58,11 @@ export type VeitPageProps = {
   asideWidth?: VeitPageAsideWidth;
   /** Spalte bleibt beim Scrollen stehen (nur nebeneinander). */
   asideSticky?: boolean;
+  /**
+   * Zwischen Kopf und Inhalt über die ganze Breite, z. B. eine `VeitTabBar semantics="nav"` für Unterseiten. Steht
+   * über Hauptspalte und Begleitspalte.
+   */
+  tabs?: ReactNode;
   /** Höchstbreite der Seite (mit Begleitspalte). */
   /** Ohne Angabe die Breite des Rahmens (`VeitPageWidthProvider`, z. B. `VeitAdminLayout width`), sonst `default`. */
   width?: VeitPageWidth;
@@ -71,6 +76,13 @@ export type VeitPageProps = {
   className?: string;
   children?: ReactNode;
 };
+
+/** Gibt es sichtbaren Inhalt? `null`, `false`, `''` und leere Listen zählen nicht (kein Abstand, keine Spalte). */
+function hasContent(node: ReactNode): boolean {
+  if (node == null || node === false || node === true || node === '') return false;
+  if (Array.isArray(node)) return Children.toArray(node).length > 0;
+  return true;
+}
 
 function readRemPx(): number {
   if (typeof document === 'undefined') return 16;
@@ -94,7 +106,9 @@ function useAsideBeside(ref: RefObject<HTMLElement | null>, active: boolean, asi
 
 /**
  * Seitencontainer: zentrierte Spalte mit Rand nach Containerstufe (16/24/32 px), optional mit Kopf
- * (`VeitPageHeader`) und Begleitspalte (`aside`). Gemessen wird der eigene Container, nicht der Viewport.
+ * (`VeitPageHeader`), Reitern (`tabs`) und Begleitspalte (`aside`). Gemessen wird der eigene Container, nicht der
+ * Viewport. Die Hauptspalte erfährt über `useVeitPageMain()`, ob die Begleitspalte daneben steht, und ihre Stufe;
+ * eine Begleitspalte, die nichts rendert, nimmt keinen Platz und keinen Abstand ein.
  */
 export function VeitPage({
   title,
@@ -113,6 +127,7 @@ export function VeitPage({
   asidePosition = 'end',
   asideWidth = 'sm',
   asideSticky = false,
+  tabs,
   width: widthProp,
   padded = true,
   fill = false,
@@ -126,16 +141,26 @@ export function VeitPage({
   const outerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const stage = useVeitContainerStage(outerRef);
-  const hasAside = aside != null && aside !== false;
+  const hasAside = hasContent(aside);
   const beside = useAsideBeside(bodyRef, hasAside, asideWidth);
+  // Hauptspalte: mit Begleitspalte die eigene Spalte, sonst die Seite ohne Rand (gleiche Breite wie der Inhalt).
+  const innerRef = useRef<HTMLDivElement>(null);
+  const mainColumnRef = useRef<HTMLDivElement>(null);
+  const mainColumnStage = useVeitContainerStage(hasAside ? mainColumnRef : null);
+  const mainWidth = useVeitInnerWidth(beside ? mainColumnRef : innerRef);
+  const mainStage = beside ? mainColumnStage : stage;
+  const main = useMemo<VeitPageMain>(
+    () => ({ hasAside, asideBeside: beside, stage: mainStage, width: mainWidth }),
+    [hasAside, beside, mainStage, mainWidth],
+  );
   const hasHeader = (title != null && title !== false && title !== '') || (breadcrumbs != null && breadcrumbs.length > 0);
 
   const asideNode = hasAside ? (
     <aside
       className={
         beside
-          ? `flex shrink-0 flex-col gap-6 ${ASIDE_WIDTH[asideWidth]} ${asideSticky ? 'sticky top-4 self-start' : ''}`.trim()
-          : 'flex min-w-0 flex-col gap-6'
+          ? `flex shrink-0 flex-col gap-6 empty:hidden ${ASIDE_WIDTH[asideWidth]} ${asideSticky ? 'sticky top-4 self-start' : ''}`.trim()
+          : 'flex min-w-0 flex-col gap-6 empty:hidden'
       }
     >
       <VeitPageAsideProvider beside={beside}>{aside}</VeitPageAsideProvider>
@@ -144,7 +169,7 @@ export function VeitPage({
 
   return (
     <div ref={outerRef} className={`mx-auto w-full min-w-0 ${WIDTH[width]}${fill ? ' h-full min-h-0' : ''} ${className}`.trim()}>
-      <div className={`flex min-w-0 flex-col gap-6${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
+      <div ref={innerRef} className={`flex min-w-0 flex-col gap-6${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
         {hasHeader ? (
           <VeitContainerStageProvider stage={stage}>
             <VeitPageHeader
@@ -163,17 +188,22 @@ export function VeitPage({
             />
           </VeitContainerStageProvider>
         ) : null}
-        {hasAside ? (
-          <div ref={bodyRef} className={`flex min-w-0 gap-6 ${beside ? 'flex-row items-start' : 'flex-col'}`}>
-            {asidePosition === 'start' ? asideNode : null}
-            <div className={`flex min-w-0 flex-col gap-6 ${beside ? 'flex-1' : ''}`.trim()}>{children}</div>
-            {asidePosition === 'end' ? asideNode : null}
-          </div>
-        ) : fill ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-        ) : (
-          children
-        )}
+        {hasContent(tabs) ? <div className="min-w-0">{tabs}</div> : null}
+        <VeitPageMainProvider value={main}>
+          {hasAside ? (
+            <div ref={bodyRef} className={`flex min-w-0 gap-6 ${beside ? 'flex-row items-start' : 'flex-col'}`}>
+              {asidePosition === 'start' ? asideNode : null}
+              <div ref={mainColumnRef} className={`flex min-w-0 flex-col gap-6 ${beside ? 'flex-1' : ''}`.trim()}>
+                {children}
+              </div>
+              {asidePosition === 'end' ? asideNode : null}
+            </div>
+          ) : fill ? (
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+          ) : (
+            children
+          )}
+        </VeitPageMainProvider>
       </div>
     </div>
   );

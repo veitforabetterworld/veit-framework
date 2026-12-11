@@ -53,6 +53,7 @@ test('Spalten: so viele wie passen, mindestens 1, höchstens max', () => {
 test('Spaltenzahlen der Doku-Tabelle (343 / 1400 px) aus den Tokens in theme.css', () => {
   const expected: Record<VeitGridItemKind, [number, number]> = {
     choice: [2, 4],
+    'choice-icon': [4, 8],
     stat: [2, 7],
     tile: [2, 7],
     card: [1, 4],
@@ -72,6 +73,12 @@ test('Zielbilder: Kacheln auf 375 px zwei Spalten, Lampen-Galerie 2 / 3 / 5, Beg
   assert.equal(columnsAt('media', 1184), 5);
   assert.equal(columnsAt('companion', 2400), 2);
   assert.equal(columnsAt('choice', 2400), 4);
+});
+
+test('Symbol-Kacheln (choice-icon): 4 Spalten im 336-px-Inspector, auch abzüglich Innenabstand', () => {
+  assert.equal(columnsAt('choice-icon', 336), 4);
+  assert.equal(columnsAt('choice-icon', 304), 4);
+  assert.equal(columnsAt('choice-icon', 2400), 8);
 });
 
 test('Spannweite: nie breiter als das Raster, full immer ganze Zeile', () => {

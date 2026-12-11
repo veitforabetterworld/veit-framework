@@ -10,6 +10,7 @@ import {
   veitSectionFromHash,
   veitSectionGroups,
   veitSectionNeighbors,
+  resolveVeitSectionStage,
 } from './veitSectionLayout.ts';
 
 const sections = [
@@ -106,4 +107,14 @@ test('Token der Abschnittsliste in theme.css', () => {
   const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
   assert.match(css, /--veit-section-nav:\s*15rem;/);
   assert.match(css, /--grid-template-columns-veit-section:/);
+});
+
+test('Stufe: füllt die Hauptspalte einer VeitPage, gilt die Stufe der Seite', () => {
+  // VeitPage width="default" bei 1280 px: Seite 1152 px (breit), Hauptspalte 1088 px.
+  assert.equal(resolveVeitSectionStage('medium', 1088, { stage: 'wide', width: 1088 }), 'wide');
+  // Schmaler als die Hauptspalte (z. B. in einer Karte): eigene Messung.
+  assert.equal(resolveVeitSectionStage('medium', 800, { stage: 'wide', width: 1088 }), 'medium');
+  // Außerhalb einer Seite oder vor der Messung: eigene Messung.
+  assert.equal(resolveVeitSectionStage('compact', 1088, null), 'compact');
+  assert.equal(resolveVeitSectionStage('medium', 0, { stage: 'wide', width: 1088 }), 'medium');
 });

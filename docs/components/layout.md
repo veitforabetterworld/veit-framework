@@ -28,8 +28,8 @@ Abgrenzung (K11): `VeitSplitView` = Liste + Detail **mit Auswahl** (schmal: Deta
 | Prop | |
 |---|---|
 | `list` | Liste (meist `VeitList` + `VeitListItem`). |
-| `listHeader` | `{ title, meta?, leading?, count?, actions? }` – Kopf über der Liste. |
-| `detail`, `detailHeader` | Inhalt und Kopf (`title`, `meta` als Text oder Teile mit „·“, `leading`, `actions`). |
+| `listHeader` | `{ title, badge?, subtitle?, meta?, leading?, count?, actions? }` – Kopf über der Liste (`VeitSplitViewHeader`). |
+| `detail`, `detailHeader` | Inhalt und Kopf (`title`, `badge` neben dem Titel, `subtitle` als Unterzeile direkt unter dem Titel, `meta` als Text oder Teile mit „·“ darunter, `leading`, `actions`). Als Sheet (`narrowDetail="sheet"`) stehen `subtitle`/`meta` als Beschreibung, `badge` vor den Aktionen. |
 | `selectedId` | Auswahl aus der URL; `null` = keine. |
 | `onBack` | Zurück zur Liste (Host-Navigation). Auch Wischen vom Rand und Schließen des Sheets. |
 | `emptyDetail` | Breit ohne Auswahl im Detail. |
@@ -113,6 +113,10 @@ Verhalten je Containerstufe (`useVeitContainerStage`):
   `anchor` auch im Inhalt (Kinder werden an ihrer `id` erkannt und umsortiert).
 - `group`: aufeinanderfolgende Abschnitte mit gleicher Gruppe bekommen eine Überschrift (FAQ, API-Doku).
 - `anchor` mit weniger als `minSections` Abschnitten: unter „breit“ keine Navigation. `routes` hat immer eine.
+- **Stufe in einer `VeitPage`:** Füllt das Layout die Hauptspalte einer `VeitPage` (`useVeitPageMain`), gilt die
+  Stufe der Seite, die ohne ihren Rand gemessen wird. Sonst erreichte es in `VeitPage width="default"` nie „breit“
+  (1152 px Seite − 2 × 32 px Rand = 1088 px < 1100 px). Steht es schmaler (Karte, neben einer Begleitspalte), misst es
+  sich selbst. Reine Logik: `resolveVeitSectionStage`.
 - Lesekante: 16 px unter der klebenden Leiste bzw. dem oberen Rand des scrollenden Vorfahren; am Ende der Seite ist
   der letzte Abschnitt aktiv. Ein Hash beim Laden (`#sicherheit`) springt dorthin (kompakt `hub`: öffnet ihn).
 - Reine Logik in `veitSectionLayout.ts` (`orderVeitSections`, `resolveVeitSectionNav`, `resolveVeitSectionSpy`,
@@ -128,6 +132,7 @@ eigene Karte (z. B. Passwort und Zwei-Faktor im Abschnitt „Sicherheit“).
 | Baustein | Neu |
 |---|---|
 | `VeitAccountSettings` | Auf `VeitSectionLayout mode="anchor"`: `#profil`, `#sicherheit` (Passwort-Zeile, Zwei-Faktor-Methoden), `#geraete`, `#loeschen` (Gefahrenzone). Host-Abschnitte über `sections={[{ id, label, icon, order, content }]}` (Profil 10, Sicherheit 20, Geräte 30, Löschen 100, ohne `order` 50). `user.hasPassword === false` + `client.setPassword` → „Passwort setzen“. `children` bleibt eine Version (nach dem Profil, ohne Navigation). |
+| `VeitAccountSettings`/`VeitSsoAccountSettings` `minSections` | wird an `VeitSectionLayout` durchgereicht (z. B. `3`, damit eine kurze Kontoseite auch auf „mittel“ Reiter bekommt). Auf „breit“ steht die Abschnittsliste unabhängig davon immer. |
 | `VeitSsoAccountSettings` | Ebenso (`#profil`, `#geraete`), Links in das zentrale Konto: `veitAccountDeepLink(manageUrl, 'security' \| 'devices' …)` → `…/konto/sicherheit`, `…/konto/geraete`. |
 | `VeitAccountPasswordSection` | Zeile „Passwort · gesetzt · Ändern…“ mit Dialog (`hasPassword`, `onChange`, `onSet`, `policy`). Ohne Passwort Modus „setzen“ (nur neues Passwort). Die alte Formular-API (`currentPassword`, `onSubmit` …) gilt eine Version. |
 | `VeitAccountMfaSection` | `methods={[{ id, kind: 'totp' \| 'email', enabled, setup?, onEnable?, onDisable?, disableNeedsPassword? }]}`: Zeilen mit Status und Einschalten/Ausschalten; Authenticator-App im `VeitWizardDialog` (QR-Code → `VeitCodeInput`), Ausschalten mit Nachfrage (auf Wunsch mit Passwort). Alte API (`status`, `setupSlot`) eine Version. |

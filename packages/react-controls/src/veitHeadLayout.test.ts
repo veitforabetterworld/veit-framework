@@ -8,13 +8,25 @@ import {
   veitPageAsideNeedPx,
 } from './veitHeadLayout.ts';
 
-const head = (available: number, title: number, actions: number) =>
-  resolveVeitHeadLayout({ available, gap: 12, parts: { title, actions } });
+const head = (available: number, title: number, actions: number, description = 0) =>
+  resolveVeitHeadLayout({ available, gap: 12, parts: { title, description, actions } });
 
 test('Kopf: Aktionen neben dem Titel, wenn beides in eine Zeile passt', () => {
   assert.equal(head(400, 200, 188), 'inline');
   assert.equal(head(400, 200, 188.4), 'inline');
   assert.equal(head(400, 200, 189), 'stacked');
+});
+
+test('Kopf mit Beschreibung: Aktionen unter den Titel, wenn die Beschreibung daneben zu schmal würde', () => {
+  // 375-px-Handy (343 px Innenbreite): kurzer Titel und Knopf passen, die Beschreibung bliebe aber ein Streifen.
+  assert.equal(head(343, 120, 110), 'inline');
+  assert.equal(head(343, 120, 110, 600), 'stacked');
+  // Kurze Beschreibung, die ganz neben die Aktionen passt, zählt nur mit ihrer Breite.
+  assert.equal(head(343, 120, 110, 180), 'inline');
+  // Breit: Textspalte mindestens 320 px neben den Aktionen.
+  assert.equal(head(900, 200, 160, 1200), 'inline');
+  assert.equal(head(491, 200, 160, 1200), 'stacked');
+  assert.equal(head(492, 200, 160, 1200), 'inline');
 });
 
 test('Kopf ohne Aktionen bleibt einzeilig, auch wenn der Titel umbricht', () => {

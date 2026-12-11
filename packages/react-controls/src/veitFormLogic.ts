@@ -99,9 +99,16 @@ export const VEIT_DISCLOSURE_WIDE_FROM_PX = 900;
 
 // ── VeitCodeInput ───────────────────────────────────────────────────────────
 
-/** Nur Ziffern, höchstens `length` Stellen (auch beim Einfügen von „123 456“ oder „123-456“). */
-export function sanitizeVeitCode(raw: string, length: number): string {
-  return raw.replace(/\D/g, '').slice(0, Math.max(0, length));
+/** Zeichensatz eines Codes: nur Ziffern oder Ziffern und Buchstaben (A–Z, als Großbuchstaben). */
+export type VeitCodeCharset = 'numeric' | 'alphanumeric';
+
+/**
+ * Nur erlaubte Zeichen, höchstens `length` Stellen (auch beim Einfügen von „123 456“ oder „123-456“). `alphanumeric`
+ * nimmt Ziffern und Buchstaben A–Z und schreibt sie groß („ab-12c“ → „AB12C“).
+ */
+export function sanitizeVeitCode(raw: string, length: number, charset: VeitCodeCharset = 'numeric'): string {
+  const cleaned = charset === 'alphanumeric' ? raw.toUpperCase().replace(/[^0-9A-Z]/g, '') : raw.replace(/\D/g, '');
+  return cleaned.slice(0, Math.max(0, length));
 }
 
 /** Kästchen, nach denen ein Trennstrich steht (`groupAfter=3`, Länge 6 → `[2]`). */

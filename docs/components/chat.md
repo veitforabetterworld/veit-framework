@@ -133,10 +133,12 @@ Eingabe unter dem Verlauf.
 | `placeholder`, `ariaLabel` | Standard aus den Texten (`composerPlaceholder`, `composerLabel`) |
 | `busy` | Antwort läuft: Schreiben geht, Senden nicht |
 | `disabled` | ganz gesperrt |
+| `hasAttachment` | es hängt etwas an (Bild, Datei, Sprachnachricht, z. B. über `leading` gewählt): Senden geht auch ohne Text, `onSend` bekommt `''` |
 
 - Wächst mit dem Inhalt bis 5 Zeilen, danach scrollt das Feld. **Enter sendet**, Umschalt+Enter bzw. Alt+Enter
   bricht um, während einer IME-Eingabe passiert nichts. `enterkeyhint="send"` für Bildschirmtastaturen.
-- Senden ist fest eingebaut (primärer 44-px-Icon-Knopf, ohne Text gesperrt). Der Ref zeigt auf das Textfeld.
+- Senden ist fest eingebaut (primärer 44-px-Icon-Knopf, ohne Text und ohne `hasAttachment` gesperrt;
+  `veitChatCanSend(text, disabled, hasAttachment)`). Der Ref zeigt auf das Textfeld.
 - Klebt unten (`sticky`) und hält 0,75 rem plus `safe-area-inset-bottom` Abstand zum Rand. Auf Touch 16 px Schrift,
   damit iOS nicht zoomt. Fokusring um den ganzen Rahmen.
 

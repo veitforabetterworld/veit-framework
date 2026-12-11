@@ -48,8 +48,8 @@ const HEADINGS = ['h1', 'h2', 'h3', 'h4'] as const;
 
 /**
  * Gemeinsames Kopfmuster (Komponentenplan K8) von `VeitPageHeader` und `VeitPanel`: Icon, Titel, Zähler und Badge
- * in einer Zeile, Beschreibung darunter, Aktionen rechts daneben, wenn Titelzeile und Aktionen in eine Zeile passen,
- * sonst unter dem Titel (Passt-Messung mit `useVeitFit`, keine Breakpoints, kein `flex-wrap` der Zeile).
+ * in einer Zeile, Beschreibung darunter, Aktionen rechts daneben, wenn Titelzeile und Aktionen in eine Zeile passen
+ * und eine Beschreibung daneben nicht schmaler als 320 px würde, sonst unter dem Titel (Passt-Messung mit `useVeitFit`, keine Breakpoints, kein `flex-wrap` der Zeile).
  */
 export function VeitHead({
   level,
@@ -73,10 +73,10 @@ export function VeitHead({
   const text = titleText(size);
   const weight = titleWeight(size);
   const hasActions = actions != null && actions !== false;
+  const hasDescription = description != null && description !== false;
   const inline = layout === 'inline' || !hasActions;
   const countBadge = count != null ? <VeitCountBadge count={count} /> : null;
   const extras = countBadge != null || badge != null;
-  const hasDescription = description != null && description !== false;
 
   return (
     <div
@@ -93,6 +93,11 @@ export function VeitHead({
               {badge}
             </div>
           </div>
+          {hasDescription ? (
+            <div ref={measure('description')} className="w-max text-sm">
+              {description}
+            </div>
+          ) : null}
           <div ref={measure('actions')} className="flex w-max items-center gap-2">
             {actions}
           </div>

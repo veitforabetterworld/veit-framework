@@ -53,6 +53,7 @@ export {
   VeitContainerStageProvider,
   useVeitContainerStage,
   useVeitContainerStageContext,
+  useVeitInnerWidth,
 } from './useVeitContainerStage.js';
 export {
   VEIT_CONTAINER_STAGE_MEDIUM_PX,
@@ -93,6 +94,25 @@ export {
   type VeitToastTexts,
 } from './VeitToast.js';
 export { VeitPage, type VeitPageProps, type VeitPageWidth } from './VeitPage.js';
+export { VeitErrorBoundary, type VeitErrorBoundaryProps } from './VeitErrorBoundary.js';
+export { VeitFullscreenView, type VeitFullscreenViewProps } from './VeitFullscreenView.js';
+export { useVeitWakeLock, type UseVeitWakeLockResult } from './useVeitWakeLock.js';
+export {
+  veitFullscreenTexts,
+  veitFullscreenTextsFor,
+  veitWakeLockSupported,
+  veitWakeLockWanted,
+  type VeitFullscreenLocale,
+  type VeitFullscreenTexts,
+  type VeitWakeLockNavigator,
+} from './veitWakeLock.js';
+export {
+  veitErrorBoundaryTexts,
+  veitErrorBoundaryTextsFor,
+  veitResetKeysChanged,
+  type VeitErrorBoundaryLocale,
+  type VeitErrorBoundaryTexts,
+} from './veitErrorBoundaryTexts.js';
 export {
   resolveVeitHeadLayout,
   resolveVeitBreadcrumbs,
@@ -138,6 +158,7 @@ export {
   orderVeitSections,
   resolveVeitSectionNav,
   resolveVeitSectionSpy,
+  resolveVeitSectionStage,
   veitSectionGroups,
   veitSectionNeighbors,
   veitSectionFromHash,
@@ -165,11 +186,13 @@ export {
   type VeitTabPanelProps,
 } from './VeitTabBar.js';
 export {
+  resolveVeitSegmentedLayout,
   resolveVeitTabBarOverflow,
   veitTabBarNeighbors,
   veitTabBarKeyTarget,
   veitTabId,
   type VeitTabBarOverflowInput,
+  type VeitSegmentedLayout,
 } from './veitTabBarLayout.js';
 export { VeitTabbedOverlayEditDialog, type VeitTabbedOverlayEditDialogProps } from './VeitTabbedOverlayEditDialog.js';
 export { veitTabBarTexts, veitTabBarTextsFor, type VeitTabBarTexts, type VeitTabBarLocale } from './veitTabBarTexts.js';
@@ -479,6 +502,7 @@ export {
   veitPasswordScore,
   veitPasswordStrengthFor,
   veitStepperNeighbours,
+  type VeitCodeCharset,
   type VeitPasswordPolicy,
   type VeitPasswordRule,
   type VeitPasswordStrength,
@@ -593,7 +617,13 @@ export {
   type VeitPageActionBarPart,
   type VeitPageActionBarTexts,
 } from './veitFilterBarLayout.js';
-export { VeitPageAsideProvider, useVeitPageAsideBeside } from './veitPageAside.js';
+export {
+  VeitPageAsideProvider,
+  VeitPageMainProvider,
+  useVeitPageAsideBeside,
+  useVeitPageMain,
+  type VeitPageMain,
+} from './veitPageAside.js';
 
 /** Flächen (Phase 3): Dock-Panel, Bühne, Arbeitsbereich. Siehe docs/components/flaechen.md. */
 export {

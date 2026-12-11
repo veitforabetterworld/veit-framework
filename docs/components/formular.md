@@ -120,6 +120,8 @@ Ersetzt die lokalen `NumberField`/`SimpleSlider` in Brass Sandbox und Lampdesign
   kein `aria-expanded`), `trailing` bleibt. Darunter wieder Akkordeon mit dem zuletzt gewählten Zustand.
 - Abschnitt: `id`, `title`, `subtitle`, `icon`, `badge`, `trailing` (Schalter/Aktionen; klappt nicht auf), `nested`
   (getönte Fläche), `defaultOpen` (nur ohne Gruppe).
+- Lange Titel (z. B. FAQ-Fragen auf dem Handy) brechen um, statt einzeilig gekürzt zu werden; `subtitle` bleibt
+  einzeilig.
 - Kopf ist ein Knopf mit `aria-expanded`/`aria-controls`, mindestens 48 px hoch; der Inhalt ist eine `region` und
   bleibt zugeklappt im DOM (Formularzustand bleibt erhalten).
 - Verschachtelte Abschnitte gehören nicht zur äußeren Gruppe: Sie haben ihren eigenen Zustand (`defaultOpen`), ein
@@ -130,7 +132,8 @@ Ersetzt die lokalen `NumberField`/`SimpleSlider` in Brass Sandbox und Lampdesign
 
 Neu: `icon`, `layout="start|stack-center"`, `pressed` (`aria-pressed`, gewählt-Optik). `selected` bleibt für reine
 Optik. Mindesthöhe über das Token `--min-height-choice-tile` (`min-h-choice-tile`, 4,5 rem) in `theme.css`. Mehrere
-Kacheln stehen in `VeitGrid item="choice"` (Phase 1).
+Kacheln stehen in `VeitGrid item="choice"` (Phase 1), schmale Symbol-Kacheln (Symbol + Wort, `stack-center`) in
+`VeitGrid item="choice-icon"` (4 Spalten auch im 336-px-Inspector).
 
 ```tsx
 <WizardChoiceTile layout="stack-center" icon={<VaseIcon />} pressed={shape === 'vase'} onClick={() => setShape('vase')}>
@@ -155,9 +158,12 @@ Pflicht. Zeile mindestens 44 px hoch.
 <VeitCodeInput label={t('mfaCode')} value={code} onChange={setCode} onComplete={submit} groupAfter={3} autoFocus />
 ```
 
-Ein echtes `<input autocomplete="one-time-code" inputmode="numeric">` liegt über den Kästchen: Einfügen („123 456“,
-„123-456“), SMS-/Mail-Auto-Fill und Screenreader funktionieren wie bei einem normalen Feld. Nur Ziffern, höchstens
-`length` (6). Die Kästchen teilen sich die Breite (höchstens 48 px), brechen nie um; `groupAfter` setzt Trennstriche.
+Ein echtes `<input autocomplete="one-time-code">` liegt über den Kästchen: Einfügen („123 456“, „123-456“),
+SMS-/Mail-Auto-Fill und Screenreader funktionieren wie bei einem normalen Feld. `length` ist Inhalt (so lang, wie der
+Dienst den Code ausgibt; Standard 6). `charset`: `numeric` (Standard, nur Ziffern, Zifferntastatur) oder
+`alphanumeric` (Ziffern und Buchstaben A–Z, großgeschrieben, Texttastatur mit Großbuchstaben; z. B. Kopplungs- oder
+Gutscheincodes: `<VeitCodeInput length={8} groupAfter={4} charset="alphanumeric" … />`). Reine Logik:
+`sanitizeVeitCode(raw, length, charset)`. Die Kästchen teilen sich die Breite (höchstens 48 px), brechen nie um; `groupAfter` setzt Trennstriche.
 `invalid` färbt die Kästchen rot (`aria-invalid`). `onComplete` kommt, sobald alle Stellen da sind.
 
 ## VeitButton: `cooldownSeconds`, `pressed` (`@veit/react-controls`)

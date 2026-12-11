@@ -50,6 +50,7 @@
   --spacing-grid-card: var(--veit-grid-card-gap);
   --spacing-grid-media: var(--veit-grid-media-gap);
   --spacing-grid-companion: var(--veit-grid-companion-gap);
+  --spacing-grid-choice-icon: var(--veit-grid-choice-icon-gap);
   --grid-template-columns-veit-choice-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-compact)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
   --grid-template-columns-veit-choice-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-medium)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
   --grid-template-columns-veit-choice-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-min-wide)), calc((100% - (var(--veit-grid-choice-max) - 1) * var(--veit-grid-choice-gap)) / var(--veit-grid-choice-max))), 1fr));
@@ -68,6 +69,9 @@
   --grid-template-columns-veit-companion-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-compact)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
   --grid-template-columns-veit-companion-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-medium)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
   --grid-template-columns-veit-companion-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-companion-min-wide)), calc((100% - (var(--veit-grid-companion-max) - 1) * var(--veit-grid-companion-gap)) / var(--veit-grid-companion-max))), 1fr));
+  --grid-template-columns-veit-choice-icon-compact: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-icon-min-compact)), calc((100% - (var(--veit-grid-choice-icon-max) - 1) * var(--veit-grid-choice-icon-gap)) / var(--veit-grid-choice-icon-max))), 1fr));
+  --grid-template-columns-veit-choice-icon-medium: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-icon-min-medium)), calc((100% - (var(--veit-grid-choice-icon-max) - 1) * var(--veit-grid-choice-icon-gap)) / var(--veit-grid-choice-icon-max))), 1fr));
+  --grid-template-columns-veit-choice-icon-wide: repeat(auto-fill, minmax(max(min(100%, var(--veit-grid-choice-icon-min-wide)), calc((100% - (var(--veit-grid-choice-icon-max) - 1) * var(--veit-grid-choice-icon-gap)) / var(--veit-grid-choice-icon-max))), 1fr));
   --spacing-dock-medium: var(--veit-dock-medium);
   --spacing-dock-wide: var(--veit-dock-wide);
   --spacing-dock-rail: var(--veit-dock-rail);
@@ -263,6 +267,12 @@
   --veit-grid-companion-min-wide: 22rem;
   --veit-grid-companion-max: 2;
   --veit-grid-companion-gap: 1rem;
+  /* choice-icon: schmale Symbol-Kacheln (Symbol + Wort), 4 Spalten auch im 336-px-Inspector. */
+  --veit-grid-choice-icon-min-compact: 4rem;
+  --veit-grid-choice-icon-min-medium: 4.5rem;
+  --veit-grid-choice-icon-min-wide: 5rem;
+  --veit-grid-choice-icon-max: 8;
+  --veit-grid-choice-icon-gap: 0.5rem;
   /* VeitDockPanel: Seitendock je Stufe, eingeklappte Leiste, Rastpunkte des Sheets (peek nach Inhalt zwischen min und max). */
   --veit-dock-medium: 21rem;
   --veit-dock-wide: 23.75rem;

@@ -649,6 +649,8 @@ export type VeitDataTableProps<T> = {
   /** Gesteuerte Spaltenfilter (z. B. Sync mit externem Tag-Filter). */
   columnFilters?: Record<string, string>;
   onColumnFiltersChange?: (filters: Record<string, string>) => void;
+  /** Name der Tabelle für Screenreader (`aria-label` an Tabelle bzw. Kartenliste), z. B. „Benutzer“. */
+  ariaLabel?: string;
 };
 
 const SELECT_PART = '__select';
@@ -738,6 +740,7 @@ export function VeitDataTable<T>({
   tableFooter,
   columnFilters: columnFiltersProp,
   onColumnFiltersChange,
+  ariaLabel,
 }: VeitDataTableProps<T>) {
   const t: VeitDataTableTexts = { ...veitDataTableTextsFor(locale), ...labels, ...textsProp };
   const inFrame = useVeitInFrame();
@@ -1017,6 +1020,7 @@ export function VeitDataTable<T>({
   const renderTable = () => (
     <table
       ref={tableRef}
+      aria-label={ariaLabel}
       className={`${tableClassName} ${level === 'narrow' && minWidthClassName ? minWidthClassName : ''}`.trim()}
     >
       <thead>
@@ -1248,7 +1252,7 @@ export function VeitDataTable<T>({
     ) : processedRows.length === 0 ? (
       <div className="px-1 py-6 text-sm text-muted-foreground">{emptyLabel ?? t.empty}</div>
     ) : (
-      <ul className={`m-0 list-none p-0 ${inFrame ? 'divide-y divide-border' : 'flex flex-col gap-2'}`}>
+      <ul aria-label={ariaLabel} className={`m-0 list-none p-0 ${inFrame ? 'divide-y divide-border' : 'flex flex-col gap-2'}`}>
         {visibleRows.map(renderCard)}
       </ul>
     );

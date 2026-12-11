@@ -42,8 +42,12 @@ export type VeitStageProps = {
   bottomEnd?: VeitStageSlotContent;
   /** Werkzeuge (z. B. `VeitToolbar` senkrecht oder Kartenknöpfe), mittig am Endrand. */
   tools?: ReactNode;
-  /** `stage`: Bühnenfläche (`--stage`) für 3D und Vorschauen; `map`: die Karte zeichnet selbst. */
-  surface?: 'stage' | 'map';
+  /**
+   * `stage`: Bühnenfläche (`--stage`) für 3D und Vorschauen; `map`: die Karte zeichnet selbst; `none`: reiner
+   * Overlay-Rahmen ohne eigene Fläche (durchsichtig, Schrift wie die Umgebung), z. B. über einem Bauplan, der selbst
+   * zeichnet.
+   */
+  surface?: 'stage' | 'map' | 'none';
   /** Abgerundet mit Linie (Bühne in einer Seite); ohne: randlos (füllt die Fläche). */
   rounded?: boolean;
   /** Die Fläche selbst (Canvas, Karte); füllt den Baustein. */

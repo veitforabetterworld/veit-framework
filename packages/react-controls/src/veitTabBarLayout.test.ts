@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Node lädt die Quelle direkt (Type Stripping), daher mit Endung .ts.
-import { resolveVeitTabBarOverflow, veitTabBarKeyTarget, veitTabBarNeighbors, veitTabId } from './veitTabBarLayout.ts';
+import { resolveVeitSegmentedLayout, resolveVeitTabBarOverflow, veitTabBarKeyTarget, veitTabBarNeighbors, veitTabId } from './veitTabBarLayout.ts';
 
 const tabs = [80, 100, 60, 120, 90];
 
@@ -58,4 +58,28 @@ test('Tastatur: Pfeile mit Umlauf, Pos1/Ende, gesperrte übersprungen', () => {
 
 test('Id des Reiters zu einem Reiterinhalt', () => {
   assert.equal(veitTabId('p1', 'konto'), 'p1-tab-konto');
+});
+
+test('Segmente: alle, wenn die Gruppe mit Innenabstand passt', () => {
+  // 4 × 60 + 3 × 2 Abstand + 2 × 2 Innenabstand = 250
+  assert.deepEqual(resolveVeitSegmentedLayout({ tabs: [60, 60, 60, 60], more: 70, available: 250, active: 0 }), { mode: 'all' });
+});
+
+test('Segmente: „Mehr“ in der Gruppe, solange zwei Segmente sichtbar bleiben', () => {
+  assert.deepEqual(resolveVeitSegmentedLayout({ tabs: [60, 60, 60, 60], more: 70, available: 249, active: 3 }), {
+    mode: 'more',
+    visible: [0, 3],
+  });
+});
+
+test('Segmente: Auswahlliste, wenn neben „Mehr“ nur eines bliebe', () => {
+  assert.deepEqual(resolveVeitSegmentedLayout({ tabs: [60, 60, 60, 60], more: 70, available: 140, active: 0 }), { mode: 'select' });
+  assert.deepEqual(resolveVeitSegmentedLayout({ tabs: [60, 60], more: 70, available: 100, active: 0 }), { mode: 'select' });
+});
+
+test('Segmente: gemessene Gruppenbreite entscheidet „alle“ (Rundung der Einzelbreiten)', () => {
+  // Gemessen bei 768 px: Summe gerundeter Teile 502 + Innenabstand > 501, die Gruppe selbst ist 505 breit.
+  const tabs = [89, 72, 88, 86, 89, 68];
+  assert.deepEqual(resolveVeitSegmentedLayout({ tabs, more: 82, group: 505, available: 505, active: 0 }), { mode: 'all' });
+  assert.equal(resolveVeitSegmentedLayout({ tabs, more: 82, group: 505, available: 480, active: 0 }).mode, 'more');
 });

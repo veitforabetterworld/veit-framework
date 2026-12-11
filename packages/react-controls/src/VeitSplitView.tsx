@@ -16,6 +16,10 @@ import {
 
 export type VeitSplitViewHeader = {
   title: ReactNode;
+  /** Neben dem Titel, z. B. ein `VeitStatusBadge` (Status des gewählten Eintrags). */
+  badge?: ReactNode;
+  /** Unterzeile direkt unter dem Titel (z. B. Ort, Zeitraum); `meta` steht darunter. */
+  subtitle?: ReactNode;
   /** Unter dem Titel; als Array Teile mit „·“ dazwischen (wie `VeitListItem meta`). */
   meta?: ReactNode | readonly VeitMetaPart[];
   /** Vor dem Titel, z. B. ein Avatar. */
@@ -59,6 +63,29 @@ export type VeitSplitViewProps = {
 
 const COLUMN = 'card flex min-h-0 min-w-0 flex-col overflow-hidden p-0';
 
+function hasNode(node: ReactNode): boolean {
+  return node != null && node !== false && node !== '';
+}
+
+/** Unterzeile und Meta eines Kopfes als Beschreibung (`undefined`, wenn beides fehlt). */
+function headerDescription(header: VeitSplitViewHeader): ReactNode {
+  const meta =
+    header.meta == null ? undefined : Array.isArray(header.meta) ? (
+      <VeitMetaParts parts={header.meta as readonly VeitMetaPart[]} />
+    ) : (
+      (header.meta as ReactNode)
+    );
+  const hasSubtitle = hasNode(header.subtitle);
+  if (!hasSubtitle) return meta;
+  if (!hasNode(meta)) return header.subtitle;
+  return (
+    <>
+      <div className="text-foreground">{header.subtitle}</div>
+      <div className="text-xs">{meta}</div>
+    </>
+  );
+}
+
 function Header({
   header,
   headingId,
@@ -68,12 +95,6 @@ function Header({
   headingId: string;
   back?: ReactNode;
 }) {
-  const meta =
-    header.meta == null ? undefined : Array.isArray(header.meta) ? (
-      <VeitMetaParts parts={header.meta as readonly VeitMetaPart[]} />
-    ) : (
-      (header.meta as ReactNode)
-    );
   const leading =
     back != null || header.leading != null ? (
       <span className="inline-flex items-center gap-3">
@@ -87,8 +108,9 @@ function Header({
       size={{ kind: 'panel' }}
       headingId={headingId}
       title={header.title}
-      description={meta}
+      description={headerDescription(header)}
       leading={leading}
+      badge={header.badge}
       count={header.count}
       actions={header.actions}
       className="shrink-0 border-b border-border/60 px-4 py-3"
@@ -218,18 +240,17 @@ export function VeitSplitView({
         <VeitOverlayDialog
           binding={sheetBinding}
           title={detailHeader?.title ?? texts.detail}
-          description={
-            detailHeader?.meta == null ? undefined : Array.isArray(detailHeader.meta) ? (
-              <VeitMetaParts parts={detailHeader.meta as readonly VeitMetaPart[]} />
-            ) : (
-              (detailHeader.meta as ReactNode)
-            )
-          }
+          description={detailHeader ? headerDescription(detailHeader) : undefined}
           closeAriaLabel={texts.back}
           variant="responsive"
           unsavedChangesConfirm={null}
         >
-          {detailHeader?.actions != null ? <div className="mb-3 flex flex-wrap gap-2">{detailHeader.actions}</div> : null}
+          {detailHeader?.badge != null || detailHeader?.actions != null ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {detailHeader.badge}
+              {detailHeader.actions}
+            </div>
+          ) : null}
           {detail}
         </VeitOverlayDialog>
       ) : null}

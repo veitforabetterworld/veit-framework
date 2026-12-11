@@ -25,6 +25,20 @@ export type VeitSectionNarrow = 'hub' | 'select';
  */
 export type VeitSectionNav = 'side' | 'tabs' | 'hub' | 'select' | 'none';
 
+/**
+ * Stufe von `VeitSectionLayout`: Füllt es die Hauptspalte einer `VeitPage` (eigene Breite ≥ Breite der Hauptspalte),
+ * gilt die Stufe der Seite, die ohne ihren Rand gemessen wird (sonst erreichte es in `VeitPage width="default"` nie
+ * „breit“: 1152 px Seite minus 2 × 32 px Rand < 1100 px). Sonst die eigene Messung.
+ */
+export function resolveVeitSectionStage(
+  own: VeitContainerStage,
+  ownWidth: number,
+  page: { stage: VeitContainerStage; width: number } | null,
+): VeitContainerStage {
+  if (page == null || page.width <= 0 || ownWidth <= 0) return own;
+  return ownWidth >= page.width - 1 ? page.stage : own;
+}
+
 /** Unter dieser Zahl Abschnitte (Standard) hat `anchor` unterhalb von „breit“ keine Navigation. */
 export const VEIT_SECTION_MIN_SECTIONS = 4;
 /** Abstand (px) der Lesekante unter der Navigation bzw. dem oberen Rand; Abschnitte rasten so weit darunter ein. */

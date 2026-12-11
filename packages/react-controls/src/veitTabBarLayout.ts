@@ -35,6 +35,44 @@ export function resolveVeitTabBarOverflow({ tabs, more, gap, available, active }
   return [...visible].sort((a, b) => a - b);
 }
 
+/** Innenabstand der segmentierten Gruppe je Seite (px, `p-0.5`) und Abstand zwischen den Segmenten (`gap-0.5`). */
+export const VEIT_SEGMENTED_PAD_PX = 2;
+export const VEIT_SEGMENTED_GAP_PX = 2;
+/** Mindestens so viele Segmente müssen neben „Mehr“ stehen bleiben, sonst wird die Gruppe zur Auswahlliste. */
+export const VEIT_SEGMENTED_MORE_MIN_VISIBLE = 2;
+
+export type VeitSegmentedLayout =
+  | { mode: 'all' }
+  | { mode: 'more'; visible: number[] }
+  | { mode: 'select' };
+
+/**
+ * Darstellung von `VeitTabBar variant="segmented"`: alle Segmente, wenn die Gruppe passt; sonst der aktive und von
+ * vorn so viele wie passen plus „Mehr“ in der Gruppe, solange mindestens zwei Segmente sichtbar bleiben; sonst eine
+ * Auswahlliste. `tabs`/`more` sind die Breiten der Segmente bzw. des Knopfs „Mehr“, `available` die Breite der Leiste.
+ * Rundungsfehler: Steht die Gruppe nur über die Summe gerundeter Teile knapp über `available`, entscheidet `group`.
+ */
+export function resolveVeitSegmentedLayout({
+  tabs,
+  more,
+  group,
+  available,
+  active,
+}: Omit<VeitTabBarOverflowInput, 'gap'> & {
+  /**
+   * Gemessene Breite der ganzen Gruppe (`0` = unbekannt). Entscheidet „alle passen“, weil die Summe gerundeter
+   * Einzelbreiten um einige Pixel von der echten Breite abweichen kann.
+   */
+  group?: number;
+}): VeitSegmentedLayout {
+  if (group != null && group > 0 && veitFits([group], 0, available)) return { mode: 'all' };
+  const inner = available - 2 * VEIT_SEGMENTED_PAD_PX;
+  const visible = resolveVeitTabBarOverflow({ tabs, more, gap: VEIT_SEGMENTED_GAP_PX, available: inner, active });
+  if (visible == null) return { mode: 'all' };
+  if (visible.length >= VEIT_SEGMENTED_MORE_MIN_VISIBLE && visible.length < tabs.length) return { mode: 'more', visible };
+  return { mode: 'select' };
+}
+
 type TabLike<T extends string> = { id: T; disabled?: boolean };
 
 /** Vorheriger und nächster bedienbarer Reiter (ohne Umlauf), z. B. für das Wischen zwischen Reiterinhalten. */

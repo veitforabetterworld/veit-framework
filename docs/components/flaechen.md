@@ -218,7 +218,7 @@ schon.
 |---|---|
 | `topStart`, `topCenter`, `topEnd`, `bottomStart`, `bottomCenter`, `bottomEnd` | Overlay-Plätze; Wert oder `{ content, label, icon? }` (darf zum Knopf zuklappen) |
 | `tools` | Werkzeuge mittig am Endrand (senkrecht) |
-| `surface` | `stage` (Bühnenfläche `bg-stage`) oder `map` (Karte zeichnet selbst) |
+| `surface` | `stage` (Bühnenfläche `bg-stage`), `map` (Karte zeichnet selbst) oder `none` (reiner Overlay-Rahmen ohne Fläche: durchsichtig, Schrift wie die Umgebung, z. B. über einem Bauplan, der selbst zeichnet) |
 | `rounded` | abgerundet mit Linie (Bühne in einer Seite) |
 | `children` | die Fläche, füllt den Baustein |
 | `locale`, `texts` | `veitStageTexts` |
@@ -249,3 +249,46 @@ schon.
 Die Karte liest `useVeitDockInset()` und setzt ihn als Kamera-`padding` (`map.setPadding`, bei Änderung mit
 `easeTo`, 240 ms). Damit zentrieren `flyTo`/`easeTo` im freien Teil, und `fitBounds` („Alle zeigen“) hält die
 Panels frei, ohne eigenes `padding` im Host. `veitMapPadding(inset)` rundet und begrenzt die Werte.
+
+### `frame` (Punkte oder Rahmen zeigen)
+
+```tsx
+const mapRef = useRef<VeitMapHandle>(null);
+mapRef.current?.frame(markers.map((m) => [m.lng, m.lat]));          // oder [[west, south], [east, north]]
+// unter <VeitMap>: const { frame } = useVeitMap();
+```
+
+- Hält den verdeckten Rand (Dock, Sheet) **und** einen festen Randabstand von 48 px (`VEIT_MAP_FRAME_MARGIN_PX`) frei,
+  damit Marker nicht am Rand kleben. Höchstens Zoom 17 (ein einzelner Punkt); `maxZoom` darf ihn senken.
+- **Mit Neigung** (`pitch ≠ 0`, aktuelle oder `options.pitch`): MapLibre rechnet `cameraForBounds` flach; `frame`
+  prüft mit einer Kopie der Projektion Ecken und Kantenmitten und zoomt in Schritten von 0,1 heraus, bis alles im
+  freien Teil liegt.
+- **Padding-Bewegung:** Gleitet die Kamera gerade wegen eines einrastenden Panels (`easeTo` mit `padding`), wartet der
+  Sprung, bis die Bewegung fertig ist, statt sie abzubrechen (der letzte Wunsch gilt). Ändert sich der Rand während
+  eines `frame`-Sprungs, wird danach mit dem neuen Rand neu gerahmt.
+- Optionen (Inhalt): `pitch`, `bearing`, `maxZoom`, `animate: false` (springen). Mit `prefers-reduced-motion` springt
+  die Kamera.
+- Reine Logik (getestet in `veitMapFrame.test.ts`): `veitMapFramePadding`, `veitMapFrameBounds`,
+  `veitMapFrameSamples`, `veitMapFrameFits`, `veitMapFrameZoom`.
+
+## VeitFullscreenView und useVeitWakeLock (`@veit/react-controls`)
+
+Für Arbeitsplätze, an denen das Gerät lange offen bleibt (Kasse, Scanner, Anzeige).
+
+```tsx
+const [full, setFull] = useState(false);
+<VeitButton onClick={() => setFull(true)}>{t('vollbild')}</VeitButton>
+<VeitFullscreenView open={full} onClose={() => setFull(false)} title={t('kasse')} actions={<VeitButton>…</VeitButton>}>
+  <Kasse />
+</VeitFullscreenView>
+```
+
+- `VeitFullscreenView` deckt die ganze Fläche ab (`role="dialog"`, `aria-modal`): Kopf mit Titel, `actions` und
+  „Vollbild schließen“ (sichere Zonen oben/seitlich), darunter der Inhalt (scrollt selbst, unten Abstand zum
+  Home-Balken). Beim Öffnen schaltet sie das Browser-Vollbild für die ganze Seite ein, wenn möglich (Dialoge und
+  Auswahllisten darin bleiben sichtbar), und hält den Bildschirm wach. Escape schließt (Escape in einem Dialog darin
+  nicht); verlässt der Nutzer nur das Browser-Vollbild, bleibt die Ansicht offen. Beim Schließen endet das Vollbild,
+  der Fokus geht zurück. Texte: `veitFullscreenTexts` (`close`).
+- `useVeitWakeLock(active)` → `{ supported, locked }`: Screen Wake Lock, solange `active`; die Sperre endet, wenn die
+  Seite verdeckt wird, und wird beim Zurückkehren neu angefordert. Ohne Unterstützung oder bei Ablehnung passiert
+  nichts. Reine Logik: `veitWakeLockSupported`, `veitWakeLockWanted` (Tests in `veitWakeLock.test.ts`).

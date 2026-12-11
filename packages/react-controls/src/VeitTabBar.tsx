@@ -19,8 +19,8 @@ import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { VeitSelect } from './VeitSelect.js';
 import { useVeitContainerStage, useVeitContainerStageContext } from './useVeitContainerStage.js';
 import { useVeitFit, useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
-import { veitFitNeed, veitFits, type VeitFitMeasurement } from './veitFit.js';
-import { resolveVeitTabBarOverflow, veitTabBarKeyTarget, veitTabBarNeighbors, veitTabId } from './veitTabBarLayout.js';
+import { veitFitNeed, type VeitFitMeasurement } from './veitFit.js';
+import { resolveVeitSegmentedLayout, resolveVeitTabBarOverflow, veitTabBarKeyTarget, veitTabBarNeighbors, veitTabId } from './veitTabBarLayout.js';
 import { veitTabBarTextsFor, type VeitTabBarTexts } from './veitTabBarTexts.js';
 
 export type VeitTabBarItem<T extends string = string> = {
@@ -110,12 +110,15 @@ function itemClass(variant: VeitTabBarVariant, size: VeitTabBarSize, active: boo
   return `${ITEM_BASE} ${SIZE[variant][size]} ${shape}${fullWidth ? ' flex-1' : ''}`;
 }
 
-function rootClass(variant: VeitTabBarVariant, sticky: boolean, className: string): string {
+function rootClass(variant: VeitTabBarVariant, sticky: boolean, fullWidth: boolean, className: string): string {
   const line = variant === 'underline' ? ' items-end border-b border-border/60' : ' items-center';
   const stick = sticky ? ' sticky top-0 z-10 bg-background' : '';
+  // Segmentiert (ohne `fullWidth`) so breit wie die Gruppe, höchstens wie der Platz: Mehrere Gruppen nebeneinander
+  // (z. B. im `tools`-Platz von `VeitChartFrame` oder in `VeitFilterBar chips`) teilen sich die Zeile nach Bedarf.
+  const width = variant === 'segmented' && !fullWidth ? 'w-fit max-w-full' : 'w-full';
   // contain-inline-size: Die Leiste nimmt die Breite ihres Platzes und meldet keine Inhaltsbreite nach außen; sonst
   // würde der Rahmen mit den sichtbaren Reitern wachsen und die Messung sich selbst bestätigen.
-  return `relative flex w-full min-w-0 gap-1 contain-inline-size${line}${stick}${className ? ` ${className}` : ''}`;
+  return `relative flex ${width} min-w-0 gap-1 contain-inline-size${line}${stick}${className ? ` ${className}` : ''}`;
 }
 
 const SEGMENT_GROUP = 'inline-flex max-w-full items-center gap-0.5 rounded-lg bg-muted p-0.5';
@@ -212,7 +215,8 @@ function useRovingKeys<T extends string>(shared: Shared<T>, listRef: RefObject<H
  * Reiterleiste. Misst ihren Platz (keine Breakpoints): `measure` zeigt alle Reiter in einer Zeile, solange sie passen,
  * sonst den aktiven und so viele wie passen plus „Mehr“ (Menü, auf kompaktem Container als Sheet); nie zweizeilig.
  * `scroll` macht eine wischbare Zeile mit Randschatten, der aktive Reiter wird eingescrollt. `segmented` ist eine
- * kompakte Gruppe für Ansichts- und Zeitraumwahl, die zur Auswahlliste (`VeitSelect`) wird, wenn sie nicht passt.
+ * kompakte, inhaltsbreite Gruppe für Ansichts- und Zeitraumwahl: passt sie nicht, bleiben der aktive und von vorn so
+ * viele Segmente wie passen mit „Mehr“ in der Gruppe (mindestens zwei), sonst wird sie zur Auswahlliste (`VeitSelect`).
  * Inhalt der Reiter in `VeitTabPanel`. Verhalten und Maße sind fest (docs/components/navigation.md).
  */
 export function VeitTabBar<T extends string = string>({
@@ -252,7 +256,7 @@ export function VeitTabBar<T extends string = string>({
     panelId,
     ariaLabel,
     texts: t,
-    className: rootClass(variant, sticky, className),
+    className: rootClass(variant, sticky, fullWidth, className),
     activate,
   };
   if (variant === 'segmented') return <SegmentedBar shared={shared} />;
@@ -276,7 +280,12 @@ function Root<T extends string>({
   natural?: number;
   children: ReactNode;
 }) {
-  const style = natural ? { containIntrinsicInlineSize: `${Math.ceil(natural)}px` } : undefined;
+  // Vor der ersten Messung ohne Eindämmung, damit eine inhaltsbreite Leiste nicht kurz die Breite 0 meldet.
+  const style = natural
+    ? { containIntrinsicInlineSize: `${Math.ceil(natural)}px` }
+    : shared.variant === 'segmented'
+      ? { contain: 'none' as const }
+      : undefined;
   if (shared.semantics === 'nav') {
     return (
       <nav ref={rootRef as RefObject<HTMLElement>} aria-label={shared.ariaLabel} className={shared.className} style={style}>
@@ -610,19 +619,38 @@ function ScrollBar<T extends string>({ shared }: { shared: Shared<T> }) {
   );
 }
 
-const SEGMENT_PARTS = ['group'] as const;
+/** Ergebnis der Messung: Darstellung (sichtbare Indizes als `"0,3"` bei „Mehr“) und Breite der ganzen Gruppe. */
+type SegmentedLevel = { mode: 'all' | 'more' | 'select'; visible: string; natural: number };
 
 function SegmentedBar<T extends string>({ shared }: { shared: Shared<T> }) {
-  const { items, value, semantics, fullWidth, ariaLabel } = shared;
-  const { level, rootRef, measure } = useVeitFit({
-    parts: SEGMENT_PARTS,
-    resolve: ({ parts, gap, available }) => ({ asSelect: !veitFits([parts.group], gap, available), natural: parts.group }),
-    initial: { asSelect: false, natural: 0 },
+  const { items, value, semantics, fullWidth, ariaLabel, texts } = shared;
+  const activeIndex = items.findIndex((item) => item.id === value);
+  const parts = useMemo(() => ['group', 'more', ...items.map((_, i) => `seg${i}`)], [items.length]);
+  const resolve = (m: VeitFitMeasurement<string>): SegmentedLevel => {
+    const tabs = items.map((_, i) => m.parts[`seg${i}`] ?? 0);
+    const layout = resolveVeitSegmentedLayout({
+      tabs,
+      more: m.parts.more ?? 0,
+      group: m.parts.group ?? 0,
+      available: m.available,
+      active: activeIndex,
+    });
+    return { mode: layout.mode, visible: layout.mode === 'more' ? layout.visible.join(',') : '', natural: m.parts.group ?? 0 };
+  };
+  const { level, rootRef, measure } = useVeitFit<string, SegmentedLevel>({
+    parts,
+    resolve,
+    initial: { mode: 'all', visible: '', natural: 0 },
+    deps: [activeIndex, items.length],
   });
-  const { asSelect } = level;
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { onKeyDown } = useRovingKeys(shared, listRef);
+  const { onKeyDown, requestFocus } = useRovingKeys(shared, listRef);
   const groupClass = `${SEGMENT_GROUP}${fullWidth ? ' flex w-full' : ''}`;
+  const shown = new Set(level.mode === 'more' ? level.visible.split(',').map(Number) : items.map((_, i) => i));
+  if (activeIndex >= 0) shown.add(activeIndex);
+  const hidden = items.filter((_, i) => !shown.has(i));
+  const allCounts = items.reduce((sum, item) => sum + (itemCount(item) ?? 0), 0);
+  const measuring = { ...shared, fullWidth: false };
 
   return (
     <Root shared={shared} rootRef={rootRef} natural={level.natural}>
@@ -630,12 +658,20 @@ function SegmentedBar<T extends string>({ shared }: { shared: Shared<T> }) {
         <div ref={measure('group')} className="flex w-max">
           <div className={SEGMENT_GROUP}>
             {items.map((item) => (
-              <TabItem key={item.id} item={item} shared={{ ...shared, fullWidth: false }} measuring />
+              <TabItem key={item.id} item={item} shared={measuring} measuring />
             ))}
           </div>
         </div>
+        {items.map((item, i) => (
+          <div key={item.id} ref={measure(`seg${i}`)} className="flex w-max">
+            <TabItem item={item} shared={measuring} measuring />
+          </div>
+        ))}
+        <div ref={measure('more')} className="flex w-max">
+          <MoreButton shared={shared} count={allCounts} tabbable={false} />
+        </div>
       </VeitMeasureHost>
-      {asSelect ? (
+      {level.mode === 'select' ? (
         <VeitSelect
           value={value}
           aria-label={ariaLabel}
@@ -655,16 +691,19 @@ function SegmentedBar<T extends string>({ shared }: { shared: Shared<T> }) {
           }}
         />
       ) : (
-        <div
-          ref={listRef}
-          role={listRole(semantics)}
-          aria-label={semantics === 'nav' ? undefined : ariaLabel}
-          className={groupClass}
-          onKeyDown={onKeyDown}
-        >
-          {items.map((item) => (
-            <TabItem key={item.id} item={item} shared={shared} />
-          ))}
+        <div className={groupClass}>
+          <div
+            ref={listRef}
+            role={listRole(semantics)}
+            aria-label={semantics === 'nav' ? undefined : ariaLabel}
+            className={`flex min-w-0 items-center gap-0.5${fullWidth ? ' flex-1' : ''}`}
+            onKeyDown={onKeyDown}
+          >
+            {items.map((item, i) => (shown.has(i) ? <TabItem key={item.id} item={item} shared={shared} /> : null))}
+          </div>
+          {hidden.length > 0 ? (
+            <MoreMenu shared={shared} hidden={hidden} onPicked={requestFocus} label={texts.moreTitle} barRef={rootRef} />
+          ) : null}
         </div>
       )}
     </Root>

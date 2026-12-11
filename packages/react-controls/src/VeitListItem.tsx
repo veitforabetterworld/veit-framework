@@ -71,6 +71,8 @@ export function VeitMetaParts({ parts }: { parts: readonly VeitMetaPart[] }) {
 
 export type VeitListItemProps = {
   title: ReactNode;
+  /** Zweite Zeile unter dem Titel (Beschreibung, Vorschau); einzeilig, wird gekürzt. */
+  description?: ReactNode;
   /** Meta-Zeile; als Array Teile mit „·“ dazwischen (siehe `VeitMetaParts`). */
   meta?: ReactNode | readonly VeitMetaPart[];
   leading?: ReactNode;
@@ -104,18 +106,20 @@ export type VeitListItemProps = {
   as?: 'li' | 'div';
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'children' | 'onClick' | 'disabled' | 'style'>;
 
-const PARTS = ['leading', 'trailing', 'actions'] as const;
+const PARTS = ['leading', 'trailing', 'actions', 'badge'] as const;
 type Part = (typeof PARTS)[number];
 type Placement = { below: boolean; indent: number };
 const SIDE: Placement = { below: false, indent: 0 };
 
 /**
- * Listenzeile: `leading` (mittig zum Titelblock), Titel mit `badge`, Meta-Teile, `trailing`, `actions`, `footer`.
- * Misst sich selbst (Passt-Messung): ist neben `trailing` kein Platz für den Titel, rutscht es darunter.
+ * Listenzeile: `leading` (mittig zum Titelblock), Titel mit `badge`, einzeilige `description`, Meta-Teile, `trailing`,
+ * `actions`, `footer`. Misst sich selbst (Passt-Messung): ist neben `trailing` kein Platz für Titel und Badge, rutscht
+ * es darunter.
  * Personen-Zeilen: {@link VeitPersonListRow}.
  */
 export function VeitListItem({
   title,
+  description,
   meta,
   leading,
   trailing,
@@ -148,6 +152,7 @@ export function VeitListItem({
   });
 
   const hasMeta = meta != null && meta !== false;
+  const hasDescription = description != null && description !== false && description !== '';
   const body = (
     <>
       {leading ? (
@@ -158,8 +163,15 @@ export function VeitListItem({
       <div className={`${bemPrefix}__body min-w-0 flex-1`}>
         <div className={`${bemPrefix}__title flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-foreground`}>
           {title}
-          {badge}
+          {badge ? (
+            <span ref={measure('badge')} className="inline-flex shrink-0">
+              {badge}
+            </span>
+          ) : null}
         </div>
+        {hasDescription ? (
+          <div className={`${bemPrefix}__description truncate text-sm text-muted-foreground`}>{description}</div>
+        ) : null}
         {hasMeta ? (
           <div className={`${bemPrefix}__meta text-xs text-muted-foreground`}>
             {Array.isArray(meta) ? <VeitMetaParts parts={meta as readonly VeitMetaPart[]} /> : (meta as ReactNode)}

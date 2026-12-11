@@ -7,6 +7,7 @@ import { useVeitFit } from './useVeitFit.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { VeitSearchInput } from './VeitSearchInput.js';
 import { VeitSelect, type VeitSelectOption } from './VeitSelect.js';
+import { VeitTabBar } from './VeitTabBar.js';
 import {
   resolveVeitFilterBarLevel,
   VEIT_FILTER_BAR_PARTS,
@@ -33,6 +34,11 @@ export type VeitFilterBarSort = {
   items: readonly VeitSelectOption[];
   /** Standard: `texts.sort`. */
   ariaLabel?: string;
+  /**
+   * `select` (Standard): Auswahlliste. `segmented`: für wenige Optionen (2–4) eine segmentierte Gruppe neben der
+   * Suche (`VeitTabBar variant="segmented"`, fällt bei Platzmangel selbst auf „Mehr“ bzw. die Auswahlliste zurück).
+   */
+  variant?: 'select' | 'segmented';
 };
 
 /** Zeitraum-Navigation „‹ Heute ›“ mit Beschriftung (Kalender, Rechnungen, Pegel). */
@@ -152,7 +158,9 @@ function Bar({
   const buttonLabel = veitFilterBarButtonLabel(t, activeFilterCount);
 
   const sortControl = (id?: string) =>
-    has.sort ? (
+    has.sort && sort!.variant === 'segmented' && !id ? (
+      <SortSegments sort={sort!} label={sort!.ariaLabel ?? t.sort} />
+    ) : has.sort ? (
       <div className={id ? 'w-full' : 'w-max max-w-full shrink-0'}>
         <VeitSelect
           id={id}
@@ -308,8 +316,14 @@ function AsideColumn({
       ) : null}
       {sort && sort.items.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <label htmlFor={sortId} className="text-xs font-medium text-muted-foreground">{t.sort}</label>
-          <VeitSelect id={sortId} value={sort.value} onValueChange={sort.onChange} options={sort.items} />
+          <label id={`${sortId}-label`} htmlFor={sort.variant === 'segmented' ? undefined : sortId} className="text-xs font-medium text-muted-foreground">
+            {t.sort}
+          </label>
+          {sort.variant === 'segmented' ? (
+            <SortSegments sort={sort} label={sort.ariaLabel ?? t.sort} fullWidth />
+          ) : (
+            <VeitSelect id={sortId} value={sort.value} onValueChange={sort.onChange} options={sort.items} />
+          )}
         </div>
       ) : null}
       {period ? <PeriodNav period={period} t={t} fill /> : null}
@@ -333,6 +347,22 @@ function AsideColumn({
           {shown(trailing) ? <div className="ml-auto flex items-center gap-2">{trailing}</div> : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Sortierung als segmentierte Gruppe (`sort.variant="segmented"`), inhaltsbreit neben der Suche. */
+function SortSegments({ sort, label, fullWidth = false }: { sort: VeitFilterBarSort; label: string; fullWidth?: boolean }) {
+  return (
+    <div className={fullWidth ? 'flex min-w-0' : 'flex min-w-0 shrink'}>
+      <VeitTabBar
+        variant="segmented"
+        value={sort.value}
+        onChange={sort.onChange}
+        items={sort.items.map((item) => ({ id: item.value, label: item.label, disabled: item.disabled }))}
+        ariaLabel={label}
+        fullWidth={fullWidth}
+      />
     </div>
   );
 }

@@ -4,9 +4,17 @@ import { VEIT_CONTAINER_STAGE_MEDIUM_PX, VEIT_CONTAINER_STAGE_WIDE_PX, type Veit
  * Art der Kinder eines `VeitGrid`. Je Art legt das Framework Mindestbreite je Containerstufe, Höchstzahl Spalten und
  * Abstand fest (Tokens `--veit-grid-<item>-*` in `theme.css`, Grundregel 6). Es gibt keine freien `min`/`max`/`gap`.
  */
-export type VeitGridItemKind = 'choice' | 'stat' | 'tile' | 'card' | 'media' | 'companion';
+export type VeitGridItemKind = 'choice' | 'choice-icon' | 'stat' | 'tile' | 'card' | 'media' | 'companion';
 
-export const VEIT_GRID_ITEM_KINDS: readonly VeitGridItemKind[] = ['choice', 'stat', 'tile', 'card', 'media', 'companion'];
+export const VEIT_GRID_ITEM_KINDS: readonly VeitGridItemKind[] = [
+  'choice',
+  'choice-icon',
+  'stat',
+  'tile',
+  'card',
+  'media',
+  'companion',
+];
 
 /** Breite eines Rasterfelds: eine Spalte, zwei Spalten oder die ganze Zeile. */
 export type VeitGridSpan = 1 | 2 | 'full';

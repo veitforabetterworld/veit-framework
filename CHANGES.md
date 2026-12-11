@@ -1,5 +1,42 @@
 # Änderungen
 
+## Designvorlagen: Phase 6 – Lücken aus den Dienst-Umstellungen
+
+Stand 2026-12-11. Alles nicht brechend (neue, optionale Props; Verhalten wie beschrieben verbessert).
+
+- `VeitHead` (`VeitPageHeader`, `VeitPage`, `VeitPanel`): Die Passt-Messung zählt die Beschreibung mit; die Textspalte
+  braucht neben den Aktionen mindestens die Breite der Beschreibung bis 320 px, sonst gehen die Aktionen unter den
+  Titel (z. B. `VeitAdminUsersPage` auf 375 px). `VEIT_HEAD_PARTS` hat neu `description`; `veitHeadTextNeed`.
+- `VeitDisclosure`: lange Titel brechen um statt gekürzt zu werden.
+- `VeitTabBar variant="segmented"`: inhaltsbreit (`w-fit`, mit `fullWidth` wie bisher voll). Passt die Gruppe nicht,
+  „Mehr ▾“ in der Gruppe (mindestens zwei Segmente sichtbar), sonst Auswahlliste. Mehrere Gruppen in einer Zeile
+  (`VeitChartFrame tools`, `VeitFilterBar chips`) fallen nicht mehr gemeinsam zur Auswahl zusammen. Neu
+  `resolveVeitSegmentedLayout`.
+- `VeitFilterBar`: `sort.variant: 'segmented'` zeigt die Sortierung als segmentierte Gruppe neben der Suche.
+- `VeitDataTable`: `ariaLabel`.
+- `VeitListItem`: `description` (zweite, einzeilige Zeile); `badge` zählt in der Messung von `trailing="auto"`
+  (`veitListItemMinBody`). Das Badge steckt jetzt in einem `span` (Messung).
+- `VeitSplitView`: `VeitSplitViewHeader` hat `badge` und `subtitle` (Unterzeile über `meta`).
+- `VeitCodeInput`: `charset: 'numeric' | 'alphanumeric'`; `sanitizeVeitCode(raw, length, charset)`.
+- `VeitAccountSettings`/`VeitSsoAccountSettings` (`@veit/react-account`): `minSections` wird an `VeitSectionLayout`
+  durchgereicht.
+- `VeitSectionLayout`: füllt es die Hauptspalte einer `VeitPage`, gilt die Stufe der Seite (ohne Rand gemessen); damit
+  erreicht es in `VeitPage width="default"` die breite Stufe (Abschnittsliste links). `resolveVeitSectionStage`.
+- `VeitGrid`: neue Art `item="choice-icon"` (Symbol + Wort, 4 Spalten auch im 336-px-Inspector), Tokens
+  `--veit-grid-choice-icon-*`.
+- `VeitMap` (`@veit/react-map`): `VeitMapHandle.frame(target, options?)` und `useVeitMap().frame`: Punkte/Rahmen im
+  freien Teil zeigen, mit festem Randabstand 48 px, auch mit Neigung; wartet auf eine laufende Padding-Bewegung.
+  Reine Logik in `veitMapFrame.ts`; das Paket hat jetzt ein `test`-Skript.
+- `VeitStage`: `surface="none"` (reiner Overlay-Rahmen ohne Fläche).
+- `VeitPage`: `tabs` (Platz zwischen Kopf und Inhalt); `useVeitPageMain()` (`hasAside`, `asideBeside`, `stage`,
+  `width`) für die Hauptspalte; leere `aside` erzeugt keinen Abstand. Neu `useVeitInnerWidth`.
+- Neu `VeitErrorBoundary` (Leerzustand `tone="error"` mit „Erneut versuchen“, `resetKeys`, `onError`, `onRetry`);
+  `VeitToolShell variant="widget"` setzt sie um seinen Inhalt.
+- `VeitChatComposer` (`@veit/react-chat`): `hasAttachment` erlaubt Senden ohne Text; `veitChatCanSend(text,
+  disabled, hasAttachment)`.
+- Neu `useVeitWakeLock(active)` und `VeitFullscreenView` (Vollbild-Ansicht mit Browser-Vollbild und wachem Bildschirm,
+  z. B. „Vollbild für die Kasse“).
+
 ## Designvorlagen: Phase 6 – Plenivo-Listen
 
 Stand 2026-12-11. Siehe [docs/components/leisten.md](docs/components/leisten.md).

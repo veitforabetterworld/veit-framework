@@ -58,7 +58,7 @@ Filterleiste über Listen, Rastern und Tabellen: Suche, Chips, Filter, Sortierun
 | `activeFilterCount` | Zahl für „Filter (n)“ |
 | `activeFilters` | `{ id, label, onRemove }[]`: entfernbare Chips, sobald die Filter im Sheet stehen |
 | `onReset` | „Zurücksetzen“ neben den aktiven Filtern und im Sheet (nur wenn etwas aktiv ist) |
-| `sort` | `{ value, onChange, items: VeitSelectOption[], ariaLabel? }` → `VeitSelect` |
+| `sort` | `{ value, onChange, items: VeitSelectOption[], ariaLabel?, variant? }` → `VeitSelect`; mit `variant: 'segmented'` (für 2–4 Optionen) eine segmentierte Gruppe neben der Suche (`VeitTabBar variant="segmented"`, fällt bei Platzmangel selbst auf „Mehr“ bzw. die Auswahlliste zurück; im Sheet und in `layout="aside"` als volle Gruppe bzw. Auswahl) |
 | `period` | Zeitraum, siehe unten |
 | `count` | Trefferzahl (`aria-live`, wird beim Ändern vorgelesen) |
 | `trailing` | Aktion am Ende der Zeile (z. B. „Spalte hinzufügen“) |

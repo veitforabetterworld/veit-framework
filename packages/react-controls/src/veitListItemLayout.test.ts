@@ -35,6 +35,14 @@ test('trailing rutscht unter den Titel, wenn daneben weniger als die Mindestbrei
   assert.equal(resolveVeitListItemTrailing(row(100, { trailing: 0 })), 'side');
 });
 
+test('badge zählt in der Messung: Titel und Badge brauchen nebeneinander Platz', () => {
+  const edge = 32 + 160 + 2 * 8 + VEIT_LIST_ITEM_MIN_BODY_PX;
+  assert.equal(resolveVeitListItemTrailing(row(edge, { badge: 60 })), 'below');
+  assert.equal(resolveVeitListItemTrailing(row(edge + 68, { badge: 60 })), 'side');
+  assert.equal(resolveVeitListItemTrailing(row(edge + 67, { badge: 60 })), 'below');
+  assert.equal(resolveVeitListItemTrailing(row(edge, { badge: 0 })), 'side');
+});
+
 test('Code bricht hinter /, mehrere / bleiben zusammen', () => {
   assert.deepEqual(splitVeitCodeBreaks('https://api.example.org/v1/chat'), ['https://', 'api.example.org/', 'v1/', 'chat']);
   assert.deepEqual(splitVeitCodeBreaks('sk-abc'), ['sk-abc']);

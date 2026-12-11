@@ -131,6 +131,7 @@ Seitendock (bevorzugt `end`), breit `start` links und `end` rechts.
 | Reiter, Ansicht | ja | ja | ja |
 | Filterleiste | ja | nein | ja (Zeitraum, Suche) |
 | Panels `start`/`end` | ja | nein (ein Sheet in einer Kachel wäre zu eng) | ja |
+| Fehlergrenze | nein (Seite des Hosts) | ja: `VeitErrorBoundary` um den Inhalt, ein Absturz zeigt nur im Widget „Erneut versuchen“ | nein |
 
 Das Widget ist eine `section` mit dem Titel als `aria-label`, Rahmen `rounded-xl border bg-card`.
 

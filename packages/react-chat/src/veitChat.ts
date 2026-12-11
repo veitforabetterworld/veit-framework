@@ -145,9 +145,9 @@ export function veitChatComposerKeyAction(event: VeitChatComposerKey): 'send' | 
   return 'send';
 }
 
-/** Senden nur mit Text, der nicht nur aus Leerraum besteht. */
-export function veitChatCanSend(text: string, disabled = false): boolean {
-  return !disabled && text.trim().length > 0;
+/** Senden nur mit Text, der nicht nur aus Leerraum besteht, oder mit Anhang (`hasAttachment`) auch ohne Text. */
+export function veitChatCanSend(text: string, disabled = false, hasAttachment = false): boolean {
+  return !disabled && (hasAttachment || text.trim().length > 0);
 }
 
 /**

@@ -77,6 +77,7 @@ export function VeitAccountSettings({
   resendVerification,
   appIconSrc,
   sections: extraSections,
+  minSections,
   children,
 }: {
   client: AccountClient;
@@ -94,6 +95,11 @@ export function VeitAccountSettings({
   appIconSrc?: string;
   /** Sections of the host with navigation entry and `order`. */
   sections?: readonly VeitAccountExtraSection[];
+  /**
+   * Passed to `VeitSectionLayout`: below this many sections there is no navigation under the wide stage (default 4).
+   * E.g. `3` for a short account page that should still get tabs on medium containers.
+   */
+  minSections?: number;
   /** @deprecated Shown after the profile without navigation entry; use `sections`. */
   children?: React.ReactNode;
 }) {
@@ -377,7 +383,7 @@ export function VeitAccountSettings({
 
   return React.createElement(
     VeitSectionLayout,
-    { sections: navSections, mode: 'anchor', ariaLabel: texts.sectionsLabel, locale },
+    { sections: navSections, mode: 'anchor', ariaLabel: texts.sectionsLabel, locale, minSections },
     ...nodes,
   );
 }

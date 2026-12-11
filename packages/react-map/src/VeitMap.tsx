@@ -14,9 +14,19 @@ import { applyGlobe } from '../../map/src/globe.js';
 import { applyMapTerrain, clearMapTerrain } from '../../map/src/terrain.js';
 import { useVeitDockInset, VeitStage, type VeitStageProps } from '@veit/react-controls';
 import * as maplibregl from 'maplibre-gl';
-import type { Map as MapLibreMap, MapOptions } from 'maplibre-gl';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { LngLatBoundsLike, Map as MapLibreMap, MapOptions } from 'maplibre-gl';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VeitMapContext } from './MapContext.js';
+import {
+  VEIT_MAP_FRAME_MAX_ZOOM,
+  veitMapFrameBounds,
+  veitMapFrameFits,
+  veitMapFramePadding,
+  veitMapFrameSamples,
+  veitMapFrameZoom,
+  type VeitMapBounds,
+  type VeitMapPadding,
+} from './veitMapFrame.js';
 import { VeitMapControls } from './VeitMapControls.js';
 import { veitMapPadding, veitMapTextsFor, type VeitMapTexts } from './veitMapTexts.js';
 
@@ -88,11 +98,95 @@ export type VeitMapProps = {
   children?: ReactNode;
 };
 
+/** Was `frame` zeigen soll: Punkte `[lng, lat]` oder ein Rahmen `[[west, south], [east, north]]`. */
+export type VeitMapFrameTarget = readonly (readonly [number, number])[] | VeitMapBounds;
+
+/** Inhalt des Kamerasprungs von `frame`; Randabstand, Dauer und Ablauf legt die Karte fest. */
+export type VeitMapFrameOptions = {
+  /** Neigung am Ziel (Standard: die aktuelle). */
+  pitch?: number;
+  /** Drehung am Ziel (Standard: die aktuelle). */
+  bearing?: number;
+  /** Höchster Zoom, z. B. für einen einzelnen Punkt (Standard 17; höher geht nicht). */
+  maxZoom?: number;
+  /** `false`: springen statt gleiten. */
+  animate?: boolean;
+};
+
 export type VeitMapHandle = {
   getMap(): MapLibreMap | null;
+  /**
+   * Zeigt Punkte bzw. einen Rahmen im freien Teil der Karte: hält den verdeckten Rand (Dock, Sheet) und einen festen
+   * Randabstand von 48 px frei, auch mit Neigung. Läuft gerade die Gleitbewegung eines einrastenden Panels, wartet
+   * der Sprung, bis sie fertig ist (die Bewegung wird nicht abgebrochen); ändert sich der Rand während des Sprungs,
+   * wird danach mit dem neuen Rand neu gerahmt.
+   */
+  frame(target: VeitMapFrameTarget, options?: VeitMapFrameOptions): void;
 };
 
 const DEFAULT_CENTER: [number, number] = [10.45, 51.16];
+
+function isBounds(target: VeitMapFrameTarget): target is VeitMapBounds {
+  return (
+    target.length === 2 &&
+    Array.isArray(target[0]) &&
+    Array.isArray(target[1]) &&
+    target[0].length === 2 &&
+    target[1].length === 2 &&
+    target[0][0] <= target[1][0] &&
+    target[0][1] <= target[1][1]
+  );
+}
+
+/** Was `frame` von der kopierten Projektion braucht. */
+type FrameTransform = {
+  width: number;
+  height: number;
+  setPadding(padding: VeitMapPadding): void;
+  setBearing(bearing: number): void;
+  setPitch(pitch: number): void;
+  setCenter(center: maplibregl.LngLat): void;
+  setZoom(zoom: number): void;
+  locationToScreenPoint(lngLat: maplibregl.LngLat): { x: number; y: number };
+};
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
+/**
+ * Kamera für `frame`: flach mit `cameraForBounds` (Dock + Randabstand), bei Neigung mit einer Kopie der Projektion
+ * so weit heraus, bis alle Prüfpunkte im freien Teil liegen (MapLibre rechnet `cameraForBounds` ohne Neigung).
+ */
+function frameCamera(map: MapLibreMap, bounds: VeitMapBounds, dock: VeitMapPadding, options: VeitMapFrameOptions) {
+  const padding = veitMapFramePadding(dock);
+  const bearing = options.bearing ?? map.getBearing();
+  const pitch = options.pitch ?? map.getPitch();
+  const maxZoom = Math.min(options.maxZoom ?? VEIT_MAP_FRAME_MAX_ZOOM, VEIT_MAP_FRAME_MAX_ZOOM);
+  const camera = map.cameraForBounds(bounds as LngLatBoundsLike, { padding, absolutePadding: true, bearing, maxZoom });
+  if (camera?.center == null || camera.zoom == null) return null;
+  const center = maplibregl.LngLat.convert(camera.center);
+  let zoom = camera.zoom;
+  // Kopie der Projektion (MapLibre-intern, zur Laufzeit vorhanden); fehlt sie, bleibt es bei der flachen Rechnung.
+  const tr = pitch > 0 ? (map as unknown as { transform?: { clone?: () => FrameTransform } }).transform?.clone?.() : undefined;
+  if (tr != null) {
+    const samples = veitMapFrameSamples(bounds).map(([lng, lat]) => new maplibregl.LngLat(lng, lat));
+    tr.setPadding(dock);
+    tr.setBearing(bearing);
+    tr.setPitch(pitch);
+    tr.setCenter(center);
+    const size = { width: tr.width, height: tr.height };
+    zoom = veitMapFrameZoom(zoom, (z) => {
+      tr.setZoom(z);
+      return veitMapFrameFits(
+        samples.map((p) => tr.locationToScreenPoint(p)),
+        size,
+        padding,
+      );
+    });
+  }
+  return { center, zoom, bearing, pitch };
+}
 
 function applyScene(map: MapLibreMap, current: VeitMapProps, worldRef: { current: VeitMapWorld3d | null }): void {
   if (typeof map.setProjection !== 'function' || !map.getStyle()) return;
@@ -155,7 +249,45 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
   const basemapsRef = useRef(allBasemaps);
   basemapsRef.current = allBasemaps;
 
-  useImperativeHandle(ref, () => ({ getMap: () => mapRef.current }), []);
+  // `frame`: wartet auf eine laufende Padding-Bewegung und rahmt neu, wenn sich der Rand während des Sprungs ändert.
+  const paddingMoving = useRef(false);
+  const pendingFrame = useRef<{ bounds: VeitMapBounds; options: VeitMapFrameOptions } | null>(null);
+  const activeFrame = useRef<{ bounds: VeitMapBounds; options: VeitMapFrameOptions } | null>(null);
+
+  const runFrame = useCallback((request: { bounds: VeitMapBounds; options: VeitMapFrameOptions }) => {
+    const instance = mapRef.current;
+    if (instance == null) return;
+    if (paddingMoving.current) {
+      pendingFrame.current = request;
+      return;
+    }
+    const dock = paddingRef.current;
+    const camera = frameCamera(instance, request.bounds, dock, request.options);
+    if (camera == null) return;
+    const animate = request.options.animate !== false && !prefersReducedMotion();
+    if (!animate) {
+      instance.jumpTo({ ...camera, padding: dock });
+      return;
+    }
+    // Erst bewegen, dann lauschen: `flyTo` beendet eine vorige Bewegung mit deren eigenem `moveend`.
+    instance.flyTo({ ...camera, padding: dock, essential: true });
+    if (!instance.isMoving()) return;
+    activeFrame.current = request;
+    instance.once('moveend', () => {
+      if (activeFrame.current === request) activeFrame.current = null;
+    });
+  }, []);
+
+  const frame = useCallback(
+    (target: VeitMapFrameTarget, options: VeitMapFrameOptions = {}) => {
+      const bounds = isBounds(target) ? target : veitMapFrameBounds(target);
+      if (bounds == null) return;
+      runFrame({ bounds, options });
+    },
+    [runFrame],
+  );
+
+  useImperativeHandle(ref, () => ({ getMap: () => mapRef.current, frame }), [frame]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -231,23 +363,44 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
 
   // Panel rastet ein / klappt ein: Kamera gleitet so, dass der freie Teil dieselbe Mitte zeigt.
   const appliedPadding = useRef(padding);
+  const paddingToken = useRef<object | null>(null);
   useEffect(() => {
     const instance = mapRef.current;
     if (instance == null) return;
     const prev = appliedPadding.current;
     appliedPadding.current = padding;
     if (prev.top === padding.top && prev.right === padding.right && prev.bottom === padding.bottom && prev.left === padding.left) return;
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    instance.easeTo({ padding, duration: reduce ? 0 : 240 });
-  }, [padding, map]);
+    // Ein laufender `frame`-Sprung wird von dieser Bewegung abgelöst und danach mit dem neuen Rand wiederholt.
+    if (activeFrame.current != null && pendingFrame.current == null) pendingFrame.current = activeFrame.current;
+    activeFrame.current = null;
+    if (prefersReducedMotion()) {
+      instance.easeTo({ padding, duration: 0 });
+      const next = pendingFrame.current;
+      pendingFrame.current = null;
+      if (next) runFrame(next);
+      return;
+    }
+    const token = {};
+    paddingToken.current = token;
+    // Erst bewegen, dann lauschen: `easeTo` beendet eine vorige Bewegung mit deren eigenem `moveend`.
+    instance.easeTo({ padding, duration: 240 });
+    paddingMoving.current = true;
+    instance.once('moveend', () => {
+      if (paddingToken.current !== token) return;
+      paddingMoving.current = false;
+      const next = pendingFrame.current;
+      pendingFrame.current = null;
+      if (next) runFrame(next);
+    });
+  }, [padding, map, runFrame]);
 
   useEffect(() => {
     controllerRef.current?.setTheme(theme);
   }, [theme]);
 
   const context = useMemo(
-    () => (map ? { map, basemaps: allBasemaps, basemap, theme } : null),
-    [map, allBasemaps, basemap, theme],
+    () => (map ? { map, basemaps: allBasemaps, basemap, theme, frame } : null),
+    [map, allBasemaps, basemap, theme, frame],
   );
 
   const controls = (

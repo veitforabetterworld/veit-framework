@@ -88,7 +88,10 @@ export type VeitDisclosureProps = {
   className?: string;
 };
 
-/** Aufklappbarer Abschnitt im Panel-Stil. Der Kopf ist ein Knopf mit `aria-expanded`, der Inhalt eine Region. */
+/**
+ * Aufklappbarer Abschnitt im Panel-Stil. Der Kopf ist ein Knopf mit `aria-expanded`, der Inhalt eine Region. Lange
+ * Titel (z. B. FAQ-Fragen auf dem Handy) brechen um statt gekürzt zu werden; die Kurzfassung bleibt einzeilig.
+ */
 export function VeitDisclosure({
   id,
   title,
@@ -121,7 +124,7 @@ export function VeitDisclosure({
       {icon ? <span className="flex shrink-0 text-muted-foreground">{icon}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold">{title}</span>
+          <span className="min-w-0 text-sm font-semibold text-pretty break-words">{title}</span>
           {badge ? <span className="shrink-0">{badge}</span> : null}
         </span>
         {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}

@@ -165,6 +165,7 @@ Mindestbreite (`auto-fill`), gedeckelt auf das Maximum.
 | `item` | kompakt | mittel | breit | max. Spalten | Abstand | Beispiel (Spalten bei 343 / 1400 px) |
 |---|---|---|---|---|---|---|
 | `choice` | 10rem | 11rem | 12rem | 4 | 0.75rem | Auswahlkacheln im Wizard (2 / 4) |
+| `choice-icon` | 4rem | 4.5rem | 5rem | 8 | 0.5rem | schmale Symbol-Kacheln (Symbol + Wort), 4 Spalten auch im 336-px-Inspector (4 / 8) |
 | `stat` | 9rem | 10rem | 11rem | 7 | 0.75rem | Kennzahlen (2 / 7) |
 | `tile` | 9rem | 10rem | 11rem | 8 | 0.75rem | App-Kacheln, Tool-Kacheln (2 / 7) |
 | `card` | 15rem | 16rem | 18rem | 4 | 1rem | klickbare Karten, Tarife (1 / 4) |

@@ -7,6 +7,11 @@ export type VeitMapContextValue = {
   basemaps: readonly BasemapDefinition[];
   basemap: string;
   theme: MapTheme;
+  /** Wie `VeitMapHandle.frame`: Punkte bzw. Rahmen im freien Teil zeigen (Dock-Rand, fester Randabstand, Neigung). */
+  frame: (
+    target: readonly (readonly [number, number])[] | [[number, number], [number, number]],
+    options?: { pitch?: number; bearing?: number; maxZoom?: number; animate?: boolean },
+  ) => void;
 };
 
 export const VeitMapContext = createContext<VeitMapContextValue | null>(null);

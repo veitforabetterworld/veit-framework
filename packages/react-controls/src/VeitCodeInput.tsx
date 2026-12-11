@@ -1,13 +1,18 @@
 import { Fragment, useId, useState } from 'react';
-import { sanitizeVeitCode, veitCodeSeparatorsAfter } from './veitFormLogic.js';
+import { sanitizeVeitCode, veitCodeSeparatorsAfter, type VeitCodeCharset } from './veitFormLogic.js';
 
 export type VeitCodeInputProps = {
   value: string;
   onChange: (value: string) => void;
   /** Wenn alle Stellen eingegeben sind (auch nach Einfügen oder Auto-Fill). */
   onComplete?: (value: string) => void;
-  /** Stellen (Standard 6). */
+  /** Stellen des Codes (Inhalt: so lang, wie der Dienst ihn ausgibt; Standard 6). */
   length?: number;
+  /**
+   * `numeric` (Standard): nur Ziffern, Zifferntastatur. `alphanumeric`: Ziffern und Buchstaben A–Z (großgeschrieben),
+   * z. B. Kopplungs- oder Gutscheincodes.
+   */
+  charset?: VeitCodeCharset;
   /** Trennstrich nach so vielen Stellen (z. B. 3 → „123 – 456“). */
   groupAfter?: number;
   /** Zugänglicher Name des Felds; der sichtbare Hinweis steht meist darüber im Formular. */
@@ -22,7 +27,8 @@ export type VeitCodeInputProps = {
 };
 
 /**
- * Einmal-Code in Kästchen. Ein echtes `<input autocomplete="one-time-code" inputmode="numeric">` liegt über den
+ * Einmal-Code in Kästchen (Ziffern oder mit `charset="alphanumeric"` Buchstaben und Ziffern). Ein echtes
+ * `<input autocomplete="one-time-code">` liegt über den
  * Kästchen, damit Einfügen, SMS-/Mail-Auto-Fill und Screenreader wie bei einem normalen Feld funktionieren. Die
  * Kästchen teilen sich die Breite (höchstens 48 px) und brechen nie um.
  */
@@ -31,6 +37,7 @@ export function VeitCodeInput({
   onChange,
   onComplete,
   length = 6,
+  charset = 'numeric',
   groupAfter,
   label,
   autoFocus,
@@ -42,7 +49,7 @@ export function VeitCodeInput({
 }: VeitCodeInputProps) {
   const autoId = useId();
   const [focused, setFocused] = useState(false);
-  const code = sanitizeVeitCode(value, length);
+  const code = sanitizeVeitCode(value, length, charset);
   const separators = veitCodeSeparatorsAfter(length, groupAfter);
   const active = Math.min(code.length, length - 1);
 
@@ -72,9 +79,11 @@ export function VeitCodeInput({
         id={id ?? autoId}
         name={name}
         type="text"
-        inputMode="numeric"
+        inputMode={charset === 'numeric' ? 'numeric' : 'text'}
         autoComplete="one-time-code"
-        pattern={`\\d{${length}}`}
+        autoCapitalize={charset === 'numeric' ? undefined : 'characters'}
+        autoCorrect="off"
+        pattern={charset === 'numeric' ? `\\d{${length}}` : `[0-9A-Za-z]{${length}}`}
         autoFocus={autoFocus}
         disabled={disabled}
         aria-label={label}
@@ -84,7 +93,7 @@ export function VeitCodeInput({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onChange={(event) => {
-          const next = sanitizeVeitCode(event.target.value, length);
+          const next = sanitizeVeitCode(event.target.value, length, charset);
           onChange(next);
           if (next.length === length && next !== code) onComplete?.(next);
         }}

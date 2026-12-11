@@ -38,6 +38,11 @@ export type VeitChatComposerProps = {
   busy?: boolean;
   /** Ganz gesperrt (z. B. ohne Rechte). */
   disabled?: boolean;
+  /**
+   * Es hängt etwas an (Bild, Datei, Sprachnachricht, z. B. in `leading` gewählt): Senden geht dann auch ohne Text,
+   * `onSend` bekommt `''`.
+   */
+  hasAttachment?: boolean;
   ariaLabel?: string;
   locale?: string;
   texts?: Partial<VeitChatTexts>;
@@ -59,6 +64,7 @@ export const VeitChatComposer = forwardRef<HTMLTextAreaElement, VeitChatComposer
     placeholder,
     busy = false,
     disabled = false,
+    hasAttachment = false,
     ariaLabel,
     locale,
     texts,
@@ -110,7 +116,7 @@ export const VeitChatComposer = forwardRef<HTMLTextAreaElement, VeitChatComposer
     return () => observer.disconnect();
   }, [resize]);
 
-  const canSend = veitChatCanSend(text, disabled || busy || sending);
+  const canSend = veitChatCanSend(text, disabled || busy || sending, hasAttachment);
 
   const send = async () => {
     if (!canSend) return;

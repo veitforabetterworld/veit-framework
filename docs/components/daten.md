@@ -81,6 +81,7 @@ Seiten bleibt beim Umschalten der Kopf-Checkbox erhalten.
 | `narrow` | `'cards'` (Standard) oder `'scroll'` |
 | `selectable`, `selection`, `onSelectionChange`, `bulkActions` | Auswahl |
 | `stickyFirstColumn` | erste Datenspalte bleibt beim waagerechten Scrollen stehen |
+| `ariaLabel` | Name der Tabelle für Screenreader (`aria-label` an `<table>` bzw. an der Kartenliste), z. B. „Benutzer“ |
 | `toolbarSlot` | Inhalt links über der Tabelle; in der Kartenansicht am Ende der `VeitFilterBar` (`trailing`). Eine eigene Suche gehört in eine `VeitFilterBar` über der Tabelle. |
 | `locale`, `texts` | Texte de/en aus `veitDataTableTexts`, einzelne überschreibbar |
 | `loadingLabel`, `emptyLabel` | jetzt optional (Standard aus `texts`); `emptyLabel` darf ein `VeitEmptyState` sein |
@@ -121,15 +122,17 @@ dem Namen; schmal (Handy): Karten. Zusatzspalten je App über `columns` (Werte l
 
 | Prop | |
 |---|---|
+| `description` | zweite Zeile unter dem Titel (Beschreibung, Vorschau), einzeilig und gekürzt; `meta` steht darunter |
 | `meta` | Knoten oder **Array von Teilen**: Teile mit „·“ dazwischen; umbrochen wird nur zwischen Teilen (der Punkt bleibt am Zeilenende), ein zu langer Teil wird gekürzt. `{ code: string }` ist ein Code-Teil (Pfad, URL, Schlüssel) in Monospace, der hinter `/` umbrechen darf. Einzeln nutzbar als `VeitMetaParts`. |
-| `trailingPlacement` | `'auto'` (Standard): `trailing` steht rechts und rutscht unter den Titel (eingerückt bis unter den Titel), wenn neben ihm weniger als 140 px (`VEIT_LIST_ITEM_MIN_BODY_PX`) für Titel und Meta blieben. `'side'`/`'below'` legen es fest. |
+| `trailingPlacement` | `'auto'` (Standard): `trailing` steht rechts und rutscht unter den Titel (eingerückt bis unter den Titel), wenn neben ihm weniger als 140 px (`VEIT_LIST_ITEM_MIN_BODY_PX`) für Titel und Meta blieben; mit `badge` zusätzlich dessen Breite + 8 px, damit Titel und Badge nebeneinander Platz haben. `'side'`/`'below'` legen es fest. |
 | `badge` | hinter dem Titel; passt es nicht mehr daneben, bricht es unter den Titel um (statt in `trailing` zu ragen) |
 | `leading` | steht senkrecht mittig zum Titelblock (auch wenn `trailing` darunter steht) |
 | `link` | ganze Zeile als Link: Link-Element ohne Kinder (`<Link to="…" />`, `<a href="…" />`). Dann keine Steuerelemente in `trailing`/`actions` (kein Knopf im Link). |
 | `selected` | gewählter Eintrag (z. B. das offene Detail neben der Liste in `VeitSplitView`): Zeile in der Primärfarbe hinterlegt, `aria-current` (`page` bei `link`, sonst `true`). |
 
-Gemessen wird die Zeile selbst (Breiten von `leading`, `trailing`, `actions`). Reine Funktionen (getestet in
-`veitListItemLayout.test.ts`): `resolveVeitListItemTrailing`, `veitListItemBodyWidth`, `splitVeitCodeBreaks`.
+Gemessen wird die Zeile selbst (Breiten von `leading`, `trailing`, `actions`, `badge`). Reine Funktionen (getestet in
+`veitListItemLayout.test.ts`): `resolveVeitListItemTrailing`, `veitListItemBodyWidth`, `veitListItemMinBody`,
+`splitVeitCodeBreaks`.
 
 ## `VeitEmptyState`
 

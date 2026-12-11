@@ -17,6 +17,7 @@ import { VeitHeaderAction, VeitHeaderBar, useVeitHeaderBar } from './VeitHeaderB
 import { useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import type { VeitMenuNavigate } from './VeitMenuBar.js';
+import { VeitErrorBoundary } from './VeitErrorBoundary.js';
 import { VeitTabBar, VeitTabPanel, type VeitTabBarItem } from './VeitTabBar.js';
 import { VeitWorkspace, type VeitWorkspacePanel } from './VeitWorkspace.js';
 import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
@@ -412,6 +413,19 @@ export function VeitToolShell<TTab extends string = string, TView extends string
       body
     );
 
+  const workspaceNode = (
+    <VeitWorkspace
+      surface={workspace.asSurface ? children : undefined}
+      surfaceMode={workspace.surfaceMode}
+      main={workspace.asSurface ? undefined : tabPanel}
+      mainFill={workspace.mainFill}
+      start={parts.panels ? start : undefined}
+      end={parts.panels ? end : undefined}
+      floating={floating}
+      locale={locale}
+    />
+  );
+
   const rootClass =
     variant === 'widget'
       ? `flex ${WIDGET_HEIGHT[widgetSize]} min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground`
@@ -460,16 +474,14 @@ export function VeitToolShell<TTab extends string = string, TView extends string
         {tabsRow}
         {parts.filterBar && filterBar != null && filterBar !== false ? <div className={`shrink-0 py-2 ${gutter}`}>{filterBar}</div> : null}
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <VeitWorkspace
-            surface={workspace.asSurface ? children : undefined}
-            surfaceMode={workspace.surfaceMode}
-            main={workspace.asSurface ? undefined : tabPanel}
-            mainFill={workspace.mainFill}
-            start={parts.panels ? start : undefined}
-            end={parts.panels ? end : undefined}
-            floating={floating}
-            locale={locale}
-          />
+          {variant === 'widget' ? (
+            // Ein abstürzendes Widget zeigt nur bei sich „Erneut versuchen“ und reißt die Startseite nicht mit.
+            <VeitErrorBoundary variant="embedded" locale={locale}>
+              {workspaceNode}
+            </VeitErrorBoundary>
+          ) : (
+            workspaceNode
+          )}
         </div>
       </Root>
     </VeitContainerStageProvider>

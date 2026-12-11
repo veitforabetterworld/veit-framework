@@ -16,6 +16,8 @@ import { readVeitGridMetrics, veitGridColumns, veitGridSpan, type VeitGridItemKi
 const GRID_CLASS: Record<VeitGridItemKind, string> = {
   choice:
     'grid-cols-veit-choice-compact gap-grid-choice @stage-medium:grid-cols-veit-choice-medium @stage-wide:grid-cols-veit-choice-wide',
+  'choice-icon':
+    'grid-cols-veit-choice-icon-compact gap-grid-choice-icon @stage-medium:grid-cols-veit-choice-icon-medium @stage-wide:grid-cols-veit-choice-icon-wide',
   stat: 'grid-cols-veit-stat-compact gap-grid-stat @stage-medium:grid-cols-veit-stat-medium @stage-wide:grid-cols-veit-stat-wide',
   tile: 'grid-cols-veit-tile-compact gap-grid-tile @stage-medium:grid-cols-veit-tile-medium @stage-wide:grid-cols-veit-tile-wide',
   card: 'grid-cols-veit-card-compact gap-grid-card @stage-medium:grid-cols-veit-card-medium @stage-wide:grid-cols-veit-card-wide',

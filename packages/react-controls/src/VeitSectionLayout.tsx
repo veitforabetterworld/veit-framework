@@ -17,13 +17,15 @@ import { VeitBackButton } from './VeitBackButton.js';
 import { VeitList, VeitListItem } from './VeitListItem.js';
 import { VeitSelect } from './VeitSelect.js';
 import { VeitTabBar } from './VeitTabBar.js';
-import { useVeitContainerStage } from './useVeitContainerStage.js';
+import { useVeitContainerStage, useVeitInnerWidth } from './useVeitContainerStage.js';
+import { useVeitPageMain } from './veitPageAside.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
 import { veitLayoutTextsFor, type VeitLayoutTexts } from './veitLayoutTexts.js';
 import {
   orderVeitSections,
   resolveVeitSectionNav,
   resolveVeitSectionSpy,
+  resolveVeitSectionStage,
   VEIT_SECTION_MIN_SECTIONS,
   VEIT_SECTION_SPY_OFFSET_PX,
   veitScrolledToEnd,
@@ -153,7 +155,10 @@ export function VeitSectionLayout({
 }: VeitSectionLayoutProps) {
   const texts = veitLayoutTextsFor(locale, textOverrides);
   const rootRef = useRef<HTMLDivElement>(null);
-  const stage = useVeitContainerStage(rootRef);
+  const ownStage = useVeitContainerStage(rootRef);
+  const ownWidth = useVeitInnerWidth(rootRef);
+  // In der Hauptspalte einer `VeitPage` gilt deren Stufe (gemessen ohne den Seitenrand), sonst die eigene.
+  const stage = resolveVeitSectionStage(ownStage, ownWidth, useVeitPageMain());
   const ordered = useMemo(() => orderVeitSections(sections), [sections]);
   const groups = useMemo(() => veitSectionGroups(ordered), [ordered]);
   const nav = resolveVeitSectionNav({

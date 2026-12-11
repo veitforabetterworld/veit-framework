@@ -126,6 +126,9 @@ test('Eingabe: Tasten', () => {
   assert.equal(veitChatCanSend('  \n '), false);
   assert.equal(veitChatCanSend('Hallo'), true);
   assert.equal(veitChatCanSend('Hallo', true), false);
+  // Mit Anhang auch ohne Text, gesperrt nie.
+  assert.equal(veitChatCanSend('  ', false, true), true);
+  assert.equal(veitChatCanSend('', true, true), false);
 });
 
 test('Eingabe: wächst bis 5 Zeilen, dann scrollt sie', () => {

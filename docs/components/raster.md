@@ -24,7 +24,7 @@ Wünsche VeitCardGrid, VeitStatGrid, VeitColumns und WizardChoiceTileGroup.
 
 | Prop | |
 |---|---|
-| `item` | `choice` · `stat` · `tile` · `card` · `media` · `companion` (Pflicht) |
+| `item` | `choice` · `choice-icon` · `stat` · `tile` · `card` · `media` · `companion` (Pflicht) |
 | `as` | `div` (Standard), `ul`, `ol`. Bei Listen wird jedes Kind zu einem `li`. |
 | `ariaLabel`, `busy` | `aria-label`, `aria-busy` (lädt nach) |
 | `className` | nur für die Platzierung (Abstand nach außen) |
@@ -37,6 +37,7 @@ Es gibt **keine** Props für Mindestbreite, Spaltenzahl oder Abstand. Je `item`:
 | `item` | Mindestbreite kompakt / mittel / breit | max. Spalten | Abstand | Für |
 |---|---|---|---|---|
 | `choice` | 10 / 11 / 12 rem | 4 | 0,75 rem | `WizardChoiceTile`, Auswahlkacheln |
+| `choice-icon` | 4 / 4,5 / 5 rem | 8 | 0,5 rem | schmale Symbol-Kacheln (`WizardChoiceTile layout="stack-center"`: Symbol + Wort), 4 Spalten auch im 336-px-Inspector |
 | `stat` | 9 / 10 / 11 rem | 7 | 0,75 rem | `VeitStatTile` |
 | `tile` | 9 / 10 / 11 rem | 8 | 0,75 rem | App-, Tool- und Dienste-Kacheln (375 px: 2 Spalten) |
 | `card` | 15 / 16 / 18 rem | 4 | 1 rem | klickbare Karten, Tarife, Gutscheine, Bibliothek |

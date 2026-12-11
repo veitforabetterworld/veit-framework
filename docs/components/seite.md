@@ -19,8 +19,12 @@ Maße, Abstände und Grenzen sind fest (Grundregel 6); Props gibt es nur für In
 - Einzeiliger Kopf (ohne Beschreibung) richtet Titel und Aktionen mittig aus, mit Beschreibung oben.
 - Das Icon in `leading` sitzt mittig zur ersten Titelzeile (`h-lh`).
 - `count` zeigt `VeitCountBadge` (0 wird ausgeblendet), `badge` ist frei (z. B. `VeitStatusBadge`).
-- Reine Logik: `resolveVeitHeadLayout({ available, gap, parts: { title, actions } })` → `'inline' | 'stacked'`
-  (Tests in `veitHeadLayout.test.ts`).
+- **Beschreibung zählt mit:** Mit Beschreibung braucht die Textspalte neben den Aktionen mindestens die Breite der
+  Beschreibung (einzeilig gemessen), höchstens aber 320 px (`VEIT_HEAD_DESCRIPTION_MIN_PX`). Sonst gehen die Aktionen
+  unter den Titel, statt die Beschreibung zu einem schmalen Streifen zu drücken (z. B. `VeitAdminUsersPage` auf
+  375 px).
+- Reine Logik: `resolveVeitHeadLayout({ available, gap, parts: { title, description, actions } })` →
+  `'inline' | 'stacked'`, `veitHeadTextNeed` (Tests in `veitHeadLayout.test.ts`).
 
 ## `VeitPageHeader`
 
@@ -77,6 +81,7 @@ mit einem `VeitPageHeader`; die Kopf-Props `description`, `leading`, `actions`, 
 | `asidePosition` | `end` (Standard) oder `start` |
 | `asideWidth` | `sm` 18 rem (Standard) oder `md` 22 rem |
 | `asideSticky` | Spalte bleibt beim Scrollen stehen (nur nebeneinander) |
+| `tabs` | zwischen Kopf und Inhalt über die ganze Breite (über Haupt- und Begleitspalte), z. B. `VeitTabBar semantics="nav"` für Unterseiten |
 
 Verhalten:
 
@@ -87,6 +92,13 @@ Verhalten:
   `aside` **über** (`start`) bzw. **unter** (`end`) dem Inhalt, in voller Breite. Die Reihenfolge im DOM folgt
   `asidePosition`, Tastatur und Screenreader lesen also in der sichtbaren Reihenfolge. Die Spalte ist ein
   `<aside>`.
+- **Leere Begleitspalte:** `aside` ohne sichtbaren Inhalt (`null`, `false`, `''`, leere Liste) erzeugt keine Spalte;
+  rendert eine Komponente in `aside` nichts, ist die Spalte leer und nimmt weder Platz noch Abstand ein (`:empty`).
+- **Hauptspalte:** `useVeitPageMain()` liefert in den Kindern `{ hasAside, asideBeside, stage, width }`: ob die
+  Begleitspalte gerade daneben steht, die Stufe der Hauptspalte (ohne Spalte daneben die Stufe der Seite, gemessen ohne
+  Rand; mit Spalte daneben die der Hauptspalte selbst) und ihre Innenbreite. Außerhalb einer Seite `null`. Damit
+  blendet z. B. der Inhalt eine Karte aus, die gerade in der Begleitspalte steht. `VeitSectionLayout` nimmt darüber
+  die Stufe der Seite, wenn es die Hauptspalte füllt.
 - Für Liste + Detail mit Auswahl gibt es `VeitSplitView`, für Fläche + Panels `VeitWorkspace` (K11).
 - Reine Logik: `resolveVeitPageAsideBeside(width, asideWidth, remPx, previous)`, `veitPageAsideNeedPx`.
 
@@ -161,3 +173,25 @@ Inhalt mit Abständen (`settings-section-body`, `bodyClassName`).
 ```
 
 Gefahrenzonen stehen auf einer Seite immer zuletzt.
+
+## `VeitErrorBoundary`
+
+Fehlergrenze um einen Bereich: Stürzt der Inhalt beim Rendern ab, zeigt sie an seiner Stelle einen `VeitEmptyState`
+mit `tone="error"` und dem Knopf „Erneut versuchen“, der den Inhalt neu aufbaut. Der Rest der Seite läuft weiter.
+`VeitToolShell variant="widget"` setzt sie um seinen Inhalt (`variant="embedded"`).
+
+| Prop | |
+|---|---|
+| `onError(error, info)` | nach dem Absturz, z. B. zum Melden an ein Fehlerprotokoll |
+| `onRetry()` | bei „Erneut versuchen“ vor dem Neuaufbau, z. B. Daten neu laden |
+| `resetKeys` | ändert sich ein Wert (Route, gewählter Eintrag), baut die Grenze von selbst neu auf |
+| `variant` | wie `VeitEmptyState`: `plain` (Standard), `framed`, `embedded` |
+| `locale`, `texts` | `title`, `description`, `retry` (de/en, `veitErrorBoundaryTexts`) |
+
+```tsx
+<VeitErrorBoundary resetKeys={[location.pathname]} onError={report}>
+  <Diagramm />
+</VeitErrorBoundary>
+```
+
+Reine Logik: `veitResetKeysChanged`, `veitErrorBoundaryTextsFor` (Tests in `veitErrorBoundaryTexts.test.ts`).

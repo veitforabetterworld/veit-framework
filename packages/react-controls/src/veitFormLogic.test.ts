@@ -69,6 +69,9 @@ test('CodeInput: nur Ziffern, Länge, Trennstriche', () => {
   assert.equal(sanitizeVeitCode('123 456', 6), '123456');
   assert.equal(sanitizeVeitCode('12-34-5678', 6), '123456');
   assert.equal(sanitizeVeitCode('ab', 6), '');
+  assert.equal(sanitizeVeitCode('ab-12c', 6, 'alphanumeric'), 'AB12C');
+  assert.equal(sanitizeVeitCode('x7k 9q2 zz', 6, 'alphanumeric'), 'X7K9Q2');
+  assert.equal(sanitizeVeitCode('äb1', 4, 'alphanumeric'), 'B1');
   assert.deepEqual(veitCodeSeparatorsAfter(6, 3), [2]);
   assert.deepEqual(veitCodeSeparatorsAfter(8, 2), [1, 3, 5]);
   assert.deepEqual(veitCodeSeparatorsAfter(6), []);

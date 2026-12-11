@@ -152,6 +152,12 @@ export function VeitDockPanel({
   const shownActions = top ? (top.actions ?? (depth === 0 ? actions : null)) : actions;
   const shownPeek = top ? (top.peek ?? (depth === 0 ? peek : undefined)) : peek;
   const content = top ? top.content : children;
+  const sideHead =
+    (shownTitle != null && shownTitle !== false && shownTitle !== '') ||
+    Boolean(shownActions) ||
+    (depth > 0 && onBack != null) ||
+    Boolean(collapsible) ||
+    onClose != null;
 
   useVeitHistoryDepth(depth, onBack, history);
 
@@ -477,9 +483,12 @@ export function VeitDockPanel({
       : `relative h-full max-w-full shrink-0 bg-card ${side === 'start' ? 'border-e' : 'border-s'} border-border`;
     return (
       <section ref={rootRef} aria-label={ariaLabel} className={`${frame} ${width} flex min-h-0 flex-col overflow-hidden ${className}`.trim()}>
-        <div ref={headRef} className="shrink-0 border-b border-border py-1">
-          {headRow}
-        </div>
+        {/* Ohne Titel, Aktionen, Zurück, Einklappen und Schließen bleibt der Kopf weg (Inhalt bringt seinen Kopf mit). */}
+        {sideHead ? (
+          <div ref={headRef} className="shrink-0 border-b border-border py-1">
+            {headRow}
+          </div>
+        ) : null}
         <VeitScrollArea>{content}</VeitScrollArea>
         {footer ? <div className="shrink-0 border-t border-border">{footer}</div> : null}
       </section>

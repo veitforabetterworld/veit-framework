@@ -156,7 +156,7 @@ export function VeitListItem({
         </div>
       ) : null}
       <div className={`${bemPrefix}__body min-w-0 flex-1`}>
-        <div className={`${bemPrefix}__title flex min-w-0 items-center gap-2 text-sm font-medium text-foreground`}>
+        <div className={`${bemPrefix}__title flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-foreground`}>
           {title}
           {badge}
         </div>

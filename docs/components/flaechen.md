@@ -178,7 +178,9 @@ Verhalten:
   schließt zuerst. Geht der Host selbst zurück, werden die Einträge still mit abgebaut. Nach einem Ebenenwechsel geht
   der Fokus auf den Titel, wenn er im Panel war.
 - **Seitendock:** Breite je Stufe (`w-dock-medium`/`w-dock-wide`), Inhalt scrollt innen, `collapsible` zeigt
-  „Einklappen“ im Kopf; eingeklappt eine Leiste mit „Aufklappen“.
+  „Einklappen“ im Kopf; eingeklappt eine Leiste mit „Aufklappen“. Ohne Titel, Aktionen, Zurück, Einklappen und
+  Schließen hat das Seitendock keinen Kopf (der Inhalt bringt seinen eigenen mit, z. B. Lampdesigner-Lampe mit
+  „‹ Galerie“ und `h1`); `ariaLabel` benennt es weiter.
 - **Inset:** Ein Sheet meldet seine eingerastete Höhe unten, ein schwebendes Seitendock Breite plus Randabstand
   links/rechts (nicht bei jedem Bild während des Ziehens).
 
@@ -219,8 +221,8 @@ schon.
 | `locale`, `texts` | `veitStageTexts` |
 
 - Alle Overlays rücken um `useVeitDockInset()`, um `--veit-overlay-inset` und unten um `--veit-action-bar-h`
-  (klebende Aktionsleiste) ein. Die Ebene der Overlays lässt Zeiger durch (`pointer-events-none`), nur die Inhalte
-  fangen; Gesten auf der Fläche bleiben also frei.
+  (klebende Aktionsleiste) ein (in einem `VeitWorkspace` mit `footer` ist sie 0, siehe oben). Die Ebene der Overlays
+  lässt Zeiger durch (`pointer-events-none`), nur die Inhalte fangen; Gesten auf der Fläche bleiben also frei.
 - **Passt-Messung je Zeile:** Passen die drei Plätze einer Zeile nicht nebeneinander, klappen Plätze mit `label` zu
   einem Glas-Knopf (der mit der größten Ersparnis zuerst); Tippen zeigt den Inhalt als Feld, Escape oder Tippen
   daneben schließt. Plätze ohne `label` bleiben immer offen.

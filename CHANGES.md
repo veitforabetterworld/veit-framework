@@ -1,5 +1,13 @@
 # Änderungen
 
+## Designvorlagen: Phase 6 – Lampdesigner
+
+Stand 2026-12-11. Kleine Ergänzungen, die bei der Umstellung des Lampdesigners aufgefallen sind.
+
+- `VeitDockPanel` (Seitendock) zeichnet keinen leeren Kopf mehr, wenn weder Titel noch Aktionen, Zurück, Einklappen
+  oder Schließen gesetzt sind; der Inhalt bringt dann seinen eigenen Kopf mit (z. B. „‹ Galerie“ und `h1`).
+- `VeitListItem`: `badge` bricht unter den Titel um, wenn es daneben nicht passt (vorher ragte es in `trailing`).
+- Nicht brechend.
 ## Designvorlagen: Phase 3 – Werkzeug-Rahmen
 
 Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/werkzeug-rahmen.md).

@@ -123,6 +123,7 @@ dem Namen; schmal (Handy): Karten. Zusatzspalten je App über `columns` (Werte l
 |---|---|
 | `meta` | Knoten oder **Array von Teilen**: Teile mit „·“ dazwischen; umbrochen wird nur zwischen Teilen (der Punkt bleibt am Zeilenende), ein zu langer Teil wird gekürzt. `{ code: string }` ist ein Code-Teil (Pfad, URL, Schlüssel) in Monospace, der hinter `/` umbrechen darf. Einzeln nutzbar als `VeitMetaParts`. |
 | `trailingPlacement` | `'auto'` (Standard): `trailing` steht rechts und rutscht unter den Titel (eingerückt bis unter den Titel), wenn neben ihm weniger als 140 px (`VEIT_LIST_ITEM_MIN_BODY_PX`) für Titel und Meta blieben. `'side'`/`'below'` legen es fest. |
+| `badge` | hinter dem Titel; passt es nicht mehr daneben, bricht es unter den Titel um (statt in `trailing` zu ragen) |
 | `leading` | steht senkrecht mittig zum Titelblock (auch wenn `trailing` darunter steht) |
 | `link` | ganze Zeile als Link: Link-Element ohne Kinder (`<Link to="…" />`, `<a href="…" />`). Dann keine Steuerelemente in `trailing`/`actions` (kein Knopf im Link). |
 | `selected` | gewählter Eintrag (z. B. das offene Detail neben der Liste in `VeitSplitView`): Zeile in der Primärfarbe hinterlegt, `aria-current` (`page` bei `link`, sonst `true`). |

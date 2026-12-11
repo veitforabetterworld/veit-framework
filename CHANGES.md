@@ -71,6 +71,12 @@ Stand 2026-12-11.
 - `useVeitCanvasGestures` `mode="handles"`: Touch auf einem Griff ruft im nicht-passiven `touchstart`
   `preventDefault`, wenn `hitTest` einen Griff trifft. Chromium wertet `touch-action` an SVG-Elementen nicht aus; ohne
   das brach der Browser das Ziehen eines SVG-Griffs nach wenigen Pixeln ab und scrollte die Seite (Brass Teil-Editor).
+## Designvorlagen: Phase 6 – Tracker
+
+Stand 2026-12-11.
+
+- `VeitDockPanel`: Inhalt (`children` bzw. `stack[i].content`) bekommt einen festen Innenabstand (`px-4 pt-3 pb-4`, wie
+  die `peek`-Zusammenfassung). **Optik**: Hosts mit eigenem Rand um den Inhalt entfernen ihn.
 - Nicht brechend in der API.
 
 ## Designvorlagen: Integration

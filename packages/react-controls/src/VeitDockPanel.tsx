@@ -151,13 +151,14 @@ export function VeitDockPanel({
   const shownTitle = top?.title ?? title;
   const shownActions = top ? (top.actions ?? (depth === 0 ? actions : null)) : actions;
   const shownPeek = top ? (top.peek ?? (depth === 0 ? peek : undefined)) : peek;
-  const content = top ? top.content : children;
   const sideHead =
     (shownTitle != null && shownTitle !== false && shownTitle !== '') ||
     Boolean(shownActions) ||
     (depth > 0 && onBack != null) ||
     Boolean(collapsible) ||
     onClose != null;
+  // Innenabstand wie die peek-Zusammenfassung (px-4), fest im Panel statt in jedem Host.
+  const content = <div className="min-w-0 px-4 pb-4 pt-3">{top ? top.content : children}</div>;
 
   useVeitHistoryDepth(depth, onBack, history);
 

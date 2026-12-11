@@ -178,6 +178,8 @@ Verhalten:
   (`useVeitHistoryDepth` aus `@veit/react-dialog`). Browser-/Telefon-Zurück ruft `onBack`; ein Dialog über dem Panel
   schließt zuerst. Geht der Host selbst zurück, werden die Einträge still mit abgebaut. Nach einem Ebenenwechsel geht
   der Fokus auf den Titel, wenn er im Panel war.
+- **Inhalt** hat in beiden Formen einen festen Innenabstand (seitlich 16 px wie die `peek`-Zusammenfassung, oben
+  12 px, unten 16 px); Hosts legen keinen eigenen Rand um `content`.
 - **Seitendock:** Breite je Stufe (`w-dock-medium`/`w-dock-wide`), Inhalt scrollt innen, `collapsible` zeigt
   „Einklappen“ im Kopf; eingeklappt eine Leiste mit „Aufklappen“. Ohne Titel, Aktionen, Zurück, Einklappen und
   Schließen hat das Seitendock keinen Kopf (der Inhalt bringt seinen eigenen mit, z. B. Lampdesigner-Lampe mit

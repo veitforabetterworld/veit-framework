@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 export type VeitProgressBarProps = {
   /** 0–100 */
   value: number;
@@ -30,15 +28,4 @@ export function VeitProgressBar({
       <div className={fillClassName} style={{ width: `${pct}%` }} />
     </div>
   );
-}
-
-export type VeitPanelCardProps = {
-  children: ReactNode;
-  className?: string;
-  hover?: boolean;
-};
-
-/** Standard panel wrapper around `.card` / `.card-hover`. */
-export function VeitPanelCard({ children, className = '', hover = false }: VeitPanelCardProps) {
-  return <div className={`${hover ? 'card-hover' : 'card'} ${className}`.trim()}>{children}</div>;
 }

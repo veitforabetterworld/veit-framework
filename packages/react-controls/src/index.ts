@@ -241,12 +241,45 @@ export {
 } from './VeitPageHeader.js';
 export {
   VeitProgressBar,
-  VeitPanelCard,
   veitProgressBarTrackClass,
   veitProgressBarFillClass,
   type VeitProgressBarProps,
-  type VeitPanelCardProps,
 } from './VeitProgressBar.js';
+export {
+  VeitPanelCard,
+  veitPanelCardTexts,
+  veitPanelCardTextsFor,
+  type VeitPanelCardProps,
+  type VeitPanelCardMedia,
+  type VeitPanelCardBand,
+  type VeitPanelCardTexts,
+} from './VeitPanelCard.js';
+export { VeitGrid, VeitGridItem, useVeitGrid, type VeitGridProps, type VeitGridItemProps } from './VeitGrid.js';
+export {
+  VEIT_GRID_ITEM_KINDS,
+  veitGridColumns,
+  veitGridSpan,
+  veitGridStage,
+  readVeitGridMetrics,
+  parseVeitCssLength,
+  type VeitGridItemKind,
+  type VeitGridSpan,
+  type VeitGridMetrics,
+} from './veitGrid.js';
+export {
+  VeitStatTile,
+  type VeitStatTileProps,
+  type VeitStatTileDelta,
+  type VeitStatTileTone,
+} from './VeitStatTile.js';
+export {
+  formatVeitStatValue,
+  formatVeitCompactNumber,
+  veitStatTileTexts,
+  veitStatTileTextsFor,
+  type VeitStatTileTexts,
+  type VeitStatTileLocale,
+} from './veitStatTile.js';
 export {
   VeitList,
   VeitListItem,

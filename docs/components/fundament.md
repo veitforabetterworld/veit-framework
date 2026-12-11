@@ -165,7 +165,7 @@ Mindestbreite (`auto-fill`), gedeckelt auf das Maximum.
 </div>
 ```
 
-(Das ist, was `VeitGrid` intern tut; Seiten nehmen `VeitGrid`, sobald es da ist.)
+(Das ist, was `VeitGrid` intern tut; Seiten nehmen `VeitGrid`, siehe [raster.md](raster.md).)
 
 ### Dock und Sheet (`VeitDockPanel`, `VeitWorkspace`)
 

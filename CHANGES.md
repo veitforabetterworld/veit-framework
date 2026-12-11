@@ -1,5 +1,29 @@
 # Änderungen
 
+## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen
+
+Stand 2026-12-11. Siehe [docs/components/raster.md](docs/components/raster.md).
+
+- Neu in `@veit/react-controls`:
+  - `VeitGrid item="choice|stat|tile|card|media|companion" as="div|ul|ol"` mit `VeitGrid.Item span={1|2|'full'}`:
+    ein Raster statt VeitCardGrid, VeitStatGrid, VeitColumns und WizardChoiceTileGroup. Mindestbreite je Stufe,
+    Höchstzahl Spalten und Abstand kommen aus den Phase-0-Tokens; keine `min`/`max`/`gap`-Props. Gemessene
+    Spaltenzahl über `useVeitGrid()`; reine Funktionen `veitGridColumns`, `veitGridSpan`, `veitGridStage`,
+    `readVeitGridMetrics`, `parseVeitCssLength` (Tests in `veitGrid.test.ts`, auch gegen `theme.css`).
+  - `VeitStatTile` (`label`, `value` als Zahl mit `format`/`locale` oder Text, `unit`, `delta`, `tone`, `hint`,
+    `badge`, `sparkline`, `size="sm|md|lg"`, `texts`): Wert kürzt sich nur, wenn er nicht passt
+    (`12.480,20 €` → `12.480 €` → `12,5 Tsd. €`); `formatVeitStatValue`, `formatVeitCompactNumber`,
+    `veitStatTileTexts` (Tests in `veitStatTile.test.ts`).
+- `VeitPanelCard` ist jetzt die klickbare Karte (eigene Datei `VeitPanelCard.tsx`): `title`, `link` | `onClick`,
+  `description`, `meta`, `badges`, `actions`, `media` (`aspect`, `surface: card|stage`, `fallback`), `mediaBadges`,
+  `band` (Klasse oder `{ className, content }`), `leading`, `layout="stack|row|auto"`, `variant="default|add"`,
+  `headingLevel`, `ariaLabel`, `texts` (`veitPanelCardTexts`).
+  Ohne `title` bleibt sie die alte `.card`-Hülle um `children` (mit `className`); `hover` ist **veraltet** (nur noch
+  für diese Hülle, eine Version lang).
+- `theme.css`: Container-Größe `--container-card-tight` (13rem, Variante `@max-card-tight:`) für die Fußzeile der
+  Karte.
+- Nicht brechend.
+
 ## Designvorlagen: Phase 0 – Fundament
 
 Stand 2026-12-11. Siehe [docs/components/fundament.md](docs/components/fundament.md).

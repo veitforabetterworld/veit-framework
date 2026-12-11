@@ -16,6 +16,7 @@ import {
   type VeitFilterBarLevel,
   type VeitFilterBarTexts,
 } from './veitFilterBarLayout.js';
+import { VeitFilterBarChipsProvider } from './veitFilterBarChips.js';
 import { useVeitPageAsideBeside } from './veitPageAside.js';
 
 export type VeitFilterBarSearch = {
@@ -201,7 +202,7 @@ function Bar({
     >
       <VeitMeasureHost>
         {search ? <div ref={measure('search')} className="w-48" /> : null}
-        {shown(chips) ? <div ref={measure('chips')} className="flex w-max items-center gap-2">{chips}</div> : null}
+        {shown(chips) ? <div ref={measure('chips')} className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div> : null}
         {has.filters ? <div ref={measure('filters')} className="flex w-max items-center gap-2">{filters}</div> : null}
         {has.sort ? <div ref={measure('sort')} className="w-max">{sortControl()}</div> : null}
         {period ? <div ref={measure('period')} className="w-max"><PeriodNav period={period} t={t} /></div> : null}
@@ -225,7 +226,7 @@ function Bar({
             texts={texts}
           />
         ) : null}
-        {inline && shown(chips) ? <div className="flex shrink-0 items-center gap-2">{chips}</div> : null}
+        {inline && shown(chips) ? <div className="flex shrink-0 items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div> : null}
         {inline && has.filters ? <div className="flex shrink-0 items-center gap-2">{filters}</div> : null}
         {!sortInSheet ? sortControl() : null}
         {hasSheet ? filterButton(() => setSheetOpen(true)) : null}
@@ -239,7 +240,7 @@ function Bar({
       {narrow && period ? <PeriodNav period={period} t={t} fill /> : null}
       {!inline && shown(chips) ? (
         <div className="veit-scroll -mx-1 min-w-0 overflow-x-auto px-1" data-veit-swipe-ignore="">
-          <div className="flex w-max items-center gap-2">{chips}</div>
+          <div className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
         </div>
       ) : null}
       {metaRow}
@@ -314,7 +315,7 @@ function AsideColumn({
       {period ? <PeriodNav period={period} t={t} fill /> : null}
       {shown(chips) ? (
         <div className="veit-scroll min-w-0 overflow-x-auto" data-veit-swipe-ignore="">
-          <div className="flex flex-wrap items-center gap-2">{chips}</div>
+          <div className="flex flex-wrap items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
         </div>
       ) : null}
       {shown(filters) ? <div className="flex flex-col gap-3">{filters}</div> : null}

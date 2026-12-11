@@ -53,7 +53,7 @@ Filterleiste über Listen, Rastern und Tabellen: Suche, Chips, Filter, Sortierun
 | Prop | |
 |---|---|
 | `search` | `{ value, onChange, placeholder?, ariaLabel? }` → `VeitSearchInput` |
-| `chips` | häufigster Filter als Chips (höchstens etwa 6, z. B. `VeitFieldTagFilterBar`) |
+| `chips` | häufigster Filter als Chips (höchstens etwa 6, z. B. `VeitFieldTagFilterBar`). Bausteine darin erfahren über `useVeitFilterBarChips()`, dass sie in der Leiste stehen, und zeichnen nur ihre Chips (ohne eigenen Rahmen und Kopf) |
 | `filters` | weitere Filter, einzeilige Steuerelemente (`VeitSelect`); jedes mit eigenem `aria-label` |
 | `activeFilterCount` | Zahl für „Filter (n)“ |
 | `activeFilters` | `{ id, label, onRemove }[]`: entfernbare Chips, sobald die Filter im Sheet stehen |

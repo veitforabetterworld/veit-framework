@@ -565,6 +565,7 @@ export {
   type VeitFilterBarSort,
   type VeitPeriodSwipeAreaProps,
 } from './VeitFilterBar.js';
+export { useVeitFilterBarChips } from './veitFilterBarChips.js';
 export {
   VEIT_ACTION_BAR_HEIGHT_VAR,
   VeitDialogStickyActions,

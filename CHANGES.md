@@ -1,5 +1,14 @@
 # Änderungen
 
+## Designvorlagen: Phase 6 – Plenivo-Listen
+
+Stand 2026-12-11. Siehe [docs/components/leisten.md](docs/components/leisten.md).
+
+- `VeitFilterBar` legt den Inhalt von `chips` in einen Kontext; neu `useVeitFilterBarChips()` (`true` innerhalb von
+  `chips`).
+- `VeitFieldTagFilterBar` (`@veit/react-field-tags`) zeichnet sich innerhalb von `chips` als reine Chip-Reihe
+  (`role="group"` mit `title` als Name, ohne Rahmen und Kopf), sonst unverändert als Panel. Chips melden ihren Zustand
+  über `aria-pressed`. Nicht brechend.
 ## Designvorlagen: Phase 6 – Plenivo Fach-Tools
 
 Stand 2026-12-11.
@@ -12,6 +21,7 @@ Stand 2026-12-11.
   Verhaltensänderung nur für Inhalte, die auf Blocklayout angewiesen waren (Ränder kollabieren nicht mehr).
 - Nicht brechend für den Typcheck.
 
+
 ## Designvorlagen: Phase 6 – Lampdesigner
 
 Stand 2026-12-11. Kleine Ergänzungen, die bei der Umstellung des Lampdesigners aufgefallen sind.
@@ -20,6 +30,7 @@ Stand 2026-12-11. Kleine Ergänzungen, die bei der Umstellung des Lampdesigners 
   oder Schließen gesetzt sind; der Inhalt bringt dann seinen eigenen Kopf mit (z. B. „‹ Galerie“ und `h1`).
 - `VeitListItem`: `badge` bricht unter den Titel um, wenn es daneben nicht passt (vorher ragte es in `trailing`).
 - Nicht brechend.
+
 ## Designvorlagen: Phase 3 – Werkzeug-Rahmen
 
 Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/werkzeug-rahmen.md).

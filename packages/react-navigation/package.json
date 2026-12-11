@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Veit app back navigation (React Router) with unified shell back button UI.",
+  "description": "Veit app navigation with React Router: back button and menu entries for VeitHeaderBar/VeitMenuBar.",
   "exports": {
     ".": {
       "types": "./src/index.ts",

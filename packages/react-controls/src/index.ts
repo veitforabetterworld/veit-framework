@@ -1,5 +1,22 @@
 export { AppShell, type AppShellVariant } from './AppShell.js';
-export { VeitAppFooter, VeitAppHeader, type VeitAppFooterProps, type VeitAppHeaderProps } from './VeitAppHeader.js';
+export { VeitAppFooter, type VeitAppFooterProps } from './VeitAppFooter.js';
+export {
+  VeitHeaderBar,
+  VeitHeaderBrand,
+  VeitHeaderAction,
+  useVeitHeaderBar,
+  type VeitHeaderBarProps,
+  type VeitHeaderBrandProps,
+  type VeitHeaderActionProps,
+} from './VeitHeaderBar.js';
+export {
+  VeitMenuBar,
+  type VeitMenuBarProps,
+  type VeitMenuItem,
+  type VeitMenuNavigate,
+} from './VeitMenuBar.js';
+export { veitHeaderTexts, veitHeaderTextsFor, type VeitHeaderTexts, type VeitHeaderLocale } from './veitHeaderTexts.js';
+export { resolveVeitHeaderBarLevel, type VeitHeaderBarLevel, type VeitHeaderBarWidths } from './veitHeaderBarLayout.js';
 export {
   VeitButton,
   veitButtonClass,
@@ -199,15 +216,12 @@ export {
   type VeitListItemProps,
 } from './VeitListItem.js';
 export {
-  VeitResponsiveInlineActionBar,
-  type VeitResponsiveInlineActionBarProps,
-} from './VeitResponsiveInlineActionBar.js';
-export {
+  VeitInlineActionMenuProvider,
   VeitInlineActionMenuOnly,
   VeitInlineActionInlineOnly,
   useVeitInlineActionMenu,
   type VeitInlineActionSurface,
 } from './VeitInlineActionMenuContext.js';
-/** Read side for actions inside `VeitResponsiveInlineActionBar`: labels shown or icon-only. */
-export { useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
+/** Read side for actions inside `VeitHeaderBar` (`actions`/`pinned`): labels shown, icon-only or in the hamburger. */
+export { VeitInlineActionLayoutProvider, useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 export { useVeitMediaQuery, useMediaQuery } from './useVeitMediaQuery.js';

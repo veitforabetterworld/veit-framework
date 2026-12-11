@@ -1,5 +1,15 @@
 # Änderungen
 
+## Eine Kopfzeile und ein Menü für alle Apps
+
+Stand 2026-12-11. Siehe [docs/header-bar.md](docs/header-bar.md).
+
+- Neu in `@veit/react-controls`: `VeitHeaderBar` (Branding, Menü, Mittelbereich, Aktionen, angeheftete Aktionen; Varianten `app` und `panel`), `VeitHeaderBrand`, `VeitHeaderAction`, `useVeitHeaderBar`, `VeitMenuBar`, `VeitMenuItem`, Texte `veitHeaderTexts` (de/en). Beide messen die echte Inhaltsbreite (`ResizeObserver`) statt Breakpoints: Tagline weg → Menü in den Hamburger → nur Logo und Icons → Aktionen in den Hamburger. Logik in `resolveVeitHeaderBarLevel` mit Tests (`pnpm --filter @veit/react-controls test`).
+- `VeitInlineActionMenuProvider` und `VeitInlineActionLayoutProvider` sind exportiert (für eigene Leisten mit denselben Aktionen).
+- Neu in `@veit/react-navigation`: `useVeitMenuNav` und `isVeitMenuEntryActive` (Menüeinträge aus Routen, aktiver Bereich, Navigation ohne Seitenwechsel).
+- `VeitThemeSwitch` und `VeitLocaleSwitch` erscheinen im Hamburger der Kopfzeile als Zeile mit Text.
+- **Brechend:** `VeitAppHeader` und `VeitResponsiveInlineActionBar` (mit `veitInlineActionBarMeasure`) sind entfernt. Hosts stellen auf `VeitHeaderBar` um; `VeitAppFooter` bleibt (jetzt in `VeitAppFooter.tsx`).
+
 ## Farbwerte gegen das Theme prüfen
 
 Stand 2026-12-07. Siehe [docs/theme-tokens.md](docs/theme-tokens.md#prüfen).

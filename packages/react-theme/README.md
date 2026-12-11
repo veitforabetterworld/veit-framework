@@ -12,7 +12,7 @@ Eine Darstellungs-Steuerung für alle Projekte: **System, Hell, Dunkel**. Standa
 | Dokument | `<html data-theme="light">` bzw. `"dark"`, immer gesetzt. |
 | `color-scheme` | über CSS in `@veit/react-controls/theme.css` (`:root` dunkel, `[data-theme="light"]` hell), kein JS |
 | `theme-color` | `<meta name="theme-color">` bekommt die Farbe des aktiven Modus; Farben je Projekt |
-| Bedienung | `VeitThemeSwitch` im Slot `themeSwitch` von `VeitAppHeader`: rechts, vor Sprache und Konto |
+| Bedienung | `VeitThemeSwitch` in `actions` von `VeitHeaderBar`: erste Aktion, vor Sprache und Konto |
 | Beschriftung | „Darstellung: System/Hell/Dunkel“ bzw. „Appearance: System/Light/Dark“ (`veitThemeTexts`) |
 
 ## API
@@ -92,18 +92,22 @@ Mit dem Vite-Plugin kommen Farben und alte Keys aus `vite.config.ts`; der Provid
 ### 4. Knopf im Header
 
 ```tsx
-import { VeitAppHeader } from '@veit/react-controls';
+import { VeitHeaderBar } from '@veit/react-controls';
 import { VeitThemeSwitch } from '@veit/react-theme';
 
-<VeitAppHeader
+<VeitHeaderBar
   brand={…}
-  nav={…}
-  themeSwitch={<VeitThemeSwitch locale={locale} />}
-  tools={<>{/* Sprache, Konto */}</>}
+  menu={…}
+  actions={
+    <>
+      <VeitThemeSwitch locale={locale} />
+      {/* Sprache, Konto */}
+    </>
+  }
 />
 ```
 
-Der Slot `themeSwitch` steht rechts vor `tools`. Projekte ohne `VeitAppHeader` setzen den Knopf an dieselbe Stelle: im Header ganz rechts in der Werkzeugleiste, als erstes Element vor Sprache und Konto. Kein zweiter Schalter in Kontoeinstellungen oder auf der Landingpage.
+Der Knopf steht als erste Aktion vor Sprache und Konto. Bei wenig Platz wandert er mit den übrigen Aktionen in den Hamburger der Kopfzeile und zeigt dort „Darstellung: …“ als Zeile. Siehe [docs/header-bar.md](../../docs/header-bar.md). Kein zweiter Schalter in Kontoeinstellungen oder auf der Landingpage.
 
 ### 5. Farben und CSS
 

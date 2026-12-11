@@ -57,7 +57,7 @@ export { veitErrorDetail as errorDetail } from '@veit/react-i18n';
 ### `VeitLocaleSwitch`
 
 ```tsx
-<VeitAppHeader themeSwitch={<VeitThemeSwitch locale={locale} />} localeSwitch={<VeitLocaleSwitch />} tools={…} />
+<VeitHeaderBar actions={<><VeitThemeSwitch locale={locale} /><VeitLocaleSwitch />{/* Konto */}</>} … />
 ```
 
 Knopf (`VeitButton`, Standard `ghost`/`sm`) mit dem Kürzel der nächsten Sprache („EN“/„DE“); Screenreader hören „Sprache wechseln: English“. Props: `onChange?(locale)` (nach dem Umschalten, z. B. im Konto speichern), `size`, `variant`, `className`. Projekte ohne `VeitAppHeader` setzen ihn rechts nach dem Theme-Schalter, vor das Konto.

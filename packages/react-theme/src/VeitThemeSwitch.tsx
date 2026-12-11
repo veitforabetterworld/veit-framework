@@ -1,4 +1,4 @@
-import { VeitIconButton, type VeitIconButtonProps } from '@veit/react-controls';
+import { VeitHeaderAction, VeitIconButton, useVeitInlineActionMenu, type VeitIconButtonProps } from '@veit/react-controls';
 import { Monitor, Moon, Sun } from 'lucide-react';
 
 import { veitThemeTexts, type VeitThemeLocale, type VeitThemeTexts } from './texts.js';
@@ -23,12 +23,17 @@ const ICONS = {
 } as const;
 
 /**
- * Icon-Knopf für den App-Header (Slot `themeSwitch` von `VeitAppHeader`): zeigt den aktuellen Modus (Monitor, Sonne,
- * Mond) und schaltet System → Hell → Dunkel → System durch. Screenreader hören „Darstellung: System“ usw.
+ * Icon-Knopf für die Kopfzeile (`actions` von `VeitHeaderBar`): zeigt den aktuellen Modus (Monitor, Sonne, Mond) und
+ * schaltet System → Hell → Dunkel → System durch. Screenreader hören „Darstellung: System“ usw. Im Hamburger der
+ * Kopfzeile steht er als Zeile mit Text.
  */
 export function VeitThemeSwitch({ locale = 'de', texts, size = 'sm', variant = 'ghost', className }: VeitThemeSwitchProps) {
   const { choice, cycle } = useVeitTheme();
   const t = texts ?? veitThemeTexts[locale];
+  const menu = useVeitInlineActionMenu();
+  if (menu?.surface === 'menu') {
+    return <VeitHeaderAction icon={ICONS[choice]} label={`${t.label}: ${t[choice]}`} onClick={cycle} />;
+  }
   return (
     <VeitIconButton
       variant={variant}

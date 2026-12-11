@@ -16,6 +16,9 @@ Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/wer
   `VeitToolShell` setzt den vollen Titel als Tooltip.
 - `VeitStatTile`: `label` und `hint` brechen auch innerhalb langer Wörter um (vorher liefen sie bei 375 px über den
   Rand).
+- `VeitDndContext` (`@veit/react-dnd`): Die Screenreader-Hilfen von dnd-kit gehen standardmäßig per Portal an
+  `document.body` (`accessibility.container`); vorher landete ein `<div>` in `<tr>`, wenn Spalten im Kopf von
+  `VeitDataTable` sortierbar sind (Konsolenfehler „cannot be a child of <tr>“). Ein eigenes `accessibility` geht vor.
 - Nicht brechend für den Typcheck.
 
 ## Designvorlagen: Phase 6 – Lücken aus den Dienst-Umstellungen

@@ -313,3 +313,15 @@ export {
   type VeitPasswordStrengthTexts,
   type VeitStepperTexts,
 } from './veitFormTexts.js';
+/** Inhalt (Phase 5): Endlos-Liste, Sterne, Codeblock. Siehe docs/components/inhalt.md. */
+export { VeitLoadMore, type VeitLoadMoreProps } from './VeitLoadMore.js';
+export {
+  useVeitInfiniteScroll,
+  type UseVeitInfiniteScrollOptions,
+  type UseVeitInfiniteScrollResult,
+} from './useVeitInfiniteScroll.js';
+export { veitLoadMoreTexts, type VeitLoadMoreTexts } from './veitInfiniteScroll.js';
+export { VeitRating, VeitRatingInput, type VeitRatingProps, type VeitRatingInputProps } from './VeitRating.js';
+export { veitRatingTexts, type VeitRatingTexts } from './veitRating.js';
+export { VeitCodeBlock, type VeitCodeBlockProps } from './VeitCodeBlock.js';
+export { veitCodeBlockTexts, type VeitCodeBlockTexts } from './veitCodeBlock.js';

@@ -56,6 +56,15 @@ Stand 2026-12-11. Siehe [docs/components/formular.md](docs/components/formular.m
   aber gesperrt.
 - Offen bis Phase 0 (Containermessung): Stepper nebeneinander, `VeitNumberField layout="auto"`, `expandWide`,
   Sheet statt Popover auf kompaktem Container, gemessene Reiter.
+## Designvorlagen: Phase 5a – Gesten und kleine Fachbausteine
+
+Stand 2026-12-11. Siehe [docs/components/gesten.md](docs/components/gesten.md) und
+[docs/components/inhalt.md](docs/components/inhalt.md). Keine brechenden Änderungen.
+
+- Neu in `@veit/react-dnd`: `useVeitCanvasGestures` (Komponentenplan 46) – Touch: ein Finger schiebt, Halten 280 ms hebt an und zieht, zwei Finger zoomen; Maus/Stift direkt, Mausrad zoomt, Rechts-/Doppelklick `onContext`, Rand-Schwenk; `mode="handles"` für Griffe in scrollenden Seiten. `touch-none` nur, wenn kein Vorfahre scrollt. `VEIT_GESTURE_HANDLE_CLASS`.
+- Neu in `@veit/react-dnd`: `useVeitSwipe` (47) – waagrecht wischen = vor/zurück, nur Touch/Stift, senkrechtes Scrollen hat Vorrang, Gummiband und Rückfederung fest.
+- Erkennung als reine Zustandsautomaten `stepVeitCanvasGesture` und `stepVeitSwipe` mit Tests (`pnpm --filter @veit/react-dnd test`, neu). Feste Werte neben den Touch-Konstanten in `constants.ts` (`VEIT_GESTURE_*`, `VEIT_SWIPE_*`), nicht per Prop änderbar.
+- Neu in `@veit/react-controls` (Umzug aus dem Lampdesigner): `VeitLoadMore` und `useVeitInfiniteScroll` (26), `VeitRating` und `VeitRatingInput` (27, Teil-Sterne, Radiogruppe, erneutes Tippen nimmt zurück). Neu: `VeitCodeBlock` (39, waagrecht scrollbar mit Randschatten, Kopieren immer sichtbar). Texte `veitLoadMoreTexts`, `veitRatingTexts`, `veitCodeBlockTexts` (de/en).
 
 ## Eine Kopfzeile und ein Menü für alle Apps
 

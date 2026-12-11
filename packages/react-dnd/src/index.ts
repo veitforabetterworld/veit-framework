@@ -3,6 +3,10 @@ export {
   VEIT_DND_TOUCH_DELAY_MS,
   VEIT_DND_TOUCH_TOLERANCE_PX,
   VEIT_DRAG_SURFACE_TOUCH_CLASS,
+  VEIT_GESTURE_EDGE_PX,
+  VEIT_GESTURE_POINTER_DRAG_PX,
+  VEIT_SWIPE_COMMIT_PX,
+  VEIT_SWIPE_SLOP_PX,
 } from './constants.js';
 /** Context with the default sensors for `VeitSortableRegion` outside `VeitNestedBoardDndShell`. */
 export { VeitDndContext, type VeitDndContextProps } from './VeitDndContext.js';
@@ -73,3 +77,26 @@ export {
   type VeitSortableActivatorRowProps,
   type VeitSortableActivatorRenderProps,
 } from './VeitSortableActivatorRow.js';
+export {
+  useVeitCanvasGestures,
+  VEIT_GESTURE_HANDLE_CLASS,
+  type UseVeitCanvasGesturesOptions,
+  type UseVeitCanvasGesturesResult,
+  type VeitCanvasGestureBind,
+  type VeitCanvasPointInfo,
+  type VeitCanvasTapInfo,
+  type VeitCanvasDragInfo,
+  type VeitCanvasDragEndInfo,
+} from './useVeitCanvasGestures.js';
+export {
+  stepVeitCanvasGesture,
+  veitToScreen,
+  veitToWorld,
+  veitZoomViewAt,
+  type VeitCanvasView,
+  type VeitCanvasGestureMode,
+  type VeitPoint,
+  type VeitPointerKind,
+} from './veitCanvasGestures.js';
+export { useVeitSwipe, type UseVeitSwipeOptions, type UseVeitSwipeResult, type VeitSwipeBind } from './useVeitSwipe.js';
+export { stepVeitSwipe, type VeitSwipeResult } from './veitSwipe.js';

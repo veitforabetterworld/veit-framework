@@ -6,7 +6,9 @@ Veit building blocks for **@dnd-kit** in React:
 
 
 
-- **Constants** — `VEIT_DND_POINTER_DISTANCE`, touch delay/tolerance, `VEIT_DRAG_SURFACE_TOUCH_CLASS`
+- **Constants** — `VEIT_DND_POINTER_DISTANCE`, touch delay/tolerance, `VEIT_DRAG_SURFACE_TOUCH_CLASS`, gesture and swipe thresholds (`VEIT_GESTURE_*`, `VEIT_SWIPE_*`, fixed)
+
+- **Gestures** — `useVeitCanvasGestures` (canvas: tap, hold to lift, drag, pinch, edge pan) and `useVeitSwipe` (swipe to neighbour); see [docs/components/gesten.md](../../docs/components/gesten.md)
 
 - **Tailwind surface helpers** — `veitSortableSurfaceClassName`, `veitSortableDragBindings`, `veitSortableExcludeFromDragProps`
 

@@ -311,33 +311,6 @@ export function VeitDialogDashedCta({
   );
 }
 
-export type VeitDialogStickyActionsProps = {
-  leading?: ReactNode;
-  children: ReactNode;
-  className?: string;
-};
-
-export function VeitDialogStickyActions({
-  leading,
-  children,
-  className = '',
-}: VeitDialogStickyActionsProps) {
-  return (
-    <div className={`border-t border-border/40 pt-4 ${className}`.trim()}>
-      <div
-        className={
-          leading
-            ? 'flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'
-            : 'flex flex-col gap-2 sm:flex-row sm:justify-end'
-        }
-      >
-        {leading ? <div className="flex shrink-0 items-start">{leading}</div> : null}
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-2">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 /** Screenreader-only label for icon delete buttons. */
 export function VeitDeleteIconButtonLabel({ label }: { label: string }) {
   return <span className="sr-only">{label}</span>;

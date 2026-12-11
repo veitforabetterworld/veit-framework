@@ -1,4 +1,3 @@
-import { ListFilter } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 
@@ -21,6 +20,7 @@ import {
   type VeitDataTableTexts,
 } from './veitDataTableTexts.js';
 import { useVeitInFrame } from './veitFrame.js';
+import { VeitFilterBarInternal } from './VeitFilterBar.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { VeitMetaParts, type VeitMetaPart } from './VeitListItem.js';
 
@@ -653,6 +653,9 @@ export type VeitDataTableProps<T> = {
 
 const SELECT_PART = '__select';
 
+/** Wert der Sortierauswahl der Kartenansicht für „Standard“ (Radix-Select erlaubt keinen leeren Wert). */
+const SORT_DEFAULT = '-';
+
 function alignClass(align: VeitDataTableColumn<unknown>['align']): string {
   return align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
 }
@@ -766,7 +769,6 @@ export function VeitDataTable<T>({
     [columnFiltersProp, isFiltersControlled, onColumnFiltersChange],
   );
   const [filterOpenFor, setFilterOpenFor] = useState<string | null>(null);
-  const [cardFiltersOpen, setCardFiltersOpen] = useState(false);
   const [clientPageIndex, setClientPageIndex] = useState(0);
 
   const serverPag = isServerPagination(pagination) ? pagination : null;
@@ -1259,55 +1261,53 @@ export function VeitDataTable<T>({
   ).length;
   const columnName = (col: VeitDataTableColumn<T>) => (typeof col.header === 'string' ? col.header : col.id);
 
-  const cardTools =
+  // Kartenansicht: Sortierung und Spaltenfilter über `VeitFilterBar` (Sortierauswahl, „Filter (n)“ mit Sheet, aktive
+  // Filter als entfernbare Chips). `toolbarSlot` steht dort am Ende der Leiste.
+  const sortItems = [
+    { value: SORT_DEFAULT, label: t.sortNone },
+    ...sortableColumns.flatMap((col) => [
+      { value: `${col.id}:asc`, label: `${columnName(col)} · ${t.sortAscending}` },
+      { value: `${col.id}:desc`, label: `${columnName(col)} · ${t.sortDescending}` },
+    ]),
+  ];
+  const activeColumnFilters = filterableColumns
+    .filter((c) => columnFilterActive(c.filterable, c.filterType, columnFilters[c.id] ?? ''))
+    .map((col) => ({ id: col.id, label: columnName(col), onRemove: () => clearColumnFilter(col.id) }));
+  const cardBar =
     showCards && (sortableColumns.length > 0 || filterableColumns.length > 0) ? (
-      <div className="flex flex-wrap items-center gap-2">
-        {sortableColumns.length > 0 ? (
-          <label className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="whitespace-nowrap text-muted-foreground">{t.sortBy}</span>
-            <select
-              className="input min-w-0 text-sm"
-              value={sortSpec ? `${sortSpec.columnId}:${sortSpec.dir}` : ''}
-              onChange={(e) => {
-                const [columnId, dir] = e.target.value.split(':');
-                setSortSpec(columnId && (dir === 'asc' || dir === 'desc') ? { columnId, dir } : null);
-              }}
-            >
-              <option value="">{t.sortNone}</option>
-              {sortableColumns.map((col) => (
-                <Fragment key={col.id}>
-                  <option value={`${col.id}:asc`}>{`${columnName(col)} · ${t.sortAscending}`}</option>
-                  <option value={`${col.id}:desc`}>{`${columnName(col)} · ${t.sortDescending}`}</option>
-                </Fragment>
+      <VeitFilterBarInternal
+        filtersInSheet
+        locale={locale}
+        texts={{ sort: t.sortBy, filters: t.filters, filtersWithCount: `${t.filters} ({count})` }}
+        sort={
+          sortableColumns.length > 0
+            ? {
+                value: sortSpec ? `${sortSpec.columnId}:${sortSpec.dir}` : SORT_DEFAULT,
+                onChange: (value) => {
+                  const [columnId, dir] = value.split(':');
+                  setSortSpec(columnId && (dir === 'asc' || dir === 'desc') ? { columnId, dir } : null);
+                },
+                items: sortItems,
+              }
+            : undefined
+        }
+        filters={
+          filterableColumns.length > 0 ? (
+            <>
+              {filterableColumns.map((col) => (
+                <div key={col.id}>
+                  <p className="mb-1 text-xs font-medium text-foreground">{col.header}</p>
+                  {renderFilterControl(col, () => undefined, false)}
+                </div>
               ))}
-            </select>
-          </label>
-        ) : null}
-        {filterableColumns.length > 0 ? (
-          <button
-            type="button"
-            className={`btn-secondary inline-flex items-center gap-1.5 text-xs ${activeFilterCount > 0 ? 'text-primary' : ''}`}
-            aria-expanded={cardFiltersOpen}
-            onClick={() => setCardFiltersOpen((open) => !open)}
-          >
-            <ListFilter className="size-4" aria-hidden />
-            {t.filters}
-            {activeFilterCount > 0 ? <span className="tabular-nums">({activeFilterCount})</span> : null}
-          </button>
-        ) : null}
-      </div>
-    ) : null;
-
-  const cardFilters =
-    showCards && cardFiltersOpen && filterableColumns.length > 0 ? (
-      <div className={`flex flex-col gap-3 ${inFrame ? '' : 'rounded-lg border border-border p-3'}`}>
-        {filterableColumns.map((col) => (
-          <div key={col.id}>
-            <p className="mb-1 text-xs font-medium text-foreground">{col.header}</p>
-            {renderFilterControl(col, () => undefined, false)}
-          </div>
-        ))}
-      </div>
+            </>
+          ) : undefined
+        }
+        activeFilterCount={activeFilterCount}
+        activeFilters={activeColumnFilters}
+        onReset={activeFilterCount > 0 ? () => patchColumnFilters(() => ({})) : undefined}
+        trailing={toolbarSlot}
+      />
     ) : null;
 
   const bulkBar =
@@ -1335,13 +1335,7 @@ export function VeitDataTable<T>({
 
   return (
     <div className="space-y-3">
-      {toolbarSlot || cardTools ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {toolbarSlot}
-          {cardTools}
-        </div>
-      ) : null}
-      {cardFilters}
+      {cardBar ?? (toolbarSlot ? <div className="flex flex-wrap items-center gap-2">{toolbarSlot}</div> : null)}
       {bulkBar}
       <div ref={rootRef as RefObject<HTMLDivElement>} className={tableFrame}>
         {canMeasure ? (

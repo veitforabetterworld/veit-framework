@@ -60,8 +60,9 @@ mit `role` fest, wo ihr Wert steht:
 | `badge` | Fuß links |
 | `actions` | Fuß rechts, immer sichtbar (kein Hover); Klicks lösen `onRowClick` nicht aus |
 
-Über den Karten stehen eine Sortierauswahl (sortierbare Spalten, auf-/absteigend) und ein Knopf „Filter“, der die
-Filter der filterbaren Spalten untereinander zeigt (dieselben Filter wie im Spaltenkopf).
+Über den Karten steht eine `VeitFilterBar` (siehe [leisten.md](leisten.md)) mit Sortierauswahl (sortierbare Spalten,
+auf-/absteigend) und Knopf „Filter (n)“, der die Filter der filterbaren Spalten im Sheet zeigt (dieselben Filter wie
+im Spaltenkopf). Aktive Spaltenfilter stehen als entfernbare Chips darunter, „Zurücksetzen“ leert alle.
 
 ### Auswahl
 
@@ -80,7 +81,7 @@ Seiten bleibt beim Umschalten der Kopf-Checkbox erhalten.
 | `narrow` | `'cards'` (Standard) oder `'scroll'` |
 | `selectable`, `selection`, `onSelectionChange`, `bulkActions` | Auswahl |
 | `stickyFirstColumn` | erste Datenspalte bleibt beim waagerechten Scrollen stehen |
-| `toolbarSlot` | Inhalt links über der Tabelle (in der Kartenansicht neben Sortierung und Filter) |
+| `toolbarSlot` | Inhalt links über der Tabelle; in der Kartenansicht am Ende der `VeitFilterBar` (`trailing`). Eine eigene Suche gehört in eine `VeitFilterBar` über der Tabelle. |
 | `locale`, `texts` | Texte de/en aus `veitDataTableTexts`, einzelne überschreibbar |
 | `loadingLabel`, `emptyLabel` | jetzt optional (Standard aus `texts`); `emptyLabel` darf ein `VeitEmptyState` sein |
 | `pagination.labels` | jetzt optional (Standard `texts.pagination`) |

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Search } from 'lucide-react';
 
-export function veitSearchInputClass(showIcon = true): string {
-  return `input w-full text-sm${showIcon ? ' pl-8' : ''}`;
-}
+import { veitSearchInputClass } from './veitSearchInputClass.js';
+
+export { veitSearchInputClass };
 
 export type VeitSearchPickerPanelProps<T> = Readonly<{
   query: string;

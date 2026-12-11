@@ -294,7 +294,6 @@ export {
   VeitDialogInsetScroll,
   VeitDialogSoftPanel,
   VeitDialogDashedCta,
-  VeitDialogStickyActions,
   VeitDeleteIconButtonLabel,
   veitDialogFormStackClass,
   veitInputClass,
@@ -314,7 +313,6 @@ export {
   type VeitDialogInsetScrollProps,
   type VeitDialogSoftPanelProps,
   type VeitDialogDashedCtaProps,
-  type VeitDialogStickyActionsProps,
 } from './VeitFormPrimitives.js';
 export { VeitSelect, type VeitSelectOption, type VeitSelectProps } from './VeitSelect.js';
 export {
@@ -520,3 +518,43 @@ export {
   type VeitTimeFrame,
   type VeitTimeScrubberTexts,
 } from './veitTimeScrubber.js';
+/** Leisten (Phase 2): Suchfeld, Filterleiste, Aktionsleiste. Siehe docs/components/leisten.md. */
+export { VeitSearchInput, type VeitSearchInputProps, type VeitSearchInputTexts } from './VeitSearchInput.js';
+export {
+  VeitFilterBar,
+  VeitPeriodSwipeArea,
+  type VeitFilterBarActiveFilter,
+  type VeitFilterBarPeriod,
+  type VeitFilterBarProps,
+  type VeitFilterBarSearch,
+  type VeitFilterBarSort,
+  type VeitPeriodSwipeAreaProps,
+} from './VeitFilterBar.js';
+export {
+  VEIT_ACTION_BAR_HEIGHT_VAR,
+  VeitDialogStickyActions,
+  VeitPageActionBar,
+  type VeitDialogStickyActionsProps,
+  type VeitPageActionBarBack,
+  type VeitPageActionBarProps,
+} from './VeitPageActionBar.js';
+export {
+  VEIT_FILTER_BAR_LEVELS,
+  VEIT_FILTER_BAR_PARTS,
+  resolveVeitFilterBarLevel,
+  resolveVeitPageActionBarLayout,
+  veitFilterBarButtonLabel,
+  veitFilterBarHasSheet,
+  veitFilterBarTexts,
+  veitFilterBarTextsFor,
+  veitPageActionBarTexts,
+  veitPageActionBarTextsFor,
+  veitSearchInputClass,
+  type VeitFilterBarLevel,
+  type VeitFilterBarPart,
+  type VeitFilterBarTexts,
+  type VeitPageActionBarLayout,
+  type VeitPageActionBarPart,
+  type VeitPageActionBarTexts,
+} from './veitFilterBarLayout.js';
+export { VeitPageAsideProvider, useVeitPageAsideBeside } from './veitPageAside.js';

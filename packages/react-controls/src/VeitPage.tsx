@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
+import { VeitPageAsideProvider } from './veitPageAside.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
 import type { VeitContainerStage } from './veitContainerStage.js';
 import { readInnerWidth } from './veitFit.js';
@@ -131,7 +132,7 @@ export function VeitPage({
           : 'flex min-w-0 flex-col gap-6'
       }
     >
-      {aside}
+      <VeitPageAsideProvider beside={beside}>{aside}</VeitPageAsideProvider>
     </aside>
   ) : null;
 

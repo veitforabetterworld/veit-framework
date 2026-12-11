@@ -100,6 +100,8 @@
   --spacing-chat-composer: var(--veit-chat-composer-bottom);
   --animate-chat-dot: veit-chat-dot 1.2s ease-in-out infinite;
   --spacing-auth-card: var(--veit-auth-card);
+  --spacing-action-bar: var(--veit-action-bar-bottom);
+  --spacing-action-bar-inset: var(--veit-action-bar-h, 0px);
 }
 
 /* Containerstufen als Container-Query-Varianten (`@container` am Rahmen, dann `@stage-medium:` / `@stage-wide:`).
@@ -277,6 +279,9 @@
   --veit-chat-composer-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   /* VeitAuthLayout (@veit/react-auth): Breite der Anmeldekarte (`max-w-auth-card`). */
   --veit-auth-card: 27.5rem;
+  /* VeitPageActionBar: Abstand unten (0,75 rem über dem Rand bzw. dem Home-Balken). Die gemessene Höhe der Leiste
+     setzt der Baustein zur Laufzeit als --veit-action-bar-h an <html> (ohne Leiste 0). */
+  --veit-action-bar-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @keyframes veit-chat-dot {

@@ -52,6 +52,33 @@ Stand 2026-12-11. Siehe [docs/components/werkzeuge.md](docs/components/werkzeuge
 - `theme.css`: `--veit-board-column` (19rem), `--veit-board-strip` (2.75rem), `--veit-board-gap` (0.75rem) mit
   `w-board-column`, `w-board-strip`, `gap-board-gap`, `w-board-half`; Randabstände mit sicherer Zone
   `top-overlay-safe-top`, `bottom-overlay-safe-bottom`, `left-overlay-safe-start`, `right-overlay-safe-end`.
+## Designvorlagen: Phase 2 – Leisten (Suche, Filter, Aktionen)
+
+Stand 2026-12-11. Siehe [docs/components/leisten.md](docs/components/leisten.md).
+
+- Neu in `@veit/react-controls`:
+  - `VeitSearchInput` (`value`, `onChange`, `placeholder`, `ariaLabel`, `onClear`, `autoFocus`, `size="sm|md"`,
+    `inputRef`, `texts`): Lupe, Leeren-Knopf (auch Escape), 44 px auf Touch. `veitSearchInputClass` zieht aus
+    `@veit/react-dialog` hierher; dort bleibt eine gleiche Kopie (kein Paket-Kreis, Test prüft die Gleichheit).
+  - `VeitFilterBar` (`search`, `chips`, `filters`, `activeFilterCount`, `activeFilters`, `onReset`, `sort`, `period`,
+    `count`, `trailing`, `sticky`, `layout="bar|aside"`, `texts`): Passt-Messung mit den Stufen
+    `inline|split|stacked|minimal`; schmal Suche + „Filter (n)“, Filter im Sheet, Chips als wischbare Zeile, aktive
+    Filter als entfernbare Chips. Zeitraum „‹ Heute ›“ mit Wischen (`useVeitSwipe`), dazu `VeitPeriodSwipeArea` für
+    den Inhalt. `layout="aside"` ist in der Begleitspalte einer `VeitPage` eine Filterspalte
+    (`useVeitPageAsideBeside`, `VeitPageAsideProvider`; `VeitPage` setzt den Provider um `aside`).
+  - `VeitPageActionBar` (`error`, `notice`, `back`, `secondary`, `primary`, `align="stretch|end"`, `texts`): klebt
+    unten, Glas, `safe-area`; Höhe als `--veit-action-bar-h` an `<html>` (`VEIT_ACTION_BAR_HEIGHT_VAR`); kompakt
+    „Zurück“ nur als Pfeil, `stretch` volle Breite.
+  - Reine Funktionen mit Tests (`veitFilterBarLayout.test.ts`): `resolveVeitFilterBarLevel`,
+    `veitFilterBarHasSheet`, `veitFilterBarButtonLabel`, `resolveVeitPageActionBarLayout`, Texte
+    `veitFilterBarTexts`, `veitPageActionBarTexts`.
+- `VeitDataTable`: Sortierung und Spaltenfilter der Kartenansicht laufen über `VeitFilterBar` (Radix-`VeitSelect`
+  statt nativem `<select>`, Filter im Sheet statt aufklappendem Bereich, aktive Spaltenfilter als Chips,
+  „Zurücksetzen“). `toolbarSlot` steht in der Kartenansicht am Ende der Leiste; in der Tabellenansicht unverändert.
+- `VeitDialogStickyActions` ist **veraltet** und jetzt ein Alias von `VeitPageActionBar` für Dialoge (ohne Kleben und
+  Glas; `leading` links, `children` rechts; eine Zeile statt Spalte auf schmalen Bildschirmen). Export bleibt.
+- `theme.css`: `--veit-action-bar-bottom` (`pb-action-bar`), `pb-action-bar-inset` (`--veit-action-bar-h`, sonst 0).
+  Behoben: `--veit-auth-card` stand versehentlich im `@keyframes veit-chat-dot` und war damit nicht gesetzt.
 - Nicht brechend.
 
 ## Designvorlagen: Phase 1 – Raster, Karten, Kennzahlen

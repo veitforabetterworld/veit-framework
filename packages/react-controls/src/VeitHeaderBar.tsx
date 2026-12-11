@@ -257,7 +257,9 @@ export function VeitHeaderBar({
         className={`flex min-w-0 flex-nowrap items-center gap-2 text-foreground ${LAYOUT[variant]} ${surfaceClassName ?? SURFACE[variant]} ${className}`.trim()}
       >
         {measureCopies}
-        {brand != null ? <div className="flex min-w-0 shrink-0 items-center">{brand}</div> : null}
+        {/* Die Marke darf schrumpfen: Reicht selbst Stufe 3 nicht (langer Werkzeugtitel), kürzt sie (`truncate`) statt
+            Glocke, Konto und Hamburger aus der Leiste zu schieben. Gemessen wird weiter die volle Breite (Messkopien). */}
+        {brand != null ? <div className="flex min-w-0 shrink items-center">{brand}</div> : null}
         {hasMenu && !menuInPanel ? (
           <nav aria-label={menuAriaLabel ?? t.navigation} className="shrink-0">
             <VeitMenuItems items={menu} orientation="row" onNavigate={onNavigate} />
@@ -339,7 +341,7 @@ export function VeitHeaderBrand({ logoSrc, logo, name, tagline, className = '' }
     <span className={`flex min-w-0 items-center gap-2 ${className}`.trim()}>
       {logoSrc ? <img src={logoSrc} alt="" className="size-8 shrink-0 rounded-lg" /> : null}
       {logo != null ? <span className="flex shrink-0 items-center">{logo}</span> : null}
-      <strong className={compact ? 'sr-only' : 'whitespace-nowrap font-display text-base font-bold tracking-tight'}>{name}</strong>
+      <strong className={compact ? 'sr-only' : 'min-w-0 truncate font-display text-base font-bold tracking-tight'}>{name}</strong>
       {tagline && roomy ? <span className="whitespace-nowrap text-sm text-muted-foreground">{tagline}</span> : null}
     </span>
   );

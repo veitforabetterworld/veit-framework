@@ -47,6 +47,21 @@ export function veitToolShellParts(variant: VeitToolShellVariant): VeitToolShell
 }
 
 /**
+ * Verschachtelung: Eine `VeitToolShell` in einer anderen (Werkzeug als Widget auf der Startseite, in der öffentlichen
+ * Einbettung oder als Teil einer anderen Werkzeugseite) zeichnet keinen eigenen Kopf – den Kopf hat die äußere. Die
+ * innere übernimmt deren Variante (welche Teile erlaubt sind) und zeigt nur Reiter, Ansicht, Filterleiste und Inhalt;
+ * eine Primäraktion entfällt (sie gehört in den Kopf der äußeren).
+ */
+export function resolveVeitToolShellNesting(input: {
+  variant: VeitToolShellVariant;
+  /** Variante der umgebenden `VeitToolShell`, `null` ohne. */
+  outer: VeitToolShellVariant | null;
+}): { variant: VeitToolShellVariant; header: boolean; primary: boolean } {
+  if (input.outer == null) return { variant: input.variant, header: true, primary: true };
+  return { variant: input.outer, header: false, primary: false };
+}
+
+/**
  * Ort der Primäraktion (Frage 3): angeheftet im Kopf; als schwebender Knopf unten rechts nur auf einer Seite und nur,
  * wenn die Kopfzeile nur noch Icons zeigt (Stufe 2 oder 3). Die Stufe wird mit der Primäraktion im Kopf gemessen,
  * damit der Wechsel nicht hin und her springt.
@@ -95,6 +110,15 @@ export function veitToolShellWorkspace(content: VeitToolShellContent): {
   if (content === 'canvas') return { asSurface: true, surfaceMode: 'fill', mainFill: false, padded: false };
   if (content === 'locked') return { asSurface: false, surfaceMode: 'top', mainFill: true, padded: true };
   return { asSurface: false, surfaceMode: 'top', mainFill: false, padded: true };
+}
+
+/**
+ * Freiraum unter dem Inhalt für den schwebenden Knopf (`pb-tool-fab-clearance`): bei `scroll` am Ende des Inhalts,
+ * bei `locked` fest unten (die Fläche endet über dem Knopf, sonst lägen Spaltenfuß eines Boards oder eine
+ * Eingabezeile darunter). Eine Fläche (`canvas`) läuft unter dem Knopf durch.
+ */
+export function veitToolShellFabClearance(input: { content: VeitToolShellContent; floating: boolean }): boolean {
+  return input.floating && input.content !== 'canvas';
 }
 
 /** Seitenrand je Containerstufe (wie die Zeichnung: 12 / 20 / 28 px). */

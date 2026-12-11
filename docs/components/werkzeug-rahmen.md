@@ -88,12 +88,15 @@ Keine Props für Höhen, Abstände, Stufen oder den Ort der Primäraktion (Grund
 
 `VeitHeaderBar` mit Zurück, Icon, Titel und zweiter Zeile links; rechts `actions`, Zahnrad, dann angeheftet
 Primäraktion, Glocke, Konto. Die Kopfzeile misst wie überall (Stufe 0–3): erst Icons statt Text, dann die
-Seitenaktionen in den Hamburger. Ab Stufe 2 entfällt die zweite Zeile, der Titel kürzt auf `max-w-44`.
+Seitenaktionen in den Hamburger. Ab Stufe 2 entfällt die zweite Zeile, der Titel kürzt auf `max-w-44`. Reicht auch das nicht (langer Titel bei 375 px),
+kürzt der Titel weiter, bis Glocke, Konto und Hamburger ganz in der Leiste stehen (der volle Titel steht im Tooltip).
 
 **Primäraktion (Frage 3):** angeheftet im Kopf. Zeigt die Kopfzeile nur noch Icons (Stufe 2 oder 3), wird sie auf
 einer Seite (`page`) zum **schwebenden Knopf mit Text unten rechts** (`h-tool-fab`), über `safe-area`, einer klebenden
 Aktionsleiste und dem Sheet bei `peek`; zieht man das Sheet weiter auf, liegt es über dem Knopf. Der Inhalt hält unten
-`pb-tool-fab-clearance` frei (bei `scroll`). Gemessen wird immer *mit* der Primäraktion im Kopf (sie bleibt in der
+`pb-tool-fab-clearance` frei: bei `scroll` am Ende des Inhalts, bei `locked` fest (die Fläche endet über dem Knopf, so
+liegen Spaltenfuß eines Boards oder eine Eingabezeile nie darunter); eine Fläche (`canvas`) läuft darunter durch
+(`veitToolShellFabClearance`). Gemessen wird immer *mit* der Primäraktion im Kopf (sie bleibt in der
 Messkopie, `useVeitHeaderBar().measuring`), sonst würde der Kopf nach dem Wechsel wieder passen und zurückspringen.
 Im Widget bleibt sie als Icon im Kopf, in der Einbettung gibt es keine.
 
@@ -135,6 +138,23 @@ Seitendock (bevorzugt `end`), breit `start` links und `end` rechts.
 
 Das Widget ist eine `section` mit dem Titel als `aria-label`, Rahmen `rounded-xl border bg-card`.
 
+### Verschachtelt (Werkzeug im Widget, in der Einbettung oder in einer anderen Werkzeugseite)
+
+Eine `VeitToolShell` innerhalb einer anderen zeichnet **keinen eigenen Kopf**: Den Kopf (Titel, „Vollansicht öffnen“,
+„Bereitgestellt von“, Zurück) hat die äußere. Die innere übernimmt die Variante der äußeren (welche Teile erlaubt
+sind, z. B. im Widget keine Filterleiste und keine Panels), zeigt Reiter, Ansicht, Filterleiste und Inhalt mit ihrem
+eigenen Seitenrand und hat keine Primäraktion (die Fehlergrenze des Widgets sitzt nur an der äußeren). So kann eine
+Werkzeugansicht unverändert als Seite, als Widget und in der Einbettung laufen. Die äußere gibt dem Werkzeug die ganze Fläche mit `content="canvas"`:
+
+```tsx
+<VeitToolShell variant="widget" widgetSize="m" icon={icon} title={tool.name} openFullLink={<Link to={toolPath} />} content="canvas">
+  <CalendarView toolId={tool.id} embedded /> {/* rendert selbst eine VeitToolShell: hier ohne Kopf */}
+</VeitToolShell>
+```
+
+`useVeitToolShellNested()` sagt einer Komponente, ob sie in einer `VeitToolShell` läuft. Reine Logik:
+`resolveVeitToolShellNesting({ variant, outer })` → `{ variant, header, primary }`.
+
 ## Feste Werte (Grundregel 6)
 
 | Wert | Token | |
@@ -146,7 +166,9 @@ Das Widget ist eine `section` mit dem Titel als `aria-label`, Rahmen `rounded-xl
 
 ## Reine Logik (getestet, `veitToolShell.test.ts`)
 
-`veitToolShellParts(variant)` (welche Teile eine Variante zeigt), `veitToolShellPrimaryPlacement({ variant,
+`resolveVeitToolShellNesting({ variant, outer })` (verschachtelt: ohne Kopf), `veitToolShellFabClearance({ content,
+floating })` (Freiraum für den schwebenden Knopf), `veitToolShellParts(variant)` (welche Teile eine Variante zeigt),
+`veitToolShellPrimaryPlacement({ variant,
 hasPrimary, headerLevel })` → `header|floating|none`, `resolveVeitToolShellRow({ available, gap, tabs, views })` →
 `single|stacked`, `veitToolShellWorkspace(content)` (Abbildung auf `VeitWorkspace`), `veitToolShellTextsFor(locale)`.
 

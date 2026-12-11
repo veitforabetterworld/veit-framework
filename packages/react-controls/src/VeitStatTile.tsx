@@ -128,7 +128,7 @@ export function VeitStatTile({
       className={`flex min-w-0 flex-col rounded-xl border ${FRAME[size]} ${size === 'lg' ? LG_FRAME_TONE[tone] : 'border-border bg-card'}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
-        <p id={labelId} className={`m-0 min-w-0 font-medium text-muted-foreground ${size === 'lg' ? 'text-sm' : 'text-xs'}`}>
+        <p id={labelId} className={`m-0 min-w-0 font-medium wrap-break-word hyphens-auto text-muted-foreground ${size === 'lg' ? 'text-sm' : 'text-xs'}`}>
           {label}
         </p>
         {badge ? <span className="flex shrink-0 items-center">{badge}</span> : null}
@@ -162,7 +162,8 @@ export function VeitStatTile({
         </p>
       ) : null}
       {sparkline ? <div className="mt-1 h-8 w-full min-w-0">{sparkline}</div> : null}
-      {hint ? <p className="m-0 text-xs text-muted-foreground">{hint}</p> : null}
+      {/* Lange Wörter („Rechnungen/Forderungen“) brechen in der Kachel um, statt über den Rand zu laufen. */}
+      {hint ? <p className="m-0 text-xs wrap-break-word hyphens-auto text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

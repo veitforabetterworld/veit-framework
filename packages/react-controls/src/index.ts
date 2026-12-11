@@ -710,13 +710,16 @@ export {
 } from './veitWorkspace.js';
 export {
   VeitToolShell,
+  useVeitToolShellNested,
   type VeitToolShellAction,
   type VeitToolShellProps,
   type VeitToolShellViews,
 } from './VeitToolShell.js';
 export {
   VEIT_TOOL_SHELL_GUTTER,
+  resolveVeitToolShellNesting,
   resolveVeitToolShellRow,
+  veitToolShellFabClearance,
   veitToolShellParts,
   veitToolShellPrimaryPlacement,
   veitToolShellTexts,

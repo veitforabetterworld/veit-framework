@@ -4,7 +4,9 @@ import { test } from 'node:test';
 
 // Node lädt die Quelle direkt (Type Stripping), daher mit Endung .ts.
 import {
+  resolveVeitToolShellNesting,
   resolveVeitToolShellRow,
+  veitToolShellFabClearance,
   veitToolShellParts,
   veitToolShellPrimaryPlacement,
   veitToolShellTexts,
@@ -77,4 +79,21 @@ test('theme.css: Widget-Höhen S < M < L als Tokens, sichere Zone unten nur einm
     assert.match(css, new RegExp(`${name}:`), name);
   }
   assert.equal(css.match(/--spacing-safe-bottom:/g)?.length, 1);
+});
+
+test('Verschachtelt: kein eigener Kopf, Variante der äußeren Hülle, keine Primäraktion', () => {
+  assert.deepEqual(resolveVeitToolShellNesting({ variant: 'page', outer: null }), { variant: 'page', header: true, primary: true });
+  assert.deepEqual(resolveVeitToolShellNesting({ variant: 'embed', outer: null }), { variant: 'embed', header: true, primary: true });
+  // Werkzeug im Widget der Startseite: Teile des Widgets (keine Filterleiste, keine Panels), Kopf hat das Widget.
+  assert.deepEqual(resolveVeitToolShellNesting({ variant: 'page', outer: 'widget' }), { variant: 'widget', header: false, primary: false });
+  assert.deepEqual(resolveVeitToolShellNesting({ variant: 'embed', outer: 'embed' }), { variant: 'embed', header: false, primary: false });
+  // Werkzeug als Teil einer anderen Werkzeugseite (Belegungskalender auf der Raumseite).
+  assert.deepEqual(resolveVeitToolShellNesting({ variant: 'embed', outer: 'page' }), { variant: 'page', header: false, primary: false });
+});
+
+test('Freiraum für den schwebenden Knopf: scroll und locked, nicht auf einer Fläche', () => {
+  assert.equal(veitToolShellFabClearance({ content: 'scroll', floating: true }), true);
+  assert.equal(veitToolShellFabClearance({ content: 'locked', floating: true }), true);
+  assert.equal(veitToolShellFabClearance({ content: 'canvas', floating: true }), false);
+  assert.equal(veitToolShellFabClearance({ content: 'locked', floating: false }), false);
 });

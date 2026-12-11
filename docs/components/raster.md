@@ -148,7 +148,7 @@ Eine Kennzahl, im `VeitGrid item="stat"` (Hero-Werte auch in `companion`).
 | `unit` | Einheit hinter dem Wert |
 | `delta` | `{ value, direction: 'up' \| 'down' \| 'flat', tone? }`; Pfeil plus Text, Screenreader hören die Richtung |
 | `tone` | `default` · `info` · `success` · `warning` · `danger`: färbt den Wert, bei `lg` auch Rahmen und Fläche |
-| `hint` | Erklärung unter dem Wert (Stand, Quelle) |
+| `hint` | Erklärung unter dem Wert (Stand, Quelle); bricht um, auch innerhalb langer Wörter (Silbentrennung nach `lang`) |
 | `badge` | rechts neben dem Label |
 | `sparkline` | kleiner Verlauf (`h-8`, volle Breite); die Zeichnung kommt vom Host |
 | `size` | `sm` (dichte Raster), `md` (Standard), `lg` (Hero-Wert mit Rahmen in `tone`) |

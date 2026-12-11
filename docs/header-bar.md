@@ -20,6 +20,10 @@ in der alles in eine Zeile passt:
 Angeheftet sind `pinned`, die Glocke (`notifications`) und das Konto-Menü (`account`): Sie bleiben in jeder Stufe in
 der Leiste, auf Stufe 0 und 1 mit Text (Konto: Avatar und Name), ab Stufe 2 nur als Icon.
 
+Reicht selbst Stufe 3 nicht (z. B. ein langer Werkzeugtitel in `VeitToolShell` bei 375 px), schrumpft das Branding und
+kürzt seinen Text mit Auslassungszeichen; angeheftete Knöpfe und der Hamburger bleiben immer ganz in der Leiste. Die
+Messkopien messen weiter die volle Breite, die Stufe springt dadurch nicht.
+
 Ändert sich der Inhalt (z. B. nach der Anmeldung ein Name statt „Anmelden“), wird neu gemessen. Die Logik steht in
 `resolveVeitHeaderBarLevel` (`packages/react-controls/src/veitHeaderBarLayout.ts`, mit Tests), die Messung selbst ist
 der allgemeine Hook `useVeitFit` ([components/fundament.md](components/fundament.md)).

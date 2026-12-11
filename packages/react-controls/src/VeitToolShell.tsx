@@ -2,7 +2,9 @@ import { Slot } from '@radix-ui/react-slot';
 import { ArrowLeft, Maximize2, Settings } from 'lucide-react';
 import {
   cloneElement,
+  createContext,
   isValidElement,
+  useContext,
   useId,
   useRef,
   useState,
@@ -26,8 +28,10 @@ import type { VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
 import type { VeitBreadcrumb } from './veitHeadLayout.js';
 import { veitTabId } from './veitTabBarLayout.js';
 import {
+  resolveVeitToolShellNesting,
   resolveVeitToolShellRow,
   VEIT_TOOL_SHELL_GUTTER,
+  veitToolShellFabClearance,
   veitToolShellParts,
   veitToolShellPrimaryPlacement,
   veitToolShellTextsFor,
@@ -118,6 +122,14 @@ const WIDGET_HEIGHT: Record<VeitToolShellWidgetSize, string> = {
   l: 'h-tool-widget-l',
 };
 
+/** Variante der umgebenden `VeitToolShell` (für verschachtelte Hüllen ohne eigenen Kopf). */
+const VeitToolShellNestingContext = createContext<VeitToolShellVariant | null>(null);
+
+/** `true` innerhalb einer `VeitToolShell` (z. B. ein Werkzeug im Widget): ein eigener Kopf entfällt dort. */
+export function useVeitToolShellNested(): boolean {
+  return useContext(VeitToolShellNestingContext) != null;
+}
+
 const ROW_PARTS = ['tabs', 'views'] as const;
 type RowPart = (typeof ROW_PARTS)[number];
 
@@ -195,11 +207,14 @@ function ToolBrand({
       ) : null}
       <span className="flex min-w-0 flex-col">
         <Heading
+          title={title}
           className={`m-0 truncate font-display text-base leading-tight font-bold tracking-tight text-foreground ${compact ? 'max-w-44' : 'whitespace-nowrap'}`}
         >
           {title}
         </Heading>
-        {!compact && second != null ? <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">{second}</span> : null}
+        {!compact && second != null ? (
+          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">{second}</span>
+        ) : null}
       </span>
     </span>
   );
@@ -276,7 +291,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   start,
   end,
   content = 'scroll',
-  variant = 'page',
+  variant: ownVariant = 'page',
   widgetSize = 'm',
   onOpenFull,
   openFullLink,
@@ -287,12 +302,19 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   className = '',
 }: VeitToolShellProps<TTab, TView>) {
   const t = { ...veitToolShellTextsFor(locale), ...textsProp };
+  const nesting = resolveVeitToolShellNesting({ variant: ownVariant, outer: useContext(VeitToolShellNestingContext) });
+  const variant = nesting.variant;
+  const nested = !nesting.header;
   const parts = veitToolShellParts(variant);
   const rootRef = useRef<HTMLDivElement>(null);
   const stage = useVeitContainerStage(rootRef);
   const gutter = VEIT_TOOL_SHELL_GUTTER[stage];
   const [headerLevel, setHeaderLevel] = useState<VeitHeaderBarLevel>(0);
-  const placement = veitToolShellPrimaryPlacement({ variant, hasPrimary: primaryAction != null, headerLevel });
+  const placement = veitToolShellPrimaryPlacement({
+    variant,
+    hasPrimary: nesting.primary && primaryAction != null,
+    headerLevel,
+  });
   const workspace = veitToolShellWorkspace(content);
 
   // Kopf
@@ -327,7 +349,9 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   const pinned =
     placement !== 'none' || openFull != null || (parts.brand && brand != null) ? (
       <>
-        {primaryAction != null && placement !== 'none' ? <HeaderPrimary action={primaryAction} floating={placement === 'floating'} /> : null}
+        {primaryAction != null && placement !== 'none' ? (
+          <HeaderPrimary action={primaryAction} floating={placement === 'floating'} />
+        ) : null}
         {openFull}
         {parts.brand && brand != null ? <PoweredBy brand={brand} label={t.poweredBy} /> : null}
       </>
@@ -392,10 +416,11 @@ export function VeitToolShell<TTab extends string = string, TView extends string
 
   // Inhalt
   const floating = placement === 'floating' && primaryAction != null ? <FloatingPrimary action={primaryAction} /> : null;
+  const clearance = veitToolShellFabClearance({ content, floating: floating != null });
   const contentClass =
     content === 'locked'
-      ? `flex min-h-0 flex-1 flex-col pt-2 pb-3 ${gutter}`
-      : `flex flex-col gap-4 py-3 ${gutter} ${floating != null ? 'pb-tool-fab-clearance' : ''}`.trim();
+      ? `flex min-h-0 flex-1 flex-col pt-2 ${clearance ? 'pb-tool-fab-clearance' : 'pb-3'} ${gutter}`
+      : `flex flex-col gap-4 pt-3 ${clearance ? 'pb-tool-fab-clearance' : 'pb-3'} ${gutter}`;
   const body = workspace.padded ? <div className={contentClass}>{children}</div> : children;
   const tabPanel =
     showTabs && tabSemantics === 'tabs' && !workspace.asSurface ? (
@@ -426,64 +451,72 @@ export function VeitToolShell<TTab extends string = string, TView extends string
     />
   );
 
-  const rootClass =
-    variant === 'widget'
+  const rootClass = nested
+    ? 'flex h-full min-h-0 w-full min-w-0 flex-1 flex-col'
+    : variant === 'widget'
       ? `flex ${WIDGET_HEIGHT[widgetSize]} min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground`
       : 'flex h-full min-h-0 w-full min-w-0 flex-col bg-background text-foreground';
-  const Root = variant === 'widget' ? 'section' : 'div';
+  const Root = variant === 'widget' && !nested ? 'section' : 'div';
 
   return (
     <VeitContainerStageProvider stage={stage}>
-      <Root
-        ref={rootRef}
-        aria-label={variant === 'widget' ? title : undefined}
-        data-variant={variant}
-        data-stage={stage}
-        className={`${rootClass} ${className}`.trim()}
-      >
-        <VeitHeaderBar
-          className="shrink-0"
-          variant={variant === 'widget' ? 'panel' : 'app'}
-          surfaceClassName={variant === 'widget' ? 'border-b border-border' : undefined}
-          brand={
-            <ToolBrand
-              icon={icon}
-              title={title}
-              heading={variant === 'widget' ? 'h2' : 'h1'}
-              backTo={back}
-              second={second}
+      <VeitToolShellNestingContext.Provider value={variant}>
+        <Root
+          ref={rootRef}
+          aria-label={variant === 'widget' && !nested ? title : undefined}
+          data-variant={variant}
+          data-nested={nested ? '' : undefined}
+          data-stage={stage}
+          className={`${rootClass} ${className}`.trim()}
+        >
+          {nested ? null : (
+            <VeitHeaderBar
+              className="shrink-0"
+              variant={variant === 'widget' ? 'panel' : 'app'}
+              surfaceClassName={variant === 'widget' ? 'border-b border-border' : undefined}
+              brand={
+                <ToolBrand
+                  icon={icon}
+                  title={title}
+                  heading={variant === 'widget' ? 'h2' : 'h1'}
+                  backTo={back}
+                  second={second}
+                  onNavigate={onNavigate}
+                  texts={t}
+                />
+              }
+              actions={
+                hasActions ? (
+                  <>
+                    {actions}
+                    {settingsNode}
+                  </>
+                ) : undefined
+              }
+              pinned={pinned}
+              notifications={parts.actions ? notifications : undefined}
+              account={parts.actions ? account : undefined}
               onNavigate={onNavigate}
-              texts={t}
+              onLevelChange={setHeaderLevel}
+              locale={locale}
             />
-          }
-          actions={
-            hasActions ? (
-              <>
-                {actions}
-                {settingsNode}
-              </>
-            ) : undefined
-          }
-          pinned={pinned}
-          notifications={parts.actions ? notifications : undefined}
-          account={parts.actions ? account : undefined}
-          onNavigate={onNavigate}
-          onLevelChange={setHeaderLevel}
-          locale={locale}
-        />
-        {tabsRow}
-        {parts.filterBar && filterBar != null && filterBar !== false ? <div className={`shrink-0 py-2 ${gutter}`}>{filterBar}</div> : null}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {variant === 'widget' ? (
-            // Ein abstürzendes Widget zeigt nur bei sich „Erneut versuchen“ und reißt die Startseite nicht mit.
-            <VeitErrorBoundary variant="embedded" locale={locale}>
-              {workspaceNode}
-            </VeitErrorBoundary>
-          ) : (
-            workspaceNode
           )}
-        </div>
-      </Root>
+          {tabsRow}
+          {parts.filterBar && filterBar != null && filterBar !== false ? (
+            <div className={`shrink-0 py-2 ${gutter}`}>{filterBar}</div>
+          ) : null}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {variant === 'widget' && !nested ? (
+              // Ein abstürzendes Widget zeigt nur bei sich „Erneut versuchen“ und reißt die Startseite nicht mit.
+              <VeitErrorBoundary variant="embedded" locale={locale}>
+                {workspaceNode}
+              </VeitErrorBoundary>
+            ) : (
+              workspaceNode
+            )}
+          </div>
+        </Root>
+      </VeitToolShellNestingContext.Provider>
     </VeitContainerStageProvider>
   );
 }

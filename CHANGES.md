@@ -1,5 +1,23 @@
 # Änderungen
 
+## Designvorlagen: Phase 6 – Plenivo-Zusammenführung
+
+Stand 2026-12-11. Siehe [docs/components/werkzeug-rahmen.md](docs/components/werkzeug-rahmen.md),
+[docs/header-bar.md](docs/header-bar.md), [docs/components/raster.md](docs/components/raster.md).
+
+- `VeitToolShell` verschachtelt: Innerhalb einer anderen `VeitToolShell` zeichnet sie keinen eigenen Kopf, übernimmt
+  die Variante der äußeren und hat keine Primäraktion (Werkzeug als Widget, in der Einbettung, als Teil einer anderen
+  Werkzeugseite). Neu: `useVeitToolShellNested()`, `resolveVeitToolShellNesting()`. Verhaltensänderung nur für Hosts,
+  die bisher absichtlich zwei Köpfe übereinander gezeigt haben.
+- `VeitToolShell`: Der schwebende Knopf hält auch bei `content="locked"` unten `pb-tool-fab-clearance` frei (vorher nur
+  bei `scroll`); er überdeckt keinen Spaltenfuß und keine Eingabezeile mehr. Neu: `veitToolShellFabClearance()`.
+- `VeitHeaderBar`: Das Branding schrumpft, wenn selbst Stufe 3 nicht passt, und kürzt seinen Text (`truncate`, auch der
+  Name in `VeitHeaderBrand`); angeheftete Knöpfe und der Hamburger werden nicht mehr aus der Leiste geschoben.
+  `VeitToolShell` setzt den vollen Titel als Tooltip.
+- `VeitStatTile`: `label` und `hint` brechen auch innerhalb langer Wörter um (vorher liefen sie bei 375 px über den
+  Rand).
+- Nicht brechend für den Typcheck.
+
 ## Designvorlagen: Phase 6 – Lücken aus den Dienst-Umstellungen
 
 Stand 2026-12-11. Alles nicht brechend (neue, optionale Props; Verhalten wie beschrieben verbessert).

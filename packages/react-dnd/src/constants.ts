@@ -55,3 +55,6 @@ export const VEIT_SWIPE_RESISTANCE = 0.25;
 
 /** Wischen: Dauer der Rückfederung (ms); bei `prefers-reduced-motion` ohne Animation. */
 export const VEIT_SWIPE_SPRING_MS = 200;
+
+/** Langes Drücken (Touch/Stift): Haltezeit (ms), nach der z. B. die Auswahl in einer Liste beginnt. */
+export const VEIT_LONG_PRESS_MS = 500;

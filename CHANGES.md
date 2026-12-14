@@ -1,5 +1,17 @@
 # Änderungen
 
+## Designvorlagen: Personenverwaltung (Liste mit Auswahl, Detail)
+
+Nicht brechend (neue Bausteine und optionale Props).
+
+- `VeitListItem`: `selection` (Kontrollkästchen vor der Zeile, 44 px) und `onLongPress` (langes Drücken mit Finger
+  oder Stift) für Mehrfachauswahl in Listen. Siehe [docs/components/daten.md](docs/components/daten.md).
+- `VeitList`: `label` – Gruppenüberschrift (alphabetische oder zeitliche Gruppen), benennt die Liste.
+- Neu `VeitSelectionBar` (laufende Auswahl: Beenden, „3 ausgewählt“, „Alle“, Aktionen), Texte `veitSelectionTexts`.
+- Neu `VeitActionGrid` (Schnellaktionen eines Details: Anrufen, E-Mail, …).
+- Neu `VeitAvatar` (Initialen-Avatar ohne Bild) und `veitPersonInitials`.
+- `@veit/react-dnd`: neu `useVeitLongPress`, `VEIT_LONG_PRESS_MS`, `veitLongPressArmed`, `veitLongPressMoved`.
+
 
 
 ## Werkzeugrahmen: eine Leiste für Ansicht und Zeitraum, ruhigere „Neu“-Karte

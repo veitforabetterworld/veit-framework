@@ -134,3 +134,15 @@ const swipe = useVeitSwipe({ ref, onPrev: previousMonth, onNext: nextMonth });
 Fest eingebaut ist es in `VeitStepperSwipeArea` (Schritte, siehe [formular.md](formular.md)); kommen sollen
 `VeitTabBar` (Reiterinhalt), `VeitSplitView` kompakt (Detail) und die Zeitraum-Navigation von `VeitFilterBar`
 (Komponentenplan 47). Diese Bausteine nutzen den Hook, Hosts brauchen ihn nur für eigene Ansichten wie den Kalender.
+
+## useVeitLongPress
+
+```tsx
+const longPress = useVeitLongPress(() => startSelection(id)); // null ohne Callback
+<button {...(longPress ?? {})} onClick={open}>…</button>
+```
+
+Langes Drücken mit Finger oder Stift (die Maus nicht): nach `VEIT_LONG_PRESS_MS` (500 ms) ohne Bewegung über
+`VEIT_DND_TOUCH_TOLERANCE_PX` hinaus (sonst scrollt der Finger). Der Klick danach wird geschluckt, das Kontextmenü des
+Browsers unterdrückt. Reine Logik: `veitLongPressArmed(pointerType)`, `veitLongPressMoved(start, point, tolerance)`
+(getestet). Eingebaut in `VeitListItem onLongPress`.

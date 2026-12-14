@@ -1,5 +1,6 @@
 import {
   cloneElement,
+  useId,
   Fragment,
   isValidElement,
   type ButtonHTMLAttributes,
@@ -9,6 +10,9 @@ import {
   type RefObject,
 } from 'react';
 
+import { useVeitLongPress } from '@veit/react-dnd';
+
+import { VeitCheckbox } from './VeitCheckbox.js';
 import { useVeitFit } from './useVeitFit.js';
 import { resolveVeitListItemTrailing, splitVeitCodeBreaks, type VeitListItemTrailingPlacement } from './veitListItemLayout.js';
 
@@ -100,6 +104,13 @@ export type VeitListItemProps = {
    * (`page` bei `link`, sonst `true`).
    */
   selected?: boolean;
+  /**
+   * Mehrfachauswahl: Kontrollkästchen vor der Zeile (Trefferfläche 44 px, außerhalb des Zeilenknopfs). Nur setzen,
+   * solange eine Auswahl läuft; ein Klick auf die Zeile sollte dann ebenfalls umschalten (`onClick` im Host).
+   */
+  selection?: { checked: boolean; onChange: (checked: boolean) => void; label: string };
+  /** Langes Drücken mit Finger oder Stift (`useVeitLongPress`), z. B. um die Auswahl zu beginnen. Nur mit `onClick`. */
+  onLongPress?: () => void;
   /** BEM root prefix for host CSS (default `veit-list-item`). */
   bemPrefix?: string;
   /** `div` when the row sits inside another list item, for example a sortable handle. */
@@ -133,6 +144,8 @@ export function VeitListItem({
   onClick,
   disabled,
   selected = false,
+  selection,
+  onLongPress,
   type = 'button',
   bemPrefix = 'veit-list-item',
   as: Root = 'li',
@@ -150,6 +163,8 @@ export function VeitListItem({
     },
     deps: [trailingPlacement],
   });
+
+  const longPress = useVeitLongPress(onClick ? onLongPress : undefined);
 
   const hasMeta = meta != null && meta !== false;
   const hasDescription = description != null && description !== false && description !== '';
@@ -217,6 +232,7 @@ export function VeitListItem({
         onClick={onClick}
         aria-current={selected ? 'true' : undefined}
         {...buttonProps}
+        {...(longPress ?? {})}
       >
         {body}
       </button>
@@ -231,7 +247,16 @@ export function VeitListItem({
 
   return (
     <Root className={`${bemPrefix} ${className}`.trim()} style={style}>
-      {row}
+      {selection ? (
+        <div className={`${bemPrefix}__selectable flex items-center`}>
+          <span className={`${bemPrefix}__select flex min-h-11 min-w-11 shrink-0 items-center justify-center`}>
+            <VeitCheckbox checked={selection.checked} onCheckedChange={selection.onChange} ariaLabel={selection.label} />
+          </span>
+          <div className="min-w-0 flex-1">{row}</div>
+        </div>
+      ) : (
+        row
+      )}
       {footer}
     </Root>
   );
@@ -239,12 +264,32 @@ export function VeitListItem({
 
 export function VeitList({
   children,
+  label,
   className = '',
   bemPrefix = 'veit-list',
 }: {
   children: ReactNode;
+  /**
+   * Überschrift einer Gruppe (z. B. „A – D“ in einer alphabetischen Liste, „Heute“): steht über der Liste, die Liste
+   * ist mit ihr benannt. Mehrere `VeitList` mit `label` hintereinander ergeben eine gruppierte Liste.
+   */
+  label?: ReactNode;
   className?: string;
   bemPrefix?: string;
 }) {
-  return <ul className={`${bemPrefix} m-0 list-none p-0 ${className}`.trim()}>{children}</ul>;
+  const labelId = useId();
+  const list = (
+    <ul aria-labelledby={label != null ? labelId : undefined} className={`${bemPrefix} m-0 list-none p-0 ${className}`.trim()}>
+      {children}
+    </ul>
+  );
+  if (label == null) return list;
+  return (
+    <div className={`${bemPrefix}__group`}>
+      <h3 id={labelId} className={`${bemPrefix}__label m-0 px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
+        {label}
+      </h3>
+      {list}
+    </div>
+  );
 }

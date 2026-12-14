@@ -134,6 +134,53 @@ Gemessen wird die Zeile selbst (Breiten von `leading`, `trailing`, `actions`, `b
 `veitListItemLayout.test.ts`): `resolveVeitListItemTrailing`, `veitListItemBodyWidth`, `veitListItemMinBody`,
 `splitVeitCodeBreaks`.
 
+### Mehrfachauswahl (`selection`, `onLongPress`)
+
+| Prop | |
+|---|---|
+| `selection` | `{ checked, onChange, label }`: Kontrollkästchen vor der Zeile (Trefferfläche 44 px, nicht im Zeilenknopf). Nur setzen, solange eine Auswahl läuft; der Host schaltet dann auch per Klick auf die Zeile um. |
+| `onLongPress` | langes Drücken mit Finger oder Stift (nur mit `onClick`), z. B. um die Auswahl zu beginnen; der Klick danach wird geschluckt. Haltezeit und Toleranz fest (`useVeitLongPress`, [gesten.md](gesten.md)). |
+
+Die Maus beginnt die Auswahl über eine Aktion „Auswählen“ des Hosts. Während der Auswahl steht über der Liste statt
+der Filterleiste eine `VeitSelectionBar`:
+
+```tsx
+{selecting ? (
+  <VeitSelectionBar count={ids.length} onClear={endSelection} onSelectAll={selectAll} allSelected={ids.length === rows.length}
+    actions={<VeitButton size="sm" onClick={sendMail}>{t('mail')}</VeitButton>} locale={locale} />
+) : <VeitFilterBar … />}
+<VeitList>
+  {rows.map((r) => (
+    <VeitListItem key={r.id} title={r.name}
+      selection={selecting ? { checked: ids.includes(r.id), onChange: () => toggle(r.id), label: r.name } : undefined}
+      onClick={() => (selecting ? toggle(r.id) : open(r.id))} onLongPress={() => startSelection(r.id)} />
+  ))}
+</VeitList>
+```
+
+`VeitSelectionBar`: `count`, `onClear` (X, „Auswahl beenden“), `onSelectAll` + `allSelected` („Alle“), `actions`
+(Gruppe rechts, bricht bei Platzmangel um), `locale`/`texts` (`veitSelectionTexts`, de/en; `veitSelectionCountLabel`).
+
+### Gruppen (`VeitList label`)
+
+`<VeitList label="A – D">` setzt eine kleine Überschrift über die Liste und benennt sie damit (`aria-labelledby`).
+Mehrere Listen mit `label` hintereinander ergeben eine gruppierte Liste (alphabetisch, nach Tag).
+
+## `VeitActionGrid`
+
+Schnellaktionen eines Details: gleich breite Kacheln (mind. 64 px hoch) mit Icon über dem Wort, bis vier in einer
+Zeile. `items: { id, icon, label, onClick | href, primary?, disabled? }[]`, `ariaLabel` (Name der Gruppe). Mit `href`
+ein Link (`tel:`, `mailto:`), ohne Ziel oder mit `disabled` gesperrt; `primary` hebt die Hauptaktion hervor.
+
+```tsx
+<VeitActionGrid ariaLabel={t('quickActions')} items={[
+  { id: 'call', icon: <Phone className="size-4" />, label: t('call'), href: phone ? `tel:${phone}` : undefined },
+  { id: 'mail', icon: <Mail className="size-4" />, label: t('email'), href: email ? `mailto:${email}` : undefined },
+  { id: 'tpl', icon: <Send className="size-4" />, label: t('sendTemplate'), onClick: sendTemplate, primary: true },
+  { id: 'more', icon: <MoreHorizontal className="size-4" />, label: t('more'), onClick: openMore },
+]} />
+```
+
 ## `VeitEmptyState`
 
 ```tsx

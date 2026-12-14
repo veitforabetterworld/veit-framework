@@ -69,6 +69,8 @@ authClient.logout()  /  useAuth().logout()                          // zentraler
   - Texte: `t` (z. B. `veitAuthT(locale)`) oder `useT`, ein Hook, der in den Seiten läuft (für Apps, deren Sprache in einem Kontext unterhalb von `<Routes>` liegt). Ohne beides nach `<html lang>`.
 - Die Kontoseite ist `VeitSsoAccountSettings` mit `manageUrl={ACCOUNT_URL}`. Registrieren, Passwort vergessen und E-Mail bestätigen gibt es in der App nicht.
 
+**Rollen mit Organisation:** `rolesOf(claims)` liefert wie bisher nur die Rollennamen. `rolesByOrg(claims, claim?)` behält die Organisation (`{ <orgId>: ['admin', 'member'] }`); `onLogin(user, claims, req, login)` bekommt beides als `login.roles` und `login.rolesByOrg`. Gruppen (eine Gruppe ist im Konto eine ZITADEL-Organisation) liest ein Dienst trotzdem über die Konto-API (`@veit/groups`), weil Tokens nur den Stand beim Login tragen ([components/gruppen.md](components/gruppen.md)).
+
 `SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab, `SSO_ISSUER` steht in der Instanz-Datei. Alle drei gehören in `REQUIRED_VARS` von `deploy/release.conf`; `release.sh` prüft sie in der Instanz-Datei und in `STATE_DIR/env`. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
 
 ## Tests

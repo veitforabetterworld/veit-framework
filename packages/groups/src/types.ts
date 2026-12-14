@@ -1,0 +1,63 @@
+/**
+ * Typen der Gruppen-Schnittstelle zwischen Konto (account.plenivo.de) und Diensten (v1). Eine Gruppe ist im Konto eine
+ * ZITADEL-Organisation; Dienste sehen nur diese Typen.
+ */
+
+/** Gruppe; `id` ist die ZITADEL-Org-ID, `rootId` die oberste Gruppe (Abo, Limits), bei obersten Gruppen `id`. */
+export type VeitGroup = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  rootId: string;
+  /** ISO-Zeitpunkt. */
+  createdAt: string;
+};
+
+/** Mitglied einer Gruppe (direkte Mitgliedschaft; `admin` ist die Rolle in genau dieser Gruppe). */
+export type VeitGroupMember = {
+  /** ZITADEL-User-ID (`sub`). */
+  sub: string;
+  name: string;
+  email: string | null;
+  admin: boolean;
+};
+
+export type VeitGroupRole = 'admin' | 'member';
+
+/**
+ * Gruppe aus Sicht einer Person: `role` ist die direkte Rolle, `effectiveAdmin` gilt auch, wenn die Person Admin einer
+ * Elterngruppe ist (Admin wird nach unten vererbt, Mitgliedschaft nicht).
+ */
+export type VeitUserGroup = VeitGroup & { role: VeitGroupRole; effectiveAdmin: boolean };
+
+/** `GET /service/groups/:id`. `effectiveAdmins`: `sub` aller direkten und vererbten Admins. */
+export type VeitGroupDetail = {
+  group: VeitGroup;
+  members: VeitGroupMember[];
+  children: VeitGroup[];
+  effectiveAdmins: string[];
+};
+
+/** `GET /service/users/:sub` (für Anzeige). */
+export type VeitGroupsUser = { sub: string; name: string; email: string | null };
+
+export const VEIT_GROUPS_WEBHOOK_EVENTS = [
+  'group.created',
+  'group.updated',
+  'group.deleted',
+  'member.added',
+  'member.updated',
+  'member.removed',
+] as const;
+
+export type VeitGroupsWebhookEventType = (typeof VEIT_GROUPS_WEBHOOK_EVENTS)[number];
+
+/** Body eines Webhooks. Nur ein Anstoß: den Stand holt der Dienst über die Dienst-API. */
+export type VeitGroupsWebhookEvent = {
+  event: VeitGroupsWebhookEventType;
+  groupId: string;
+  /** Betroffene Person bei `member.*`. */
+  sub?: string;
+  /** ISO-Zeitpunkt. */
+  at: string;
+};

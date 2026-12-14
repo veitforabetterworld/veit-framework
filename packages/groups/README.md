@@ -1,0 +1,33 @@
+# @veit/groups
+
+Gruppen des zentralen Kontos (account.plenivo.de) für Dienste, serverseitig. Eine Gruppe ist im Konto eine
+ZITADEL-Organisation; Dienste sehen nur die Konto-API (v1). Admin wird nach unten vererbt, Mitgliedschaft nicht.
+
+```ts
+import { createVeitGroupsClient, veitApplyGroupsWebhook, veitSyncUserGroups } from '@veit/groups';
+import { registerFastifyVeitGroupsWebhook } from '@veit/groups/fastify';
+
+const groups = createVeitGroupsClient({ baseUrl: env.SSO_ISSUER, apiKey: env.VEIT_GROUPS_API_KEY });
+// Login (onLogin von registerFastifyOidc):  await veitSyncUserGroups(groups, store, claims.sub)
+await registerFastifyVeitGroupsWebhook(app, { apiKey: env.VEIT_GROUPS_API_KEY, onEvent: (e) => veitApplyGroupsWebhook(groups, store, e) });
+```
+
+- **Client** `createVeitGroupsClient({ baseUrl, apiKey, fetch?, timeoutMs? })`: `userGroups(sub)`, `group(id)`,
+  `groups(ids)` (aufgeteilt zu je 100), `user(sub)` gegen `/api/v1/service/…` mit `Authorization: Bearer`. 404 ergibt
+  `null` bzw. `[]`. Zeitlimit 10 s (`VEIT_GROUPS_TIMEOUT_MS`). Fehler: `VeitGroupsError` mit `VeitGroupsHttpError`
+  (`status`, `code`), `VeitGroupsAuthError` (401/403), `VeitGroupsTimeoutError`, `VeitGroupsResponseError` (Netz,
+  unpassende Antwort). Antworten werden geprüft und auf die Typen reduziert.
+- **Webhook** `verifyVeitGroupsWebhook(rawBody, signatureHeader, apiKey)`: `X-Veit-Signature: sha256=<hex HMAC>` über
+  die rohen Bytes, Vergleich in konstanter Zeit. `parseVeitGroupsWebhook`, `readVeitGroupsWebhook` (beides),
+  `signVeitGroupsWebhook` (für das Konto und Tests). `@veit/groups/fastify`: `registerFastifyVeitGroupsWebhook` mit
+  eigenem Roh-Parser nur für die Route (Standard `/api/v1/veit/groups/webhook`), 204 / 401 / 500 (Konto stellt erneut zu).
+- **Baum** (auch im Browser, `@veit/groups/tree`): `veitGroupPath`, `veitGroupTree`, `veitFlattenGroupTree`,
+  `veitGroupDescendantIds`, `veitEffectiveAdmins(groups, membersByGroup, id)`, `veitIsEffectiveAdmin`,
+  `veitCompareGroups`. Vertragen fehlende Elterngruppen und Zyklen.
+- **Projektion** ohne DB-Bindung: der Dienst setzt `VeitGroupsProjectionStore` um (`upsertGroups`,
+  `replaceGroupMembers`, `replaceUserGroups`, `deleteGroup`); `veitSyncUserGroups` (Login), `veitSyncGroup` (nächtlich),
+  `veitApplyGroupsWebhook` (Webhook, gleicht bei Mitglieder-/Gruppenänderungen auch Untergruppen ab, wegen vererbter
+  Admins).
+- **Typen** `VeitGroup`, `VeitGroupMember`, `VeitUserGroup`, `VeitGroupDetail`, `VeitGroupsUser`, `VeitGroupsWebhookEvent`.
+
+React-Bausteine: `@veit/react-groups` ([docs/components/gruppen.md](../../docs/components/gruppen.md)).

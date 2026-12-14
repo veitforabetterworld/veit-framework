@@ -75,8 +75,8 @@ for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungülti
 
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
-MEMORY_MAX="${RUNNER_MEMORY_MAX:-2560M}"
-MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-2G}"
+MEMORY_MAX="${RUNNER_MEMORY_MAX:-3584M}"
+MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-3G}"
 HOOK_DIR=/usr/local/lib/veit-gh-runner
 CPU_QUOTA="${RUNNER_CPU_QUOTA:-300%}"
 

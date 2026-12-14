@@ -20,6 +20,7 @@ import { useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import type { VeitMenuNavigate } from './VeitMenuBar.js';
 import { VeitErrorBoundary } from './VeitErrorBoundary.js';
+import { VeitToolShellDetailContext } from './veitToolShellDetail.js';
 import { VeitPeriodNav, type VeitFilterBarPeriod } from './VeitFilterBar.js';
 import { VeitSelect } from './VeitSelect.js';
 import { veitFilterBarTextsFor } from './veitFilterBarLayout.js';
@@ -369,8 +370,10 @@ export function VeitToolShell<TTab extends string = string, TView extends string
 
   // Reiter und Ansicht
   const showTabs = parts.tabs && tabs != null && tabs.length > 0;
-  const showViews = parts.tabs && views != null && views.items.length > 0;
-  const showPeriod = parts.filterBar && period != null;
+  // Ein Detail füllt den Rahmen (SplitView schmal): Leisten und schwebender Knopf treten zurück.
+  const [detailFocus, setDetailFocus] = useState(false);
+  const showViews = !detailFocus && parts.tabs && views != null && views.items.length > 0;
+  const showPeriod = !detailFocus && parts.filterBar && period != null;
   const periodTexts = veitFilterBarTextsFor(locale);
   const tabValue = (tab ?? tabs?.[0]?.id ?? '') as TTab;
   const tabSemantics = tabs?.some((item) => item.href != null) ? 'nav' : 'tabs';
@@ -452,7 +455,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
     </div>
   ) : null;
   // Gestapelte Leisten teilen sich einen Abstand (8 px statt 16 px), der Inhalt beginnt darunter 8 px tiefer.
-  const hasFilterBar = parts.filterBar && filterBar != null && filterBar !== false;
+  const hasFilterBar = !detailFocus && parts.filterBar && filterBar != null && filterBar !== false;
   const bars = veitToolShellBars({
     tabsRow: periodInRow || (showViews && (stacked || !showTabs)) ? 'padded' : showTabs ? 'flush' : 'none',
     period: showPeriod && !periodInRow,
@@ -461,7 +464,8 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   const periodRow = showPeriod && !periodInRow ? <div className={`shrink-0 ${bars.period} ${gutter}`}>{periodNav(true)}</div> : null;
 
   // Inhalt
-  const floating = placement === 'floating' && primaryAction != null ? <FloatingPrimary action={primaryAction} /> : null;
+  const floating =
+    placement === 'floating' && primaryAction != null && !detailFocus ? <FloatingPrimary action={primaryAction} /> : null;
   const clearance = veitToolShellFabClearance({ content, floating: floating != null });
   const contentClass =
     content === 'locked'
@@ -507,6 +511,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   return (
     <VeitContainerStageProvider stage={stage}>
       <VeitToolShellNestingContext.Provider value={variant}>
+      <VeitToolShellDetailContext.Provider value={setDetailFocus}>
         <Root
           ref={rootRef}
           aria-label={variant === 'widget' && !nested ? title : undefined}
@@ -547,7 +552,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
               locale={locale}
             />
           )}
-          {tabsRow}
+          {detailFocus ? null : tabsRow}
           {periodRow}
           {hasFilterBar ? <div className={`shrink-0 ${bars.filterBar} ${gutter}`}>{filterBar}</div> : null}
           <div className="relative flex min-h-0 flex-1 flex-col">
@@ -561,6 +566,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
             )}
           </div>
         </Root>
+      </VeitToolShellDetailContext.Provider>
       </VeitToolShellNestingContext.Provider>
     </VeitContainerStageProvider>
   );

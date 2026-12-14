@@ -14,6 +14,7 @@ import {
   veitSplitEdgeSwipe,
   type VeitSplitNarrowDetail,
 } from './veitSplitView.js';
+import { useVeitToolShellDetailFocus } from './veitToolShellDetail.js';
 
 export type VeitSplitViewHeader = {
   title: ReactNode;
@@ -181,6 +182,7 @@ export function VeitSplitView({
 
   // Wechsel Liste → Detail auf schmalem Container: Fokus auf das Detail, damit Screenreader und Tastatur folgen.
   const detailRef = useRef<HTMLElement>(null);
+  useVeitToolShellDetailFocus(layout.kind === 'detail');
   const previousKind = useRef(layout.kind);
   useEffect(() => {
     if (layout.kind === 'detail' && previousKind.current === 'list') detailRef.current?.focus({ preventScroll: true });

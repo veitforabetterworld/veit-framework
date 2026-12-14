@@ -139,6 +139,7 @@ export { VeitLog, type VeitLogProps } from './VeitLog.js';
 export { VeitPanel, type VeitPanelProps, type VeitPanelTone } from './VeitPanel.js';
 /** Seitenlayouts: Liste + Detail und Abschnitte mit Navigation (docs/components/layout.md). */
 export { VeitSplitView, type VeitSplitViewProps, type VeitSplitViewHeader } from './VeitSplitView.js';
+export { useVeitToolShellDetailFocus } from './veitToolShellDetail.js';
 export {
   VEIT_SPLIT_LIST_MIN_PX,
   VEIT_SPLIT_LIST_MAX_PX,

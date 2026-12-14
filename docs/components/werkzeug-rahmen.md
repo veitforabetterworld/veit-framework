@@ -181,3 +181,10 @@ hasPrimary, headerLevel })` → `header|floating|none`, `resolveVeitToolShellRow
 
 Plenivo `ToolTabShell` (feste Reiterzeile mit `sm:`/`lg:`-Rändern, `embedded`, `contentScroll`): `contentScroll={false}`
 entspricht `content="locked"`, `embedded` der Variante `embed` bzw. `widget`.
+
+
+## Detail im Vollbild
+
+Zeigt eine `VeitSplitView` im Rahmen schmal nur das Detail (Stufe `detail`), treten Reiter-/Ansichtszeile, Zeitraum,
+Filterleiste und der schwebende Knopf zurück; nach „Zurück“ sind sie wieder da. Andere Detailflächen melden das mit
+`useVeitToolShellDetailFocus(open)`.

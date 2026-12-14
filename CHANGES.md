@@ -1,5 +1,12 @@
 # Änderungen
 
+
+## Werkzeugrahmen: Detail im Vollbild ohne Leisten
+
+- `VeitSplitView` meldet dem umgebenden `VeitToolShell`, wenn das Detail schmal den ganzen Inhalt einnimmt (Stufe
+  `detail`). Der Rahmen blendet dann Reiter-/Ansichtszeile, Zeitraum und Filterleiste sowie den schwebenden Knopf aus;
+  das Detail hat seinen eigenen Kopf mit Zurück. Neu (intern nutzbar): `useVeitToolShellDetailFocus(open)`.
+
 ## Designvorlagen: Personenverwaltung (Liste mit Auswahl, Detail)
 
 Nicht brechend (neue Bausteine und optionale Props).

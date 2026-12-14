@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ListFilter, X } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, ListFilter, X } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useVeitSwipe } from '@veit/react-dnd';
 import { useVeitDialogDismiss, VeitEntityDialog } from '@veit/react-dialog';
@@ -45,6 +45,8 @@ export type VeitFilterBarSort = {
 export type VeitFilterBarPeriod = {
   /** Aktueller Zeitraum, z. B. „Dezember 2026“ oder „8.–14. Dez.“. */
   label: ReactNode;
+  /** Kurzform für die schmale Leiste (`compact`), z. B. „Dez. 2026“; Standard: `label`. */
+  shortLabel?: ReactNode;
   onPrev: () => void;
   onNext: () => void;
   /** Knopf „Heute“ (fehlt ohne Rückruf). */
@@ -421,48 +423,96 @@ function ActiveFilterChips({ filters, t }: { filters: readonly VeitFilterBarActi
  * „‹ Heute ›“ und die Beschriftung des Zeitraums. Wischen über die Beschriftung (Touch/Stift, `useVeitSwipe`) schaltet
  * zum vorherigen bzw. nächsten Zeitraum. `fill`: eigene Zeile, die Beschriftung nimmt den Rest.
  */
-/** Zeitraum „‹ Heute ›“ mit Beschriftung; auch von `VeitToolShell` (`period`) genutzt. */
-export function VeitPeriodNav({ period, t, fill = false }: { period: VeitFilterBarPeriod; t: VeitFilterBarTexts; fill?: boolean }) {
+/**
+ * Zeitraum „‹ Heute ›“ mit Beschriftung; auch von `VeitToolShell` (`period`) genutzt. `compact` (schmale Leiste):
+ * „‹ Beschriftung ›“ und „Heute“ als Icon-Knopf, damit die Beschriftung Platz hat.
+ */
+export function VeitPeriodNav({
+  period,
+  t,
+  fill = false,
+  compact = false,
+}: {
+  period: VeitFilterBarPeriod;
+  t: VeitFilterBarTexts;
+  fill?: boolean;
+  compact?: boolean;
+}) {
   const labelRef = useRef<HTMLDivElement>(null);
   const canPrev = period.canPrev ?? true;
   const canNext = period.canNext ?? true;
   const { bind } = useVeitSwipe({ ref: labelRef, onPrev: period.onPrev, onNext: period.onNext, canPrev, canNext });
   const { className: swipeClass, ...handlers } = bind;
-  return (
-    <div role="group" aria-label={t.pickPeriod} className={`flex min-w-0 items-center gap-1 ${fill ? 'w-full' : 'shrink-0'}`}>
-      <button type="button" className={ICON_BUTTON} aria-label={t.prevPeriod} disabled={!canPrev} onClick={period.onPrev}>
-        <ChevronLeft className="size-4" aria-hidden />
+  const shown = compact && period.shortLabel != null ? period.shortLabel : period.label;
+  const prev = (
+    <button type="button" className={ICON_BUTTON} aria-label={t.prevPeriod} disabled={!canPrev} onClick={period.onPrev}>
+      <ChevronLeft className="size-4" aria-hidden />
+    </button>
+  );
+  const next = (
+    <button type="button" className={ICON_BUTTON} aria-label={t.nextPeriod} disabled={!canNext} onClick={period.onNext}>
+      <ChevronRight className="size-4" aria-hidden />
+    </button>
+  );
+  const today = period.onToday ? (
+    compact ? (
+      <button
+        type="button"
+        className={ICON_BUTTON}
+        aria-label={t.today}
+        title={t.today}
+        disabled={period.isCurrent}
+        onClick={period.onToday}
+      >
+        <CalendarCheck className="size-4" aria-hidden />
       </button>
-      {period.onToday ? (
-        <button
-          type="button"
-          className="btn-secondary min-h-11 shrink-0 px-3"
-          disabled={period.isCurrent}
-          onClick={period.onToday}
-        >
-          {t.today}
-        </button>
-      ) : null}
-      <button type="button" className={ICON_BUTTON} aria-label={t.nextPeriod} disabled={!canNext} onClick={period.onNext}>
-        <ChevronRight className="size-4" aria-hidden />
+    ) : (
+      <button type="button" className="btn-secondary min-h-11 shrink-0 px-3" disabled={period.isCurrent} onClick={period.onToday}>
+        {t.today}
       </button>
-      <div className={`min-w-0 overflow-x-clip ${fill ? 'flex-1' : ''}`.trim()}>
-        <div ref={labelRef} {...handlers} className={`flex min-w-0 ${fill ? 'justify-center' : ''} ${swipeClass}`.trim()} aria-live="polite">
-          {period.onPick ? (
-            <button
-              type="button"
-              className="truncate rounded-md px-2 py-1 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-              aria-haspopup="dialog"
-              title={t.pickPeriod}
-              onClick={period.onPick}
-            >
-              {period.label}
-            </button>
-          ) : (
-            <span className="truncate px-2 py-1 text-sm font-semibold text-foreground">{period.label}</span>
-          )}
-        </div>
+    )
+  ) : null;
+  const label = (
+    <div className={`min-w-0 overflow-x-clip ${fill || compact ? 'flex-1' : ''}`.trim()}>
+      <div
+        ref={labelRef}
+        {...handlers}
+        className={`flex min-w-0 ${fill || compact ? 'justify-center' : ''} ${swipeClass}`.trim()}
+        aria-live="polite"
+      >
+        {period.onPick ? (
+          <button
+            type="button"
+            className="truncate rounded-md px-2 py-1 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+            aria-haspopup="dialog"
+            title={t.pickPeriod}
+            onClick={period.onPick}
+          >
+            {shown}
+          </button>
+        ) : (
+          <span className="truncate px-2 py-1 text-sm font-semibold text-foreground">{shown}</span>
+        )}
       </div>
+    </div>
+  );
+  return (
+    <div role="group" aria-label={t.pickPeriod} className={`flex min-w-0 items-center gap-1 ${fill || compact ? 'w-full' : 'shrink-0'}`}>
+      {compact ? (
+        <>
+          {prev}
+          {label}
+          {next}
+          {today}
+        </>
+      ) : (
+        <>
+          {prev}
+          {today}
+          {next}
+          {label}
+        </>
+      )}
     </div>
   );
 }

@@ -8,7 +8,11 @@
   in **einer** Zeile; passt die Segmentgruppe nicht daneben, wird die Ansicht zur Auswahlliste. Mit Reitern steht der
   Zeitraum in einer eigenen Zeile. Hosts, die bisher `filterBar={<VeitFilterBar period={…} />}` nur für den Zeitraum
   gesetzt haben, nutzen `period`.
-- `resolveVeitToolShellRow` kennt `period` und liefert zusätzlich `select`.
+- `resolveVeitToolShellRow` kennt `period` und liefert zusätzlich `select`. In dieser schmalen Stufe zeigt der
+  Zeitraum „‹ Beschriftung ›“ und „Heute“ als Icon-Knopf (`VeitPeriodNav compact`); `period.shortLabel` (z. B.
+  „Dez. 2026“) ersetzt dort die Beschriftung.
+- `AppShell` (`fixed`, `viewport`): `overflow-clip` statt `overflow-hidden`. Ein Sprung zu einem Abschnitt
+  (`scrollIntoView`, z. B. `#members`) verschob vorher die ganze Hülle, und die Kopfzeile rutschte aus dem Bild.
 - `VeitPanelCard variant="add"`: so niedrig wie eine Karte ohne Bild, gedämpft, Plus in der Zeile statt großem Kreis.
   **Optik.**
 

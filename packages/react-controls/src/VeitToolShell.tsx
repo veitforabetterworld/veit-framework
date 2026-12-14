@@ -419,7 +419,8 @@ export function VeitToolShell<TTab extends string = string, TView extends string
       />
     </div>
   ) : null;
-  const periodNav = (fill: boolean) => (showPeriod ? <VeitPeriodNav period={period} t={periodTexts} fill={fill} /> : null);
+  const periodNav = (fill: boolean, compact = false) =>
+    showPeriod ? <VeitPeriodNav period={period} t={periodTexts} fill={fill} compact={compact} /> : null;
   const stacked = showTabs && showViews && row === 'stacked';
   // Ohne Reiter teilen sich Ansicht und Zeitraum eine Zeile (eine Leiste statt zwei).
   const periodInRow = showPeriod && !showTabs;
@@ -440,7 +441,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
     <div ref={rowRef as RefObject<HTMLDivElement>} className={`flex min-w-0 shrink-0 items-center gap-x-3 py-2 ${gutter}`}>
       {measureHost}
       {showViews ? <div className="flex shrink-0">{row === 'select' ? viewSelect : viewBar}</div> : null}
-      <div className="flex min-w-0 flex-1 justify-end">{periodNav(!showViews)}</div>
+      <div className="flex min-w-0 flex-1 justify-end">{periodNav(!showViews, row === 'select')}</div>
     </div>
   ) : showTabs || showViews ? (
     <div ref={rowRef as RefObject<HTMLDivElement>} className={`flex min-w-0 shrink-0 flex-wrap items-end gap-x-3 ${gutter}`}>

@@ -118,6 +118,9 @@ const { bind, offset } = useVeitSwipe({ ref, onPrev, onNext, canPrev, canNext })
 - Ein zweiter Finger bricht ab. Kein Start auf Eingabefeldern, Reglern (`role="slider"`), editierbarem Text und
   Elementen mit `data-veit-swipe-ignore` (z. B. eine waagrecht scrollende Tabelle). Waagrecht scrollende Kinder
   behalten ihr Scrollen (der Browser bricht das Wischen dann ab).
+- **Scroll-Container im Wischbereich brauchen selbst `touch-pan-y`** (auch `overflow-y-auto` und `overflow-auto`). Der
+  Browser wertet `touch-action` nur bis zum nächsten Scroll-Container aus; ohne die Klasse übernimmt Chrome auf
+  Android die waagrechte Geste dort selbst (`pointercancel`), und das Wischen geht nicht.
 - Nach einem Wisch wird der folgende Klick geschluckt (kein versehentliches Öffnen eines Eintrags).
 
 ```tsx

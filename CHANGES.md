@@ -1,5 +1,16 @@
 # Änderungen
 
+## Gruppen: Inhalte je Gruppe
+
+Nicht brechend.
+
+- `@veit/groups`: Typ `VeitGroupContentItem`, Schnittstelle „Inhalte je Gruppe“
+  (`GET <dienst>/api/v1/veit/groups/:groupId/content?sub=…`, `VEIT_GROUPS_CONTENT_PATH`). Für das Konto
+  `fetchVeitGroupContent(baseUrl, path, apiKey, groupId, sub, locale)` (5 s, Fehler → leere Liste + `error`), für
+  Dienste `registerFastifyVeitGroupsContent(app, { apiKey, path?, list })` in `@veit/groups/fastify` sowie
+  `veitGroupsBearerMatches`, `veitGroupsContentLocale`, `parseVeitGroupContent`. Siehe
+  [docs/components/gruppen.md](docs/components/gruppen.md).
+
 ## Konto: Gruppen in ZITADEL
 
 Nicht brechend.

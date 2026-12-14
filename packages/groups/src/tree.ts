@@ -6,6 +6,8 @@ import type { VeitGroup, VeitGroupMember } from './types.js';
 
 export type {
   VeitGroup,
+  VeitGroupContentItem,
+  VeitGroupContentRelation,
   VeitGroupDetail,
   VeitGroupMember,
   VeitGroupRole,

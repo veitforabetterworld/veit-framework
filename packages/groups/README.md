@@ -28,7 +28,15 @@ await registerFastifyVeitGroupsWebhook(app, { apiKey: env.VEIT_GROUPS_API_KEY, o
   `replaceGroupMembers`, `replaceUserGroups`, `deleteGroup`); `veitSyncUserGroups` (Login), `veitSyncGroup` (nächtlich),
   `veitApplyGroupsWebhook` (Webhook, gleicht bei Mitglieder-/Gruppenänderungen auch Untergruppen ab, wegen vererbter
   Admins).
-- **Typen** `VeitGroup`, `VeitGroupMember`, `VeitUserGroup`, `VeitGroupDetail`, `VeitGroupsUser`, `VeitGroupsWebhookEvent`.
+- **Inhalte je Gruppe** (was ein Dienst für eine Gruppe freigibt; das Konto zeigt es auf der Gruppenseite):
+  `GET <dienst>/api/v1/veit/groups/:groupId/content?sub=<viewer-sub>` mit `Authorization: Bearer <Schlüssel>` und
+  `Accept-Language` → `{ items: VeitGroupContentItem[] }`. Dienst: `registerFastifyVeitGroupsContent(app, { apiKey,
+  path?, list: (groupId, sub, locale, req) => items })` aus `@veit/groups/fastify` (401 ohne Schlüssel, 400 ohne `sub`,
+  `no-store`). Konto: `fetchVeitGroupContent(baseUrl, path, apiKey, groupId, sub, locale)` wirft nie, Zeitlimit 5 s,
+  Fehler → `{ items: [], error: true }`, 404 → leer ohne Fehler; Einträge werden geprüft (nur http(s)-URLs).
+  Hilfen `veitGroupsBearerMatches`, `veitGroupsContentLocale`, `parseVeitGroupContent`.
+- **Typen** `VeitGroup`, `VeitGroupMember`, `VeitUserGroup`, `VeitGroupDetail`, `VeitGroupsUser`, `VeitGroupsWebhookEvent`,
+  `VeitGroupContentItem`.
   In `VeitUserGroup` entscheidet `isMember` über den Zugriff (direkte Mitgliedschaft), `effectiveAdmin` über die
   Verwaltung; Gruppen, die man nur über eine Elterngruppe verwaltet: `role: 'admin'`, `isMember: false`.
 

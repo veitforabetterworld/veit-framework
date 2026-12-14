@@ -68,3 +68,20 @@ export type VeitGroupsWebhookEvent = {
   /** ISO-Zeitpunkt. */
   at: string;
 };
+
+/** Art der Verbindung eines Inhalts zur Gruppe: `home` = Heimatgruppe (gehört ihr), `shared` = mit ihr geteilt. */
+export type VeitGroupContentRelation = 'home' | 'shared';
+
+/**
+ * Ein Inhalt eines Dienstes, der für eine Gruppe freigegeben ist (`GET <dienst>/api/v1/veit/groups/:groupId/content`).
+ * `kind` ist der lokalisierte Typname (z. B. „Kalender“), `url` absolut (öffnet den Dienst).
+ */
+export type VeitGroupContentItem = {
+  id: string;
+  title: string;
+  kind: string;
+  url: string;
+  relation: VeitGroupContentRelation;
+  /** ISO-Zeitpunkt der letzten Änderung, falls der Dienst ihn kennt. */
+  updatedAt?: string;
+};

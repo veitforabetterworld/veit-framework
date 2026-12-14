@@ -89,3 +89,30 @@ immer seinen Text, damit es sich vom Knopf unterscheidet.
 
 Reine Logik: `veitShareTargetIsPrivate`, `veitShareTargetValid` (privat, oder Heimatgruppe unter den Gruppen),
 `veitShareTargetWithGroups(value, ids, canBeHome)`, `veitShareTargetWithHome(value, id, canBeHome)`.
+
+## Inhalte je Gruppe (`@veit/groups`, Server)
+
+Die Gruppenseite im Konto zeigt, was in allen Diensten mit der Gruppe geteilt ist. Dazu bietet jeder Dienst mit
+Gruppen-Schlüssel einen Endpunkt an; das Konto fragt alle parallel (Pfad je Dienst in `config/services.json`,
+`groupsContentPath`).
+
+```ts
+import { registerFastifyVeitGroupsContent } from '@veit/groups/fastify';
+
+await registerFastifyVeitGroupsContent(app, {
+  apiKey: env.VEIT_GROUPS_API_KEY,
+  list: async (groupId, sub, locale) => contentOfGroupVisibleTo(groupId, sub, locale), // VeitGroupContentItem[]
+});
+```
+
+| Teil | |
+|---|---|
+| Anfrage | `GET /api/v1/veit/groups/:groupId/content?sub=<viewer-sub>`, `Authorization: Bearer <Schlüssel>`, `Accept-Language` |
+| Antwort | `{ items: { id, title, kind, url, relation: 'home' \| 'shared', updatedAt? }[] }` |
+| `kind` | lokalisierter Typname („Kalender“) |
+| `url` | absolut, öffnet den Inhalt im Dienst |
+| Rechte | nur Inhalte, die `sub` sehen darf; unbekannte Gruppe oder Person: `[]` |
+
+Konto-Seite: `fetchVeitGroupContent(baseUrl, path, apiKey, groupId, sub, locale)` (Zeitlimit 5 s,
+`VEIT_GROUPS_CONTENT_TIMEOUT_MS`) wirft nie; Fehler ergeben `{ items: [], error: true }`, 404 leer ohne Fehler.
+Einträge werden geprüft und gekürzt (höchstens 200, nur http(s)-URLs).

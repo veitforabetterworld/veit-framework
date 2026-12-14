@@ -87,6 +87,7 @@ export {
   VeitToastProvider,
   useVeitToast,
   useVeitToastOptional,
+  type VeitToastAction,
   type VeitToastApi,
   type VeitToastKind,
   type VeitToastProviderProps,
@@ -443,6 +444,7 @@ export {
 } from './veitStatTile.js';
 export {
   VeitList,
+  VeitListGroup,
   VeitListItem,
   VeitMetaParts,
   type VeitListItemProps,

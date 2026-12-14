@@ -8,6 +8,8 @@ export type VeitOptionPickerItem<T extends string | number = number> = {
   swatchColor?: string;
   /** Optional leading glyph (e.g. Lucide icon) when `showSwatch` is false. */
   icon?: ReactNode;
+  /** Zweite Zeile unter der Beschriftung (gedämpft, einzeilig gekürzt), z. B. was die Wahl bewirkt. */
+  description?: ReactNode;
 };
 
 export type VeitOptionPickerDialogProps<T extends string | number = number> = {
@@ -113,7 +115,14 @@ function OptionPickerList<T extends string | number>({
                   {it.icon}
                 </span>
               ) : null}
-              <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
+              {it.description != null ? (
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{it.label}</span>
+                  <span className="truncate text-xs text-muted-foreground">{it.description}</span>
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
+              )}
             </button>
           </li>
         );

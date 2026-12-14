@@ -42,6 +42,12 @@ export type VeitStatTileProps = {
   sparkline?: ReactNode;
   /** `sm` für dichte Raster, `md` Standard, `lg` Hero-Wert mit Rahmen in `tone`. */
   size?: 'sm' | 'md' | 'lg';
+  /**
+   * Die Kachel als Filter (z. B. „Offene Forderungen“ filtert die Liste): ganze Kachel ist ein Knopf. Mit `pressed`
+   * als Umschalter (`aria-pressed`), dann in der Primärfarbe umrandet.
+   */
+  onClick?: () => void;
+  pressed?: boolean;
   locale?: string;
   texts?: Partial<VeitStatTileTexts>;
 };
@@ -97,6 +103,8 @@ export function VeitStatTile({
   badge,
   sparkline,
   size = 'md',
+  onClick,
+  pressed,
   locale,
   texts,
 }: VeitStatTileProps) {
@@ -125,11 +133,20 @@ export function VeitStatTile({
   const unitNode = unit != null ? <span className="ml-1 text-sm font-medium text-muted-foreground">{unit}</span> : null;
   const DeltaIcon = delta ? DELTA_ICON[delta.direction] : null;
 
+  const frameTone = pressed
+    ? 'border-primary bg-primary/5'
+    : size === 'lg'
+      ? LG_FRAME_TONE[tone]
+      : 'border-border bg-card';
+  const Root = onClick ? 'button' : 'div';
   return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className={`flex min-w-0 flex-col rounded-xl border ${FRAME[size]} ${padding} ${size === 'lg' ? LG_FRAME_TONE[tone] : 'border-border bg-card'}`}
+    <Root
+      {...(onClick
+        ? { type: 'button' as const, onClick, 'aria-pressed': pressed, 'aria-labelledby': labelId }
+        : { role: 'group', 'aria-labelledby': labelId })}
+      className={`flex min-w-0 flex-col rounded-xl border text-left ${FRAME[size]} ${padding} ${frameTone}${
+        onClick ? ' cursor-pointer transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring' : ''
+      }`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <p id={labelId} className={`m-0 min-w-0 font-medium wrap-break-word hyphens-auto text-muted-foreground ${size === 'lg' ? 'text-sm' : 'text-xs'}`}>
@@ -168,6 +185,6 @@ export function VeitStatTile({
       {sparkline ? <div className="mt-1 h-8 w-full min-w-0">{sparkline}</div> : null}
       {/* Lange Wörter („Rechnungen/Forderungen“) brechen in der Kachel um, statt über den Rand zu laufen. */}
       {hint ? <p className="m-0 text-xs wrap-break-word hyphens-auto text-muted-foreground">{hint}</p> : null}
-    </div>
+    </Root>
   );
 }

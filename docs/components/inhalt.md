@@ -82,3 +82,16 @@ Kopfzeile nicht verwenden (dort `account.leading` mit einem einfachen `<img>`).
 Runder Initialen-Avatar ohne Bild und ohne Klick (schmückend, `aria-hidden`; der Name steht daneben). `size`: `sm`
 (32 px), `md` (40 px, Standard, Listen), `lg` (56 px, Kopf eines Details). Initialen aus erstem und letztem Wort
 (`veitPersonInitials`, getestet). Mit Bild und Vorschau: `VeitPersonAvatarThumb`.
+
+## `useVeitToast`: Aktion im Hinweis (`@veit/react-controls`)
+
+```tsx
+const toast = useVeitToast();
+toast.show('success', t('linked'), { action: { label: t('undo'), onClick: () => void unlink(id) } });
+```
+
+- `show(kind, text, { durationMs?, action? })`: `action` (`{ label, onClick }`) steht als Textknopf rechts im
+  Hinweis, vor „Schließen“. Ein Klick führt die Aktion aus und schließt den Hinweis.
+- Gedacht für „Rückgängig“ nach einer Aktion, die eine Karte aus einer Liste entfernt (Abgleich, Ignorieren). Die
+  Dauer bleibt die des Tons (Grundregel 6); wer länger Zeit geben will, setzt `durationMs`.
+

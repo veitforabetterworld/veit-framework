@@ -181,6 +181,18 @@ ein Link (`tel:`, `mailto:`), ohne Ziel oder mit `disabled` gesperrt; `primary` 
 ]} />
 ```
 
+### `VeitListGroup`
+
+```tsx
+<VeitListGroup title="Dezember 2026" aside="+1.370,00 €">
+  {items.map((r) => <VeitListItem key={r.id} … />)}
+</VeitListGroup>
+```
+
+Gruppe einer Liste mit Kopfzeile: `title` als Überschrift (`h3`, klein, Großbuchstaben) links, `aside` (z. B. Summe)
+rechts, darunter die Zeilen als `VeitList`. Für Monatsgruppen (Rechnungen) oder Buchstabengruppen (Personen). Die
+Gruppe ist eine `section`, benannt nach dem Titel.
+
 ## `VeitEmptyState`
 
 ```tsx

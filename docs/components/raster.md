@@ -152,6 +152,7 @@ Eine Kennzahl, im `VeitGrid item="stat"` (Hero-Werte auch in `companion`).
 | `badge` | rechts neben dem Label |
 | `sparkline` | kleiner Verlauf (`h-8`, volle Breite); die Zeichnung kommt vom Host |
 | `size` | `sm` (dichte Raster), `md` (Standard), `lg` (Hero-Wert mit Rahmen in `tone`) |
+| `onClick`, `pressed` | Kachel als Filter: die ganze Kachel ist ein Knopf; mit `pressed` ein Umschalter (`aria-pressed`, Rahmen in der Primärfarbe) |
 | `locale`, `texts` | Texte (`veitStatTileTexts`: `up`, `down`, `flat`) |
 
 ### Verhalten

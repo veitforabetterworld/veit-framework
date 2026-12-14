@@ -293,3 +293,33 @@ export function VeitList({
     </div>
   );
 }
+
+/**
+ * Gruppe einer Liste mit Kopfzeile (z. B. Monat und Saldo, Buchstabe A–D): Titel links, `aside` rechts, darunter
+ * die Zeilen als `VeitList`. Der Kopf ist eine Überschrift (`h3`), die Gruppe eine benannte `section`.
+ */
+export function VeitListGroup({
+  title,
+  aside,
+  children,
+  className = '',
+}: {
+  title: ReactNode;
+  /** Wert rechts im Kopf, z. B. Summe der Gruppe. */
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className={`veit-list-group ${className}`.trim()}>
+      <div className="flex items-baseline justify-between gap-3 px-1 pt-3 pb-1 text-xs font-semibold text-muted-foreground">
+        <h3 id={headingId} className="m-0 min-w-0 truncate text-xs font-semibold uppercase tracking-wide">
+          {title}
+        </h3>
+        {aside != null ? <span className="shrink-0 tabular-nums">{aside}</span> : null}
+      </div>
+      <VeitList>{children}</VeitList>
+    </section>
+  );
+}

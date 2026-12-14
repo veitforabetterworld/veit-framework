@@ -10,6 +10,13 @@ export type VeitToastKind = VeitAlertVariant;
 export type VeitToastShowOptions = {
   /** Auto-dismiss after ms; 0 keeps the toast until it is closed. Default: see `durationMs` of the provider. */
   durationMs?: number;
+  /** Eine Aktion im Hinweis (z. B. „Rückgängig“); ein Klick führt sie aus und schließt den Hinweis. */
+  action?: VeitToastAction;
+};
+
+export type VeitToastAction = {
+  label: string;
+  onClick: () => void;
 };
 
 export type VeitToastApi = {
@@ -32,7 +39,7 @@ export type VeitToastProviderProps = {
   placement?: 'responsive' | 'top' | 'bottom';
 };
 
-type ToastItem = { id: number; kind: VeitToastKind; text: string };
+type ToastItem = { id: number; kind: VeitToastKind; text: string; action?: VeitToastAction };
 
 const DEFAULT_TEXTS: VeitToastTexts = { close: 'Schließen' };
 
@@ -75,6 +82,18 @@ function VeitToastStack({
           <div className={`flex items-start gap-2 rounded-xl border px-3 py-1 text-sm ${veitAlertToneClass[item.kind]}`}>
             <span className="pt-2">{veitAlertIcon(item.kind)}</span>
             <p className="m-0 min-w-0 flex-1 py-2 leading-snug">{item.text}</p>
+            {item.action ? (
+              <button
+                type="button"
+                className="my-0.5 shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-current underline-offset-2 hover:bg-muted hover:underline"
+                onClick={() => {
+                  item.action?.onClick();
+                  onDismiss(item.id);
+                }}
+              >
+                {item.action.label}
+              </button>
+            ) : null}
             <VeitIconButton
               variant="ghost"
               size="sm"
@@ -112,7 +131,7 @@ export function VeitToastProvider({ children, texts, durationMs, placement = 're
       const trimmed = text.trim();
       if (!trimmed) return -1;
       const id = nextId.current++;
-      setItems((prev) => [...prev, { id, kind, text: trimmed }]);
+      setItems((prev) => [...prev, { id, kind, text: trimmed, action: opts?.action }]);
       const duration = opts?.durationMs ?? durations.current?.[kind] ?? DEFAULT_DURATION[kind];
       if (duration > 0) timers.current.set(id, setTimeout(() => dismiss(id), duration));
       return id;

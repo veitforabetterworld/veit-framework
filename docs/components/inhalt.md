@@ -71,3 +71,16 @@ Code zum Lesen und Kopieren (API-Doku, Key-Beispiel, Einbettungscode).
 Rundes Profilbild (ohne Bild der Anfangsbuchstabe); ein Klick öffnet die Vorschau. `size`: `sm` (32 px) und `md`
 (40 px, Standard) in Listen, `lg` (56 px) in Köpfen, `xl` (80 px) für Profil und Kontoübersicht. Im Konto-Menü der
 Kopfzeile nicht verwenden (dort `account.leading` mit einem einfachen `<img>`).
+
+## `useVeitToast`: Aktion im Hinweis (`@veit/react-controls`)
+
+```tsx
+const toast = useVeitToast();
+toast.show('success', t('linked'), { action: { label: t('undo'), onClick: () => void unlink(id) } });
+```
+
+- `show(kind, text, { durationMs?, action? })`: `action` (`{ label, onClick }`) steht als Textknopf rechts im
+  Hinweis, vor „Schließen“. Ein Klick führt die Aktion aus und schließt den Hinweis.
+- Gedacht für „Rückgängig“ nach einer Aktion, die eine Karte aus einer Liste entfernt (Abgleich, Ignorieren). Die
+  Dauer bleibt die des Tons (Grundregel 6); wer länger Zeit geben will, setzt `durationMs`.
+

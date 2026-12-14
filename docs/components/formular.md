@@ -232,7 +232,7 @@ Hosts (Grundregel 6).
 </VeitTabbedOverlayEditDialog>
 ```
 
-## VeitOptionPickerDialog: `anchor`, `description` (`@veit/react-dialog`)
+## VeitOptionPickerDialog: `anchor`, `description`, Eintrag mit Beschreibung (`@veit/react-dialog`)
 
 ```tsx
 <VeitOptionPickerDialog … anchor={{ x: event.clientX, y: event.clientY }} description={t('insertHere')} />
@@ -255,3 +255,22 @@ Die Grenze ist eine eigene Konstante, weil `@veit/react-dialog` nicht von `@veit
 `@veit/react-controls` prüft, dass sie gleich `VEIT_CONTAINER_STAGE_MEDIUM_PX` ist. Die Sheet-Form selbst folgt der
 Grenze von `VeitDialog variant="responsive"` (640 px); zwischen 640 und 700 px erscheint die Auswahl deshalb
 zentriert statt als Sheet.
+
+### Eintrag mit Beschreibung
+
+```tsx
+<VeitOptionPickerDialog<CaptureKind>
+  title={t('captureReceipt')}
+  items={[
+    { value: 'photo', label: t('takePhoto'), description: t('takePhotoHint'), icon: <Camera className="size-4" /> },
+    { value: 'file', label: t('uploadFile'), description: t('uploadFileHint'), icon: <Upload className="size-4" /> },
+  ]}
+  value={null}
+  onSelect={pick}
+  …
+/>
+```
+
+`description` je Eintrag steht als zweite, gedämpfte Zeile unter der Beschriftung (einzeilig, gekürzt). So wird die
+Auswahl zum Aktions-Sheet („Beleg erfassen“: Foto, Datei, Ausgangsrechnung …), ohne eigenes Sheet im Host.
+

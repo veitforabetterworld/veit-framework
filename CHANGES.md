@@ -1,5 +1,12 @@
 # Änderungen
 
+## Designvorlagen: Plenivo Rechnungen
+
+- `VeitOptionPickerDialog`: Einträge haben optional `description` (zweite, gedämpfte Zeile). Damit dient die Auswahl
+  als Aktions-Sheet mit Erklärung je Wahl. Nicht brechend.
+- `VeitListGroup`: Gruppe einer Liste mit Kopfzeile (Titel, Wert rechts), z. B. Monatsgruppen mit Saldo. Neu.
+- `useVeitToast().show(…, { action })`: Hinweis mit einer Aktion (z. B. „Rückgängig“); neuer Typ `VeitToastAction`.
+  Nicht brechend.
 
 
 ## Werkzeugrahmen: eine Leiste für Ansicht und Zeitraum, ruhigere „Neu“-Karte

@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { AuthService } from '@veit/auth-server';
 import { registerFastifyAuth } from '@veit/auth-server/fastify';
-import { oidcOptionsFromEnv, registerFastifyOidc, rolesOf, safeNext } from './index.js';
+import { oidcOptionsFromEnv, registerFastifyOidc, rolesByOrg, rolesOf, safeNext, type OidcLoginRoles } from './index.js';
 
 const CLIENT = 'client-1';
 const SECRET = 'secret-1';
@@ -85,6 +85,7 @@ describe('registerFastifyOidc', () => {
   const signedIn: Array<Record<string, unknown>> = [];
   const idpLogouts: Array<Record<string, unknown>> = [];
   const hooks: string[] = [];
+  const logins: OidcLoginRoles[] = [];
 
   before(async () => {
     idp = await fakeIdp();
@@ -115,7 +116,10 @@ describe('registerFastifyOidc', () => {
       postLogoutRedirectUri: 'http://app.test/',
       deniedPath: '/anmelden',
       allowInsecureIssuer: true,
-      onLogin: (user) => void hooks.push(String(user.id)),
+      onLogin: (user, _claims, _req, login) => {
+        hooks.push(String(user.id));
+        logins.push(login);
+      },
     });
     await app.ready();
   });
@@ -154,6 +158,7 @@ describe('registerFastifyOidc', () => {
       { subject: 'sub-ada', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'Lovelace', pictureUrl: 'https://account.test/assets/ada.png', locale: 'de-CH', isAdmin: true, roles: ['admin'], sid: 'sid-1' },
     );
     assert.deepEqual(hooks, ['7']);
+    assert.deepEqual(logins.at(-1), { roles: ['admin'], rolesByOrg: { o1: ['admin'] } });
   });
 
   it('lehnt fremde Ziele, falschen State und fehlende Rollen ab', async () => {
@@ -233,6 +238,20 @@ describe('Hilfen', () => {
   it('rolesOf liest den Rollen-Claim von ZITADEL', () => {
     assert.deepEqual(rolesOf({ 'urn:zitadel:iam:org:project:roles': { admin: {}, user: {} } }), ['admin', 'user']);
     assert.deepEqual(rolesOf({}), []);
+  });
+  it('rolesByOrg behält die Organisation', () => {
+    const claims = {
+      'urn:zitadel:iam:org:project:roles': { member: { g1: 'a.test', g2: 'b.test' }, admin: { g1: 'a.test' } },
+      'urn:zitadel:iam:org:project:42:roles': { member: { g3: 'c.test' } },
+    };
+    assert.deepEqual(rolesByOrg(claims), { g1: ['admin', 'member'], g2: ['member'] });
+    assert.deepEqual(rolesByOrg(claims, 'urn:zitadel:iam:org:project:42:roles'), { g3: ['member'] });
+    assert.deepEqual(rolesOf(claims), ['member', 'admin'], 'rolesOf bleibt unverändert');
+    assert.deepEqual(rolesByOrg({}), {});
+    assert.deepEqual(rolesByOrg({ 'urn:zitadel:iam:org:project:roles': { admin: {}, user: null, x: ['o'] } }), {});
+    const odd = rolesByOrg(JSON.parse('{"urn:zitadel:iam:org:project:roles":{"member":{"__proto__":"x","constructor":"y"}}}'));
+    assert.deepEqual(Object.keys(odd).sort(), ['__proto__', 'constructor']);
+    assert.equal(Object.getPrototypeOf(odd), Object.prototype);
   });
   it('oidcOptionsFromEnv: Werte der Instanz, ohne sie null außer in Produktion', () => {
     const env = { SSO_ISSUER: 'https://account.plenivo.de', SSO_CLIENT_ID: 'id', SSO_CLIENT_SECRET: ' geheim ' };

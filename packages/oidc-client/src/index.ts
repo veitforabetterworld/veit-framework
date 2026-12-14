@@ -45,8 +45,11 @@ export type FastifyOidcOptions = {
   deniedPath?: string;
   /** Extra scopes, e.g. `urn:zitadel:iam:user:resourceowner`. */
   scopes?: readonly string[];
-  /** Called after each login with the claims of the ID token, e.g. to mirror organisations. May throw. */
-  onLogin?: (user: AuthUserRecord, claims: Record<string, unknown>, req: FastifyRequest) => Promise<void> | void;
+  /**
+   * Called after each login with the claims of the ID token, e.g. to mirror organisations or to sync groups
+   * (`veitSyncUserGroups` from `@veit/groups`). `login` holds the roles of `roleClaim`, also per organisation. May throw.
+   */
+  onLogin?: (user: AuthUserRecord, claims: Record<string, unknown>, req: FastifyRequest, login: OidcLoginRoles) => Promise<void> | void;
   /** Label of the session in the session list (like registerFastifyAuth `deviceName`). */
   deviceName?: (req: FastifyRequest) => string | null;
   /** Only for development and tests: allows an `http://` issuer. */
@@ -85,6 +88,26 @@ export function rolesOf(claims: Record<string, unknown>, claim = ROLE_CLAIM): st
   const value = claims[claim];
   return value && typeof value === 'object' ? Object.keys(value as Record<string, unknown>) : [];
 }
+
+/**
+ * The roles per organisation: `{ admin: { <orgA>: <domain> }, member: { <orgA>: …, <orgB>: … } }` →
+ * `{ orgA: ['admin', 'member'], orgB: ['member'] }` (roles sorted). With a group project claim (e.g.
+ * `urn:zitadel:iam:org:project:<projectId>:roles`) these are the groups of the person with their role.
+ */
+export function rolesByOrg(claims: Record<string, unknown>, claim = ROLE_CLAIM): Record<string, string[]> {
+  const value = claims[claim];
+  const out = new Map<string, string[]>();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  for (const [role, orgs] of Object.entries(value as Record<string, unknown>)) {
+    if (!orgs || typeof orgs !== 'object' || Array.isArray(orgs)) continue;
+    for (const orgId of Object.keys(orgs as Record<string, unknown>)) out.set(orgId, [...(out.get(orgId) ?? []), role]);
+  }
+  // fromEntries legt eigene Eigenschaften an, auch für Schlüssel wie `__proto__` aus JSON.
+  return Object.fromEntries([...out].map(([orgId, roles]) => [orgId, roles.sort()]));
+}
+
+/** Roles of a login, passed to `onLogin`. `roles` like `rolesOf`, `rolesByOrg` keeps the organisation. */
+export type OidcLoginRoles = { roles: string[]; rolesByOrg: Record<string, string[]> };
 
 type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number };
 
@@ -227,7 +250,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
         },
         info(req),
       );
-      await options.onLogin?.(user, claims, req);
+      await options.onLogin?.(user, claims, req, { roles, rolesByOrg: rolesByOrg(claims, roleClaim) });
       auth.setSession(req, reply, session);
     } catch (error) {
       if (isAuthError(error)) return denied(reply, error.code.replace(/^auth\./, ''));

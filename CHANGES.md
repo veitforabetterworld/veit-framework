@@ -1,5 +1,20 @@
 # Änderungen
 
+## Gruppen aus dem Konto
+
+Nicht brechend (neue Pakete, zusätzliche Exporte und ein zusätzliches Argument).
+
+- Neu `@veit/groups` (Server): Client der Dienst-API des Kontos (`createVeitGroupsClient`, Zeitlimit, Fehlerklassen),
+  Webhook-Prüfung `verifyVeitGroupsWebhook` (konstante Zeit) und Fastify-Route `registerFastifyVeitGroupsWebhook`,
+  Baum-Hilfen `veitGroupPath`, `veitGroupTree`, `veitEffectiveAdmins` (auch für den Browser unter `@veit/groups/tree`),
+  Projektion ohne DB-Bindung (`VeitGroupsProjectionStore`, `veitSyncUserGroups`, `veitApplyGroupsWebhook`). Siehe
+  [packages/groups/README.md](packages/groups/README.md).
+- Neu `@veit/react-groups`: `VeitGroupBadge`, `VeitGroupPicker`, `VeitShareTarget` (Privat oder Heimatgruppe + weitere
+  Gruppen), Texte `veitGroupsTexts`. Siehe [docs/components/gruppen.md](docs/components/gruppen.md). Hosts tragen das
+  Paket in `@source` ein und nehmen `@veit/groups` in `build:deps` auf.
+- `@veit/oidc-client`: neu `rolesByOrg(claims, claim?)` → `{ <orgId>: string[] }`; `onLogin` bekommt als viertes
+  Argument `{ roles, rolesByOrg }`. `rolesOf` unverändert.
+
 ## Designvorlagen: Plenivo Rechnungen
 
 - `VeitOptionPickerDialog`: Einträge haben optional `description` (zweite, gedämpfte Zeile). Damit dient die Auswahl

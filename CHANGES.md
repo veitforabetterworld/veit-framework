@@ -1,5 +1,19 @@
 # Änderungen
 
+## Konto: Gruppen in ZITADEL
+
+Nicht brechend.
+
+- `@veit/zitadel`: `orgs.get`, `orgs.rename`, `orgs.remove`, `orgs.metadata`, `orgs.setMetadata`, `orgs.removeMetadata`,
+  `projects.grants`, `projects.updateGrant`, `grants.ofProject` (User-Grants eines Projekts über alle freigegebenen
+  Organisationen, `withGranted`) und die Typen `ZitadelOrg`, `ZitadelProjectGrant`, `ZitadelUserGrant`. Grundlage der
+  Gruppen im zentralen Konto (Gruppe = Organisation mit Metadaten, Mitgliedschaft = User-Grant im Projekt `gruppen`).
+- `@veit/groups`: `VeitUserGroup.isMember` (direkt Mitglied; optional, der Client setzt es immer, Standard `true`).
+  Zugriff über `isMember`, Verwaltung über `effectiveAdmin`; nur über eine Elterngruppe verwaltete Gruppen kommen mit
+  `role: 'admin'`, `isMember: false`.
+- `VeitSectionLayout`: neu `back={{ path, label }}` (nur `routes`) für Unterseiten eines Abschnitts (Detail eines
+  Eintrags): Zurück führt in jeder Stufe dorthin statt zur Übersicht.
+
 ## Gruppen aus dem Konto
 
 Nicht brechend (neue Pakete, zusätzliche Exporte und ein zusätzliches Argument).

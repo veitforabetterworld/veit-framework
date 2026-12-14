@@ -29,5 +29,7 @@ await registerFastifyVeitGroupsWebhook(app, { apiKey: env.VEIT_GROUPS_API_KEY, o
   `veitApplyGroupsWebhook` (Webhook, gleicht bei Mitglieder-/Gruppenänderungen auch Untergruppen ab, wegen vererbter
   Admins).
 - **Typen** `VeitGroup`, `VeitGroupMember`, `VeitUserGroup`, `VeitGroupDetail`, `VeitGroupsUser`, `VeitGroupsWebhookEvent`.
+  In `VeitUserGroup` entscheidet `isMember` über den Zugriff (direkte Mitgliedschaft), `effectiveAdmin` über die
+  Verwaltung; Gruppen, die man nur über eine Elterngruppe verwaltet: `role: 'admin'`, `isMember: false`.
 
 React-Bausteine: `@veit/react-groups` ([docs/components/gruppen.md](../../docs/components/gruppen.md)).

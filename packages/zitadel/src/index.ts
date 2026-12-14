@@ -1,7 +1,8 @@
 /**
- * Thin client for the ZITADEL APIs the central account (veit-konto), the account migration and hosts with
- * organisations (plenivo) use. JSON over HTTP (grpc-gateway), v2 wherever it exists, management v1 for projects and
- * grants. Every call authenticates as a service user (personal access token from `STATE_DIR/keys`).
+ * Thin client for the ZITADEL APIs the central account (veit-konto, including its groups: organisations with metadata
+ * and grants on a shared project), the account migration and hosts with organisations (plenivo) use. JSON over HTTP
+ * (grpc-gateway), v2 wherever it exists, management v1 for projects, grants and organisation metadata. Every call
+ * authenticates as a service user (personal access token from `STATE_DIR/keys`).
  *
  *   const z = createZitadelClient({ baseUrl: 'https://account.plenivo.de', token: () => readPat() });
  *   const { userId } = await z.users.addHuman({ username, profile, email: { email, isVerified: true }, hashedPassword: { hash } });
@@ -232,6 +233,52 @@ export function createZitadelClient(options: ZitadelClientOptions) {
             queries: [{ nameQuery: { name, method: 'TEXT_QUERY_METHOD_EQUALS' } }],
           })
         ).result ?? [],
+      /** The organisation `orgId` (management API, `orgs/me` in its context); null if it does not exist. */
+      get: async (orgId: string) => {
+        try {
+          return (await call<{ org?: ZitadelOrg }>('GET', '/management/v1/orgs/me', undefined, { orgId })).org ?? null;
+        } catch (error) {
+          if (error instanceof ZitadelError && error.notFound) return null;
+          throw error;
+        }
+      },
+      /** New name (names are unique in the instance: `alreadyExists` on a clash). "Nothing changed" is not an error. */
+      rename: async (orgId: string, name: string) => {
+        try {
+          await call('PUT', '/management/v1/orgs/me', { name }, { orgId });
+        } catch (error) {
+          if (error instanceof ZitadelError && error.grpcCode === 9 && !error.alreadyExists) return;
+          throw error;
+        }
+      },
+      /** Removes the organisation with its user grants and project grants; a missing one is not an error. */
+      remove: async (orgId: string) => {
+        try {
+          await call('DELETE', '/management/v1/orgs/me', undefined, { orgId });
+        } catch (error) {
+          if (!(error instanceof ZitadelError && error.notFound)) throw error;
+        }
+      },
+      /** Metadata of the organisation, values decoded (UTF-8). */
+      metadata: async (orgId: string): Promise<Record<string, string>> => {
+        const res = await call<{ result?: Array<{ key: string; value?: string }> }>(
+          'POST',
+          '/management/v1/metadata/_search',
+          { query: { limit: 1000 } },
+          { orgId },
+        );
+        return Object.fromEntries((res.result ?? []).map((m) => [m.key, m.value ? fromBase64(m.value) : '']));
+      },
+      setMetadata: (orgId: string, key: string, value: string) =>
+        call('POST', `/management/v1/metadata/${encodeURIComponent(key)}`, { value: toBase64(value) }, { orgId }),
+      /** Removes one metadata entry; a missing one is not an error. */
+      removeMetadata: async (orgId: string, key: string) => {
+        try {
+          await call('DELETE', `/management/v1/metadata/${encodeURIComponent(key)}`, undefined, { orgId });
+        } catch (error) {
+          if (!(error instanceof ZitadelError && error.notFound)) throw error;
+        }
+      },
     },
 
     projects: {
@@ -269,6 +316,13 @@ export function createZitadelClient(options: ZitadelClientOptions) {
         call<{ clientSecret: string }>('POST', `/management/v1/projects/${projectId}/apps/${appId}/oidc_config/_generate_client_secret`, {}, { orgId }),
       grantToOrg: (orgId: string, projectId: string, grantedOrgId: string, roleKeys: string[]) =>
         call<{ grantId: string }>('POST', `/management/v1/projects/${projectId}/grants`, { grantedOrgId, roleKeys }, { orgId }),
+      /** Project grants of a project owned by `orgId` (one per granted organisation). */
+      grants: async (orgId: string, projectId: string) =>
+        (
+          await call<{ result?: ZitadelProjectGrant[] }>('POST', `/management/v1/projects/${projectId}/grants/_search`, { query: { limit: 1000 } }, { orgId })
+        ).result ?? [],
+      updateGrant: (orgId: string, projectId: string, grantId: string, roleKeys: string[]) =>
+        call('PUT', `/management/v1/projects/${projectId}/grants/${grantId}`, { roleKeys }, { orgId }),
     },
 
     grants: {
@@ -285,8 +339,70 @@ export function createZitadelClient(options: ZitadelClientOptions) {
       update: (orgId: string, userId: string, grantId: string, roleKeys: string[]) =>
         call('PUT', `/management/v1/users/${userId}/grants/${grantId}`, { roleKeys }, { orgId }),
       remove: (orgId: string, userId: string, grantId: string) => call('DELETE', `/management/v1/users/${userId}/grants/${grantId}`, undefined, { orgId }),
+      /**
+       * User grants on a project owned by `ownerOrgId`, optionally only of one person. Without `grantedOrgId` in every
+       * organisation the project is granted to (`withGranted`), with it only in that organisation. Reads all pages.
+       */
+      ofProject: async (ownerOrgId: string, projectId: string, filter: { userId?: string; grantedOrgId?: string } = {}) => {
+        const limit = 1000;
+        const all: ZitadelUserGrant[] = [];
+        for (let offset = 0; ; offset += limit) {
+          const res = await call<{ result?: ZitadelUserGrant[] }>(
+            'POST',
+            '/management/v1/users/grants/_search',
+            {
+              query: { offset: String(offset), limit },
+              queries: [
+                { projectIdQuery: { projectId } },
+                ...(filter.grantedOrgId ? [] : [{ withGrantedQuery: { withGranted: true } }]),
+                ...(filter.userId ? [{ userIdQuery: { userId: filter.userId } }] : []),
+              ],
+            },
+            { orgId: filter.grantedOrgId ?? ownerOrgId },
+          );
+          const page = res.result ?? [];
+          all.push(...page);
+          if (page.length < limit) return all;
+        }
+      },
     },
   };
 }
+
+const toBase64 = (value: string) => Buffer.from(value, 'utf8').toString('base64');
+const fromBase64 = (value: string) => Buffer.from(value, 'base64').toString('utf8');
+
+/** An organisation as the management API returns it. */
+export type ZitadelOrg = { id: string; name: string; state?: string; details?: { creationDate?: string; changeDate?: string } };
+
+/** A project grant (project shared with another organisation). */
+export type ZitadelProjectGrant = {
+  grantId: string;
+  grantedOrgId: string;
+  grantedOrgName?: string;
+  grantedRoleKeys?: string[];
+  projectId?: string;
+  state?: string;
+  details?: { creationDate?: string; changeDate?: string };
+};
+
+/** A user grant (roles of a person in a project, in one organisation) with the person's display data. */
+export type ZitadelUserGrant = {
+  id: string;
+  userId: string;
+  roleKeys?: string[];
+  projectId?: string;
+  projectGrantId?: string;
+  /** Organisation the grant belongs to (for a granted project: the granted organisation). */
+  orgId?: string;
+  orgName?: string;
+  email?: string;
+  displayName?: string;
+  firstName?: string;
+  lastName?: string;
+  preferredLoginName?: string;
+  state?: string;
+  details?: { creationDate?: string; changeDate?: string };
+};
 
 export type ZitadelClient = ReturnType<typeof createZitadelClient>;

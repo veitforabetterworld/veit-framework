@@ -100,6 +100,7 @@ Datenschutz). Ersetzt die geplanten VeitSettingsNav/VeitSettingsLayout (K4).
 | `mode` | `anchor` (Standard): alle Kinder auf einer Seite, Kinder tragen die gleiche `id`. `routes`: Kinder sind der aktive Abschnitt. |
 | `narrow` | Kompakt: `hub` (Standard bei `routes`) oder `select` (Standard bei `anchor`). |
 | `active`, `onNavigate`, `hubPath` | Nur `routes`: aktiver Abschnitt, Navigation ohne Seitenwechsel, Ziel von „Zurück“ ohne `overview`-Abschnitt. |
+| `back` | Nur `routes`: `{ path, label }` für eine Unterseite im aktiven Abschnitt (Detail eines Eintrags, z. B. `/konto/gruppen/:id`). Zurück führt in jeder Stufe dorthin, als eigene Zeile „← `label`“ über dem Inhalt (auch kompakt statt zur Übersicht). |
 | `header` | Über der Abschnittsliste (breit) bzw. der Übersichtsliste (kompakt). |
 | `asideExtra` | Unter der Abschnittsliste (breit), sonst nach dem Inhalt. |
 | `minSections` | `anchor`: darunter keine Navigation unter „breit“ (Standard 4). |

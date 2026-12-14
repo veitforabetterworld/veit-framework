@@ -125,3 +125,85 @@ describe('ZITADEL-Client gegen eine echte Instanz', { skip: url && pat ? false :
     await zh.users.removeAvatar(org, userId).catch((e: unknown) => assert.ok(e instanceof ZitadelError));
   });
 });
+
+describe('ZITADEL-Client ohne Instanz (Anfragen)', () => {
+  type Seen = { method: string; path: string; body: unknown; org: string | undefined };
+  function fake(reply: (s: Seen) => { status?: number; json?: unknown }) {
+    const seen: Seen[] = [];
+    const z = createZitadelClient({
+      baseUrl: 'https://konto.example/',
+      token: 't',
+      fetch: async (input, init) => {
+        const headers = init?.headers as Record<string, string>;
+        const s: Seen = {
+          method: String(init?.method),
+          path: String(input).replace('https://konto.example', ''),
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+          org: headers['x-zitadel-orgid'],
+        };
+        seen.push(s);
+        const r = reply(s);
+        return new Response(JSON.stringify(r.json ?? {}), { status: r.status ?? 200 });
+      },
+    });
+    return { z, seen };
+  }
+
+  it('Metadaten einer Organisation: Base64 hin und zurück', async () => {
+    const { z, seen } = fake((s) => (s.path.endsWith('_search') ? { json: { result: [{ key: 'display_name', value: Buffer.from('Kasse ä').toString('base64') }] } } : {}));
+    assert.deepEqual(await z.orgs.metadata('o1'), { display_name: 'Kasse ä' });
+    await z.orgs.setMetadata('o1', 'parent_group_id', '42');
+    assert.equal(seen[1].path, '/management/v1/metadata/parent_group_id');
+    assert.deepEqual(seen[1].body, { value: Buffer.from('42').toString('base64') });
+    assert.equal(seen[1].org, 'o1');
+  });
+
+  it('Fehlende Organisation, Metadaten oder „nichts geändert“ sind kein Fehler', async () => {
+    const { z } = fake((s) =>
+      s.method === 'PUT' ? { status: 400, json: { code: 9, message: 'no changes' } } : { status: 404, json: { code: 5, message: 'not found' } },
+    );
+    assert.equal(await z.orgs.get('x'), null);
+    await z.orgs.remove('x');
+    await z.orgs.removeMetadata('x', 'k');
+    await z.orgs.rename('x', 'Gleich');
+  });
+
+  it('Namenskonflikt beim Umbenennen bleibt ein Fehler', async () => {
+    const { z } = fake(() => ({ status: 409, json: { code: 6, message: 'exists' } }));
+    await assert.rejects(z.orgs.rename('x', 'Doppelt'), (e: unknown) => e instanceof ZitadelError && e.alreadyExists);
+  });
+
+  it('User-Grants eines Projekts über alle freigegebenen Organisationen bzw. in einer', async () => {
+    const { z, seen } = fake(() => ({ json: { result: [{ id: 'g1', userId: 'u1', orgId: 'a' }, { id: 'g2', userId: 'u1', orgId: 'b' }] } }));
+    const all = await z.grants.ofProject('home', 'p1', { userId: 'u1' });
+    assert.equal(all.length, 2);
+    assert.equal(seen[0].org, 'home');
+    assert.deepEqual((seen[0].body as { queries: unknown[] }).queries, [
+      { projectIdQuery: { projectId: 'p1' } },
+      { withGrantedQuery: { withGranted: true } },
+      { userIdQuery: { userId: 'u1' } },
+    ]);
+    await z.grants.ofProject('home', 'p1', { grantedOrgId: 'b' });
+    assert.equal(seen[1].org, 'b');
+    assert.deepEqual((seen[1].body as { queries: unknown[] }).queries, [{ projectIdQuery: { projectId: 'p1' } }]);
+  });
+
+  it('User-Grants: liest alle Seiten', async () => {
+    let calls = 0;
+    const { z } = fake(() => {
+      calls++;
+      const n = calls === 1 ? 1000 : 3;
+      return { json: { result: Array.from({ length: n }, (_, i) => ({ id: `g${calls}-${i}`, userId: 'u' })) } };
+    });
+    assert.equal((await z.grants.ofProject('home', 'p1')).length, 1003);
+    assert.equal(calls, 2);
+  });
+
+  it('Projekt-Grants suchen und Rollen ändern', async () => {
+    const { z, seen } = fake(() => ({ json: { result: [{ grantId: 'pg', grantedOrgId: 'o' }] } }));
+    assert.equal((await z.projects.grants('home', 'p1'))[0].grantId, 'pg');
+    await z.projects.updateGrant('home', 'p1', 'pg', ['member', 'admin']);
+    assert.equal(seen[1].path, '/management/v1/projects/p1/grants/pg');
+    assert.deepEqual(seen[1].body, { roleKeys: ['member', 'admin'] });
+  });
+});

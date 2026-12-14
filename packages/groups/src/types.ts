@@ -25,10 +25,17 @@ export type VeitGroupMember = {
 export type VeitGroupRole = 'admin' | 'member';
 
 /**
- * Gruppe aus Sicht einer Person: `role` ist die direkte Rolle, `effectiveAdmin` gilt auch, wenn die Person Admin einer
- * Elterngruppe ist (Admin wird nach unten vererbt, Mitgliedschaft nicht).
+ * Gruppe aus Sicht einer Person. Zugriff entscheidet `isMember` (direkte Mitgliedschaft), Verwaltung `effectiveAdmin`
+ * (gilt auch, wenn die Person Admin einer Elterngruppe ist: Admin wird nach unten vererbt, Mitgliedschaft nicht).
+ * `role` ist die direkte Rolle; Gruppen, die die Person nur über eine Elterngruppe verwaltet, kommen mit
+ * `role: 'admin'`, `isMember: false`, `effectiveAdmin: true`.
  */
-export type VeitUserGroup = VeitGroup & { role: VeitGroupRole; effectiveAdmin: boolean };
+export type VeitUserGroup = VeitGroup & {
+  role: VeitGroupRole;
+  effectiveAdmin: boolean;
+  /** Direkt Mitglied; fehlt der Wert (ältere Konten), gilt `true`. Der Client setzt ihn immer. */
+  isMember?: boolean;
+};
 
 /** `GET /service/groups/:id`. `effectiveAdmins`: `sub` aller direkten und vererbten Admins. */
 export type VeitGroupDetail = {

@@ -29,7 +29,7 @@ export async function veitSyncUserGroups(
   sub: string,
 ): Promise<VeitUserGroup[]> {
   const groups = await client.userGroups(sub);
-  await store.upsertGroups(groups.map(({ role: _role, effectiveAdmin: _admin, ...group }) => group));
+  await store.upsertGroups(groups.map(({ role: _role, effectiveAdmin: _admin, isMember: _member, ...group }) => group));
   await store.replaceUserGroups(sub, groups);
   return groups;
 }

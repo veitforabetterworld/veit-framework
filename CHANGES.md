@@ -8,6 +8,8 @@ Nicht brechend.
   `projects.grants`, `projects.updateGrant`, `grants.ofProject` (User-Grants eines Projekts über alle freigegebenen
   Organisationen, `withGranted`) und die Typen `ZitadelOrg`, `ZitadelProjectGrant`, `ZitadelUserGrant`. Grundlage der
   Gruppen im zentralen Konto (Gruppe = Organisation mit Metadaten, Mitgliedschaft = User-Grant im Projekt `gruppen`).
+- `VeitSectionLayout`: neu `back={{ path, label }}` (nur `routes`) für Unterseiten eines Abschnitts (Detail eines
+  Eintrags): Zurück führt in jeder Stufe dorthin statt zur Übersicht.
 
 ## Gruppen aus dem Konto
 

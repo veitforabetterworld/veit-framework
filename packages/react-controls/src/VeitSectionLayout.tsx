@@ -70,6 +70,11 @@ export type VeitSectionLayoutProps = {
   onNavigate?: (path: string, id: string) => void;
   /** Nur `routes` + `hub`: Ziel von „Zurück“, wenn kein Abschnitt `overview` ist. */
   hubPath?: string;
+  /**
+   * Nur `routes`: Unterseite innerhalb des aktiven Abschnitts (z. B. Detail `/konto/gruppen/:id` unter „Gruppen“).
+   * Zurück führt dann in jeder Stufe zu `path` (eigene Zeile „← label“ über dem Inhalt), kompakt statt zur Übersicht.
+   */
+  back?: { path: string; label: string };
   /** Über der Abschnittsliste (breit) bzw. der Übersichtsliste (kompakt), z. B. Avatar und Name. */
   header?: ReactNode;
   /** Unter der Abschnittsliste (breit), sonst nach dem Inhalt, z. B. „Datenauskunft anfordern“. */
@@ -148,6 +153,7 @@ export function VeitSectionLayout({
   active,
   onNavigate,
   hubPath,
+  back: subBack,
   header,
   asideExtra,
   minSections = VEIT_SECTION_MIN_SECTIONS,
@@ -344,12 +350,13 @@ export function VeitSectionLayout({
   });
   const { className: swipeClass, ...swipeHandlers } = bind;
 
+  const routeBack = mode === 'routes' ? (subBack ?? null) : null;
   const back = () => {
     if (mode === 'anchor') {
       closeSection();
       return;
     }
-    const target = overview?.path ?? hubPath;
+    const target = routeBack?.path ?? overview?.path ?? hubPath;
     if (target && onNavigate) onNavigate(target, overview?.id ?? '');
     else if (target) window.location.assign(target);
     else window.history.back();
@@ -357,15 +364,16 @@ export function VeitSectionLayout({
 
   // Zurück als Icon-Knopf vor dem Titel des ersten Panels im Abschnitt (spart die eigene Zeile darüber).
   const hubOwner = useMemo<{ current: string | null }>(() => ({ current: null }), [subpageId]);
+  const backLabel = routeBack?.label ?? overview?.label ?? texts.backToOverview;
   const hubBack: VeitSectionBack | null =
-    subpageId != null
+    subpageId != null && routeBack == null
       ? {
           owner: hubOwner,
           button: (
             <VeitBackButton
               onBack={back}
               ariaLabel={texts.backToOverview}
-              title={overview?.label ?? texts.backToOverview}
+              title={backLabel}
               icon={<ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />}
               className="-ms-2 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11"
             />
@@ -376,6 +384,26 @@ export function VeitSectionLayout({
   useVeitIsomorphicLayoutEffect(() => {
     setHubBackClaimed(subpageId != null && hubOwner.current != null);
   });
+  // Unterseite (`back`): Zurück in jeder Stufe als eigene Zeile über dem Inhalt (lädt der Inhalt nach, stünde ein Pfeil
+  // im ersten Panel erst später fest).
+  const routeBackRow =
+    routeBack != null ? (
+      <VeitBackButton
+        onBack={back}
+        ariaLabel={routeBack.label}
+        label={routeBack.label}
+        className="-ml-2 self-start rounded-lg px-2 py-1 text-sm text-primary hover:bg-muted"
+      />
+    ) : null;
+  const routed = (node: ReactNode) =>
+    routeBack != null ? (
+      <>
+        {routeBackRow}
+        {node}
+      </>
+    ) : (
+      node
+    );
 
   // ---- Inhalt ----
   const content = useMemo(() => {
@@ -465,7 +493,7 @@ export function VeitSectionLayout({
             {sideNav}
             {asideExtra}
           </aside>
-          <div className="flex min-w-0 flex-col gap-6">{content}</div>
+          <div className="flex min-w-0 flex-col gap-6">{routed(content)}</div>
         </div>
       </div>
     );
@@ -488,7 +516,7 @@ export function VeitSectionLayout({
           />
         </div>
         <div className="mt-6 flex min-w-0 flex-col gap-6">
-          {content}
+          {routed(content)}
           {asideExtra}
         </div>
       </div>
@@ -510,7 +538,7 @@ export function VeitSectionLayout({
           />
         </div>
         <div className="mt-3 flex min-w-0 flex-col gap-6">
-          {content}
+          {routed(content)}
           {asideExtra}
         </div>
       </div>
@@ -540,8 +568,8 @@ export function VeitSectionLayout({
           {hubBackClaimed ? null : (
             <VeitBackButton
               onBack={back}
-              ariaLabel={texts.backToOverview}
-              label={overview?.label ?? texts.backToOverview}
+              ariaLabel={routeBack?.label ?? texts.backToOverview}
+              label={backLabel}
               className="-ml-2 self-start rounded-lg px-2 py-1 text-sm text-primary hover:bg-muted"
             />
           )}
@@ -553,7 +581,7 @@ export function VeitSectionLayout({
 
   return (
     <div ref={rootRef} className={`${root} flex flex-col gap-6`}>
-      {content}
+      {routed(content)}
       {asideExtra}
     </div>
   );

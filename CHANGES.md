@@ -1,6 +1,17 @@
 # Änderungen
 
 
+
+## Werkzeugrahmen: eine Leiste für Ansicht und Zeitraum, ruhigere „Neu“-Karte
+
+- `VeitToolShell`: neue Prop `period` (`VeitFilterBarPeriod`). Ohne Reiter stehen Ansicht und Zeitraum „‹ Heute ›“
+  in **einer** Zeile; passt die Segmentgruppe nicht daneben, wird die Ansicht zur Auswahlliste. Mit Reitern steht der
+  Zeitraum in einer eigenen Zeile. Hosts, die bisher `filterBar={<VeitFilterBar period={…} />}` nur für den Zeitraum
+  gesetzt haben, nutzen `period`.
+- `resolveVeitToolShellRow` kennt `period` und liefert zusätzlich `select`.
+- `VeitPanelCard variant="add"`: so niedrig wie eine Karte ohne Bild, gedämpft, Plus in der Zeile statt großem Kreis.
+  **Optik.**
+
 ## Designvorlagen: Nachzug-Lücken
 
 - `VeitFilterBar`: `sort.variant: 'segmented'` nur in der Stufe `inline`, sonst Auswahlliste.

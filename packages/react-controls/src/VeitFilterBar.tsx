@@ -215,7 +215,7 @@ function Bar({
         {shown(chips) ? <div ref={measure('chips')} className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div> : null}
         {has.filters ? <div ref={measure('filters')} className="flex w-max items-center gap-2">{filters}</div> : null}
         {has.sort ? <div ref={measure('sort')} className="w-max">{sortControl(undefined, true)}</div> : null}
-        {period ? <div ref={measure('period')} className="w-max"><PeriodNav period={period} t={t} /></div> : null}
+        {period ? <div ref={measure('period')} className="w-max"><VeitPeriodNav period={period} t={t} /></div> : null}
         {countNode ? <div ref={measure('count')} className="w-max">{countNode}</div> : null}
         {shown(trailing) ? <div ref={measure('trailing')} className="flex w-max items-center gap-2">{trailing}</div> : null}
         {canReset ? <div ref={measure('reset')} className="w-max">{resetButton}</div> : null}
@@ -240,14 +240,14 @@ function Bar({
         {inline && has.filters ? <div className="flex shrink-0 items-center gap-2">{filters}</div> : null}
         {!sortInSheet ? sortControl() : null}
         {hasSheet ? filterButton(() => setSheetOpen(true)) : null}
-        {(inline || level === 'split') && period ? <PeriodNav period={period} t={t} /> : null}
+        {(inline || level === 'split') && period ? <VeitPeriodNav period={period} t={t} /> : null}
         {!narrow ? countNode : null}
         {!search ? <div className="flex-1" /> : null}
         {shown(trailing) ? <div className="flex shrink-0 items-center gap-2">{trailing}</div> : null}
         {inline ? resetButton : null}
       </div>
 
-      {narrow && period ? <PeriodNav period={period} t={t} fill /> : null}
+      {narrow && period ? <VeitPeriodNav period={period} t={t} fill /> : null}
       {!inline && shown(chips) ? (
         <div className="veit-scroll -mx-1 min-w-0 overflow-x-auto px-1" data-veit-swipe-ignore="">
           <div className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
@@ -328,7 +328,7 @@ function AsideColumn({
           )}
         </div>
       ) : null}
-      {period ? <PeriodNav period={period} t={t} fill /> : null}
+      {period ? <VeitPeriodNav period={period} t={t} fill /> : null}
       {shown(chips) ? (
         <div className="veit-scroll min-w-0 overflow-x-auto" data-veit-swipe-ignore="">
           <div className="flex flex-wrap items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
@@ -421,7 +421,8 @@ function ActiveFilterChips({ filters, t }: { filters: readonly VeitFilterBarActi
  * „‹ Heute ›“ und die Beschriftung des Zeitraums. Wischen über die Beschriftung (Touch/Stift, `useVeitSwipe`) schaltet
  * zum vorherigen bzw. nächsten Zeitraum. `fill`: eigene Zeile, die Beschriftung nimmt den Rest.
  */
-function PeriodNav({ period, t, fill = false }: { period: VeitFilterBarPeriod; t: VeitFilterBarTexts; fill?: boolean }) {
+/** Zeitraum „‹ Heute ›“ mit Beschriftung; auch von `VeitToolShell` (`period`) genutzt. */
+export function VeitPeriodNav({ period, t, fill = false }: { period: VeitFilterBarPeriod; t: VeitFilterBarTexts; fill?: boolean }) {
   const labelRef = useRef<HTMLDivElement>(null);
   const canPrev = period.canPrev ?? true;
   const canNext = period.canNext ?? true;

@@ -20,6 +20,9 @@ import { useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import type { VeitMenuNavigate } from './VeitMenuBar.js';
 import { VeitErrorBoundary } from './VeitErrorBoundary.js';
+import { VeitPeriodNav, type VeitFilterBarPeriod } from './VeitFilterBar.js';
+import { VeitSelect } from './VeitSelect.js';
+import { veitFilterBarTextsFor } from './veitFilterBarLayout.js';
 import { VeitTabBar, VeitTabPanel, type VeitTabBarItem } from './VeitTabBar.js';
 import { VeitWorkspace, type VeitWorkspacePanel } from './VeitWorkspace.js';
 import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
@@ -93,7 +96,12 @@ export type VeitToolShellProps<TTab extends string = string, TView extends strin
   onTabChange?: (tab: TTab) => void;
   /** Ansicht = Darstellung derselben Daten; neben den Reitern, wenn alles passt, sonst darunter. */
   views?: VeitToolShellViews<TView>;
-  /** `VeitFilterBar` (Suche, Filter, Zeitraum); nicht im Widget. */
+  /**
+   * Zeitraum „‹ Heute ›“ mit Beschriftung (Kalender, Budget). Steht in derselben Zeile wie die Ansicht; passt die
+   * Segmentgruppe nicht daneben, wird die Ansicht zur Auswahlliste. Mit Reitern: eigene Zeile darunter.
+   */
+  period?: VeitFilterBarPeriod;
+  /** `VeitFilterBar` (Suche, Filter); nicht im Widget. Einen Zeitraum besser über `period`. */
   filterBar?: ReactNode;
   /** Panels von `VeitWorkspace`: `start` (z. B. Kalender-Miniatur), `end` = Detailspalte mit `open`/`onClose`. */
   start?: VeitWorkspacePanel;
@@ -130,7 +138,7 @@ export function useVeitToolShellNested(): boolean {
   return useContext(VeitToolShellNestingContext) != null;
 }
 
-const ROW_PARTS = ['tabs', 'views'] as const;
+const ROW_PARTS = ['tabs', 'views', 'period'] as const;
 type RowPart = (typeof ROW_PARTS)[number];
 
 function isPlainClick(event: MouseEvent): boolean {
@@ -287,6 +295,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   tab,
   onTabChange,
   views,
+  period,
   filterBar,
   start,
   end,
@@ -360,6 +369,8 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   // Reiter und Ansicht
   const showTabs = parts.tabs && tabs != null && tabs.length > 0;
   const showViews = parts.tabs && views != null && views.items.length > 0;
+  const showPeriod = parts.filterBar && period != null;
+  const periodTexts = veitFilterBarTextsFor(locale);
   const tabValue = (tab ?? tabs?.[0]?.id ?? '') as TTab;
   const tabSemantics = tabs?.some((item) => item.href != null) ? 'nav' : 'tabs';
   const panelId = useId();
@@ -367,11 +378,12 @@ export function VeitToolShell<TTab extends string = string, TView extends string
     level: row,
     rootRef: rowRef,
     measure,
-  } = useVeitFit<RowPart, 'single' | 'stacked'>({
+  } = useVeitFit<RowPart, 'single' | 'stacked' | 'select'>({
     parts: ROW_PARTS,
     initial: 'single',
-    resolve: ({ available, gap, parts: w }) => resolveVeitToolShellRow({ available, gap, tabs: w.tabs, views: w.views }),
-    deps: [showTabs, showViews],
+    resolve: ({ available, gap, parts: w }) =>
+      resolveVeitToolShellRow({ available, gap, tabs: w.tabs, views: w.views, period: w.period }),
+    deps: [showTabs, showViews, showPeriod],
   });
   const tabBar = (measuring: boolean) =>
     showTabs ? (
@@ -397,22 +409,47 @@ export function VeitToolShell<TTab extends string = string, TView extends string
       locale={locale}
     />
   ) : null;
+  const viewSelect = showViews ? (
+    <div className="w-max max-w-full shrink-0">
+      <VeitSelect
+        value={views.value}
+        onValueChange={(value) => views.onChange(value as TView)}
+        options={views.items.map((item) => ({ value: item.id, label: item.label }))}
+        aria-label={views.ariaLabel ?? t.views}
+      />
+    </div>
+  ) : null;
+  const periodNav = (fill: boolean) => (showPeriod ? <VeitPeriodNav period={period} t={periodTexts} fill={fill} /> : null);
   const stacked = showTabs && showViews && row === 'stacked';
-  const tabsRow =
-    showTabs || showViews ? (
-      <div ref={rowRef as RefObject<HTMLDivElement>} className={`flex min-w-0 shrink-0 flex-wrap items-end gap-x-3 ${gutter}`}>
-        <VeitMeasureHost>
-          <div ref={measure('tabs')} className="w-max">
-            {tabBar(true)}
-          </div>
-          <div ref={measure('views')} className="w-max">
-            {viewBar}
-          </div>
-        </VeitMeasureHost>
-        {showTabs ? <div className="min-w-0 flex-1">{tabBar(false)}</div> : null}
-        {showViews ? <div className={stacked || !showTabs ? 'flex basis-full py-2' : 'flex shrink-0 py-1.5'}>{viewBar}</div> : null}
+  // Ohne Reiter teilen sich Ansicht und Zeitraum eine Zeile (eine Leiste statt zwei).
+  const periodInRow = showPeriod && !showTabs;
+  const measureHost = (
+    <VeitMeasureHost>
+      <div ref={measure('tabs')} className="w-max">
+        {tabBar(true)}
       </div>
-    ) : null;
+      <div ref={measure('views')} className="w-max">
+        {viewBar}
+      </div>
+      <div ref={measure('period')} className="w-max">
+        {periodNav(false)}
+      </div>
+    </VeitMeasureHost>
+  );
+  const tabsRow = periodInRow ? (
+    <div ref={rowRef as RefObject<HTMLDivElement>} className={`flex min-w-0 shrink-0 items-center gap-x-3 py-2 ${gutter}`}>
+      {measureHost}
+      {showViews ? <div className="flex shrink-0">{row === 'select' ? viewSelect : viewBar}</div> : null}
+      <div className="flex min-w-0 flex-1 justify-end">{periodNav(!showViews)}</div>
+    </div>
+  ) : showTabs || showViews ? (
+    <div ref={rowRef as RefObject<HTMLDivElement>} className={`flex min-w-0 shrink-0 flex-wrap items-end gap-x-3 ${gutter}`}>
+      {measureHost}
+      {showTabs ? <div className="min-w-0 flex-1">{tabBar(false)}</div> : null}
+      {showViews ? <div className={stacked || !showTabs ? 'flex basis-full py-2' : 'flex shrink-0 py-1.5'}>{viewBar}</div> : null}
+    </div>
+  ) : null;
+  const periodRow = showPeriod && !periodInRow ? <div className={`shrink-0 py-2 ${gutter}`}>{periodNav(true)}</div> : null;
 
   // Inhalt
   const floating = placement === 'floating' && primaryAction != null ? <FloatingPrimary action={primaryAction} /> : null;
@@ -502,6 +539,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
             />
           )}
           {tabsRow}
+          {periodRow}
           {parts.filterBar && filterBar != null && filterBar !== false ? (
             <div className={`shrink-0 py-2 ${gutter}`}>{filterBar}</div>
           ) : null}

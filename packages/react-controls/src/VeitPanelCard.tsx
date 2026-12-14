@@ -191,19 +191,23 @@ function Card(props: VeitPanelCardProps) {
 function AddCard(props: VeitPanelCardProps) {
   const { description, headingLevel } = props;
   const { node: titleNode, interactive } = useTitle(props);
+  // Zurückhaltend: so niedrig wie eine Karte ohne Bild, gedämpft, Plus in der Zeile. Die Inhalte sollen auffallen,
+  // nicht das Anlegen.
   return (
     <article
-      className={`${CARD} min-h-45 items-center justify-center gap-2 border-2 border-dashed border-border bg-transparent p-4 text-center text-primary ${
-        interactive ? 'transition hover:border-primary/60 hover:bg-primary/5 has-focus-visible:border-primary/60' : ''
+      className={`${CARD} justify-center gap-0.5 border border-dashed border-border bg-transparent px-3 py-2.5 text-muted-foreground ${
+        interactive
+          ? 'transition hover:border-primary/50 hover:text-primary has-focus-visible:border-primary/60 has-focus-visible:text-primary'
+          : ''
       } ${props.className ?? ''}`.trim()}
     >
-      <span className="grid size-12 place-items-center rounded-full bg-primary/15" aria-hidden>
-        <Plus className="size-5" />
-      </span>
-      <Heading level={headingLevel} className="m-0 text-sm font-semibold">
-        {titleNode}
-      </Heading>
-      {description ? <p className="m-0 text-xs text-muted-foreground">{description}</p> : null}
+      <div className="flex min-w-0 items-center gap-2">
+        <Plus className="size-4 shrink-0" aria-hidden />
+        <Heading level={headingLevel} className="m-0 min-w-0 truncate text-sm font-medium">
+          {titleNode}
+        </Heading>
+      </div>
+      {description ? <p className="m-0 pl-6 text-xs text-muted-foreground">{description}</p> : null}
     </article>
   );
 }

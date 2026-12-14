@@ -97,3 +97,11 @@ test('Freiraum für den schwebenden Knopf: scroll und locked, nicht auf einer Fl
   assert.equal(veitToolShellFabClearance({ content: 'canvas', floating: true }), false);
   assert.equal(veitToolShellFabClearance({ content: 'locked', floating: false }), false);
 });
+
+test('Ansicht und Zeitraum teilen sich eine Zeile; zu schmal: Ansicht als Auswahlliste', () => {
+  const w = { available: 343, gap: 12, tabs: 0, views: 230, period: 240 };
+  assert.equal(resolveVeitToolShellRow(w), 'select');
+  assert.equal(resolveVeitToolShellRow({ ...w, available: 1000 }), 'single');
+  // Mit Reitern zählt der Zeitraum nicht für die Reiterzeile.
+  assert.equal(resolveVeitToolShellRow({ ...w, tabs: 200, available: 1000 }), 'single');
+});

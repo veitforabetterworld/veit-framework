@@ -31,7 +31,7 @@ Fläche, `start`/`end` gehen unverändert durch, die Detailspalte ist `end`. Es 
   notifications={{ count: unread, link: <Link to="/benachrichtigungen" /> }}
   account={account}
   views={{ items: viewItems, value: view, onChange: setView }}
-  filterBar={<VeitFilterBar period={{ label: monthLabel, onPrev, onNext, onToday }} />}
+  period={{ label: monthLabel, onPrev, onNext, onToday }}
   start={{ title: t('calendars'), ariaLabel: t('calendars'), content: <MiniMonthAndCalendars /> }}
   end={{ ariaLabel: t('event'), title: event?.title, open: event != null, onClose: closeEvent, content: <EventDetail /> }}
   content="locked"
@@ -71,7 +71,8 @@ Einbettung (`/embed/:token`):
 | `notifications`, `account` | Glocke und Konto-Menü, wenn der Werkzeugkopf zugleich der Seitenkopf ist (wie an `VeitHeaderBar`) |
 | `tabs`, `tab`, `onTabChange` | Reiter = Datenbereiche (`VeitTabBarItem`, mit `count`/`badge` für „zu erledigen“); mit `href` je Reiter `semantics="nav"` |
 | `views` | `{ items, value, onChange, ariaLabel? }` – Ansicht derselben Daten |
-| `filterBar` | `VeitFilterBar` (Suche, Filter, Zeitraum) |
+| `period` | Zeitraum „‹ Heute ›“ (`VeitFilterBarPeriod`). Ohne Reiter in **derselben Zeile** wie `views`; passt die Segmentgruppe nicht daneben, wird die Ansicht zur Auswahlliste. Mit Reitern eigene Zeile. |
+| `filterBar` | `VeitFilterBar` (Suche, Filter) |
 | `start`, `end` | Panels von `VeitWorkspace` (`VeitWorkspacePanel`); `end` mit `open`/`onClose` ist die Detailspalte |
 | `content` | `scroll` (Standard), `locked`, `canvas` (siehe unten) |
 | `variant` | `page` (Standard), `widget`, `embed` |
@@ -169,8 +170,8 @@ Werkzeugansicht unverändert als Seite, als Widget und in der Einbettung laufen.
 `resolveVeitToolShellNesting({ variant, outer })` (verschachtelt: ohne Kopf), `veitToolShellFabClearance({ content,
 floating })` (Freiraum für den schwebenden Knopf), `veitToolShellParts(variant)` (welche Teile eine Variante zeigt),
 `veitToolShellPrimaryPlacement({ variant,
-hasPrimary, headerLevel })` → `header|floating|none`, `resolveVeitToolShellRow({ available, gap, tabs, views })` →
-`single|stacked`, `veitToolShellWorkspace(content)` (Abbildung auf `VeitWorkspace`), `veitToolShellTextsFor(locale)`.
+hasPrimary, headerLevel })` → `header|floating|none`, `resolveVeitToolShellRow({ available, gap, tabs, views, period })` →
+`single|stacked|select`, `veitToolShellWorkspace(content)` (Abbildung auf `VeitWorkspace`), `veitToolShellTextsFor(locale)`.
 
 ## Ersetzt
 

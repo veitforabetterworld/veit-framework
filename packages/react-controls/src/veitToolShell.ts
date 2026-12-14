@@ -86,13 +86,20 @@ export type VeitToolShellRowWidths = {
   tabs: number;
   /** Die ganze Ansichtsgruppe (`segmented`). */
   views: number;
+  /** Zeitraum „‹ Heute › Beschriftung“ in voller Breite (`period`, `0`/fehlt = keiner). */
+  period?: number;
 };
 
 /**
  * Reiter und Ansicht in einer Zeile, wenn alle Reiter und die Ansicht nebeneinander passen; sonst steht die Ansicht
  * unter den Reitern (und die Reiter haben die volle Breite für ihren eigenen Überlauf „Mehr“).
  */
-export function resolveVeitToolShellRow(w: VeitToolShellRowWidths): 'single' | 'stacked' {
+export function resolveVeitToolShellRow(w: VeitToolShellRowWidths): 'single' | 'stacked' | 'select' {
+  const period = w.period ?? 0;
+  if (w.tabs <= 0 && w.views > 0 && period > 0) {
+    // Ansicht und Zeitraum in einer Zeile: passt die Segmentgruppe nicht daneben, wird die Ansicht zur Auswahlliste.
+    return w.views + w.gap + period <= w.available ? 'single' : 'select';
+  }
   if (w.tabs <= 0 || w.views <= 0) return 'single';
   return w.tabs + w.gap + w.views <= w.available ? 'single' : 'stacked';
 }

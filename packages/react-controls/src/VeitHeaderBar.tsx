@@ -269,8 +269,10 @@ export function VeitHeaderBar({
       >
         {measureCopies}
         {/* Die Marke darf schrumpfen: Reicht selbst Stufe 3 nicht (langer Werkzeugtitel), kürzt sie (`truncate`) statt
-            Glocke, Konto und Hamburger aus der Leiste zu schieben. Gemessen wird weiter die volle Breite (Messkopien). */}
-        {brand != null ? <div className="flex min-w-0 shrink items-center">{brand}</div> : null}
+            Glocke, Konto und Hamburger aus der Leiste zu schieben. Gemessen wird weiter die volle Breite (Messkopien).
+            `*:min-w-0`: Auch ein Link um die Marke (`<Link><VeitHeaderBrand /></Link>`) darf schrumpfen, sonst läuft
+            der Name über Menü und Aktionen. */}
+        {brand != null ? <div className="flex min-w-0 shrink items-center *:min-w-0">{brand}</div> : null}
         {hasMenu && !menuInPanel ? (
           <nav aria-label={menuAriaLabel ?? t.navigation} className="shrink-0">
             <VeitMenuItems items={menu} orientation="row" onNavigate={onNavigate} />

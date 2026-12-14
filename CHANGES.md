@@ -28,6 +28,8 @@ Nicht brechend für den Typcheck; **Optik/Verhalten** ändert sich wie folgt:
 - `VeitToolShell`: gestapelte Leisten mit gemeinsamem Abstand, Inhalt unter einer Leiste 8 px statt 12 px tiefer.
 - `VeitPageActionBar`: `notice` links neben den Knöpfen (wenn ≥ 120 px frei), sonst darüber.
 - `VeitHeaderBrand`: auf Stufe 2/3 Name gekürzt sichtbar, solange ≥ 72 px neben dem Logo frei sind.
+- `VeitHeaderBar`: Ein Link um die Marke (`<Link><VeitHeaderBrand /></Link>`) schrumpft jetzt mit (`*:min-w-0` am
+  Slot); vorher lief ein langer Name über Menü und Aktionen, statt gekürzt zu werden.
 - Neu: `useVeitKnownStage()` (bekannte Stufe aus `VeitPage`/Provider ohne eigene Messung).
 
 ## Werkzeugrahmen: eine Leiste für Ansicht und Zeitraum, ruhigere „Neu“-Karte

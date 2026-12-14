@@ -110,3 +110,14 @@ test('veitSearchInputClass: gleich in @veit/react-dialog (eigene Kopie, kein Pak
   assert.equal(dialog.veitSearchInputClass(false), veitSearchInputClass(false));
   assert.equal(veitSearchInputClass(), 'input w-full text-sm pl-8');
 });
+
+test('Filterleiste: Suche + Sortierung + Trefferzahl auf dem Handy ohne Zahl in Zeile 1', () => {
+  // Gemessen bei 375 px (Innenbreite 343): Suche 192, „Neueste“ 113, „128 Lampen“ 81.
+  // Eine Zeile bräuchte 192 + 113 + 81 + 2 × 8 = 402 > 343 → stacked (Zahl nicht in Zeile 1); ab 402 passt alles in
+  // eine Zeile (ohne Chips/Filter ist das `inline`).
+  const parts = { search: 192, sort: 113, count: 81 };
+  assert.equal(resolveVeitFilterBarLevel(bar(343, parts)), 'stacked');
+  assert.equal(resolveVeitFilterBarLevel(bar(401, parts)), 'stacked');
+  assert.equal(resolveVeitFilterBarLevel(bar(402, parts)), 'inline');
+  assert.equal(resolveVeitFilterBarLevel(bar(468, parts)), 'inline');
+});

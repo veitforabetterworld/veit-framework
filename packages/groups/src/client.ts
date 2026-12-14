@@ -108,7 +108,7 @@ function parseUserGroup(value: unknown): VeitUserGroup {
   const raw = value as Record<string, unknown>;
   const role = raw.role === 'admin' ? 'admin' : raw.role === 'member' ? 'member' : null;
   if (role == null) throw new VeitGroupsResponseError('group.role is neither admin nor member');
-  return { ...group, role, effectiveAdmin: raw.effectiveAdmin === true || role === 'admin' };
+  return { ...group, role, effectiveAdmin: raw.effectiveAdmin === true || role === 'admin', isMember: raw.isMember !== false };
 }
 
 function parseMember(value: unknown): VeitGroupMember {

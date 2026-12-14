@@ -31,12 +31,13 @@ const client = (fetchFn: typeof fetch, timeoutMs?: number) =>
 describe('createVeitGroupsClient', () => {
   it('userGroups: Pfad, Bearer-Schlüssel, Rollen', async () => {
     const { fn, calls } = fakeFetch(() => ({
-      body: { groups: [{ ...group, role: 'member', effectiveAdmin: true, extra: 1 }, { ...group, id: 'k', role: 'admin' }] },
+      body: { groups: [{ ...group, role: 'member', effectiveAdmin: true, extra: 1 }, { ...group, id: 'k', role: 'admin', effectiveAdmin: true, isMember: false }] },
     }));
     const groups = await client(fn).userGroups('user/1');
     assert.equal(calls[0]!.url, 'https://account.example/api/v1/service/users/user%2F1/groups');
     assert.equal((calls[0]!.init.headers as Record<string, string>).authorization, 'Bearer key-1');
-    assert.deepEqual(groups[0], { ...group, role: 'member', effectiveAdmin: true });
+    assert.deepEqual(groups[0], { ...group, role: 'member', effectiveAdmin: true, isMember: true });
+    assert.deepEqual(groups[1], { ...group, id: 'k', role: 'admin', effectiveAdmin: true, isMember: false });
     assert.equal(groups[1]!.effectiveAdmin, true, 'admin ist immer effektiv Admin');
   });
 

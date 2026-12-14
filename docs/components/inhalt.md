@@ -71,3 +71,14 @@ Code zum Lesen und Kopieren (API-Doku, Key-Beispiel, Einbettungscode).
 Rundes Profilbild (ohne Bild der Anfangsbuchstabe); ein Klick öffnet die Vorschau. `size`: `sm` (32 px) und `md`
 (40 px, Standard) in Listen, `lg` (56 px) in Köpfen, `xl` (80 px) für Profil und Kontoübersicht. Im Konto-Menü der
 Kopfzeile nicht verwenden (dort `account.leading` mit einem einfachen `<img>`).
+
+## `VeitAvatar` (`@veit/react-controls`)
+
+```tsx
+<VeitAvatar name="Anna Schmidt" />            {/* „AS“ */}
+<VeitAvatar name={person.name} size="lg" />
+```
+
+Runder Initialen-Avatar ohne Bild und ohne Klick (schmückend, `aria-hidden`; der Name steht daneben). `size`: `sm`
+(32 px), `md` (40 px, Standard, Listen), `lg` (56 px, Kopf eines Details). Initialen aus erstem und letztem Wort
+(`veitPersonInitials`, getestet). Mit Bild und Vorschau: `VeitPersonAvatarThumb`.

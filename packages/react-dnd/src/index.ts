@@ -5,6 +5,7 @@ export {
   VEIT_DRAG_SURFACE_TOUCH_CLASS,
   VEIT_GESTURE_EDGE_PX,
   VEIT_GESTURE_POINTER_DRAG_PX,
+  VEIT_LONG_PRESS_MS,
   VEIT_SWIPE_COMMIT_PX,
   VEIT_SWIPE_SLOP_PX,
 } from './constants.js';
@@ -100,3 +101,5 @@ export {
 } from './veitCanvasGestures.js';
 export { useVeitSwipe, type UseVeitSwipeOptions, type UseVeitSwipeResult, type VeitSwipeBind } from './useVeitSwipe.js';
 export { stepVeitSwipe, type VeitSwipeResult } from './veitSwipe.js';
+export { useVeitLongPress, type VeitLongPressBind } from './useVeitLongPress.js';
+export { veitLongPressArmed, veitLongPressMoved } from './veitLongPress.js';

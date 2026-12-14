@@ -286,7 +286,8 @@ export {
   VeitPersonAvatarThumb,
   type VeitPersonAvatarSize,
 } from './VeitPersonListRow.js';
-export { veitPersonAvatarInitial } from './personDisplay.js';
+export { veitPersonAvatarInitial, veitPersonInitials } from './personDisplay.js';
+export { VeitAvatar, type VeitAvatarProps, type VeitAvatarSize } from './VeitAvatar.js';
 export {
   VeitInlineEditableList,
   veitInlineEditableListPrimaryInputId,
@@ -483,6 +484,14 @@ export {
   type VeitDisclosureProps,
 } from './VeitDisclosure.js';
 export { VeitCheckbox, type VeitCheckboxProps } from './VeitCheckbox.js';
+export { VeitSelectionBar, type VeitSelectionBarProps } from './VeitSelectionBar.js';
+export {
+  veitSelectionCountLabel,
+  veitSelectionTexts,
+  veitSelectionTextsFor,
+  type VeitSelectionTexts,
+} from './veitSelectionTexts.js';
+export { VeitActionGrid, type VeitActionGridItem, type VeitActionGridProps } from './VeitActionGrid.js';
 export { VeitCodeInput, type VeitCodeInputProps } from './VeitCodeInput.js';
 export { VeitPasswordStrengthMeter } from './VeitPasswordField.js';
 export type { WizardChoiceTileLayout } from './VeitChoicePrimitives.js';

@@ -1,5 +1,14 @@
 # Änderungen
 
+## Konto: Gruppen in ZITADEL
+
+Nicht brechend.
+
+- `@veit/zitadel`: `orgs.get`, `orgs.rename`, `orgs.remove`, `orgs.metadata`, `orgs.setMetadata`, `orgs.removeMetadata`,
+  `projects.grants`, `projects.updateGrant`, `grants.ofProject` (User-Grants eines Projekts über alle freigegebenen
+  Organisationen, `withGranted`) und die Typen `ZitadelOrg`, `ZitadelProjectGrant`, `ZitadelUserGrant`. Grundlage der
+  Gruppen im zentralen Konto (Gruppe = Organisation mit Metadaten, Mitgliedschaft = User-Grant im Projekt `gruppen`).
+
 ## Gruppen aus dem Konto
 
 Nicht brechend (neue Pakete, zusätzliche Exporte und ein zusätzliches Argument).

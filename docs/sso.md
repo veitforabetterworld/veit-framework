@@ -73,10 +73,19 @@ authClient.logout()  /  useAuth().logout()                          // zentraler
 
 `SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab, `SSO_ISSUER` steht in der Instanz-Datei. Alle drei gehören in `REQUIRED_VARS` von `deploy/release.conf`; `release.sh` prüft sie in der Instanz-Datei und in `STATE_DIR/env`. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
 
+## Gruppen
+
+Gruppen (Verein, Vorstand, Planungsteam …) verwaltet nur das Konto (`account.plenivo.de`, Bereich „Gruppen“). In
+ZITADEL ist eine Gruppe eine Organisation mit den Metadaten `veit_group=1`, `display_name` und optional
+`parent_group_id` (Untergruppe); Mitglied ist, wer im gemeinsamen Projekt `gruppen` einen User-Grant `member` in dieser
+Organisation hat, Gruppen-Admin zusätzlich `admin` (wird nach unten vererbt). Dienste lesen Gruppen über die
+Dienst-API des Kontos (`/api/v1/service/…`, Schlüssel je Dienst) und bekommen Änderungen per Webhook
+(`X-Veit-Signature: sha256=<HMAC>`); den ZITADEL-Zugriff kapselt `@veit/zitadel` (`orgs.metadata`, `grants.ofProject` …).
+
 ## Tests
 
 - `packages/oidc-client`: Fake-IdP (immer), dazu der ganze Weg gegen einen echten ZITADEL mit `ZITADEL_URL` und `ZITADEL_PAT`.
 - `packages/auth-server`: `signInWithIdp` und `logoutFromIdp` gegen Postgres (`DATABASE_URL`).
 - `packages/zitadel`: gegen einen echten ZITADEL.
 
-Lokal: `docker run … ghcr.io/zitadel/zitadel:v4.21.0 start-from-init` mit `ZITADEL_SERVICEPING_ENABLED=false`, Service-User mit PAT (`ZITADEL_FIRSTINSTANCE_PATPATH`) und den Rollen `IAM_OWNER` und `IAM_LOGIN_CLIENT`.
+Lokal: `docker run … ghcr.io/zitadel/zitadel:v4.22.0 start-from-init` mit `ZITADEL_SERVICEPING_ENABLED=false`, Service-User mit PAT (`ZITADEL_FIRSTINSTANCE_PATPATH`) und den Rollen `IAM_OWNER` und `IAM_LOGIN_CLIENT`.

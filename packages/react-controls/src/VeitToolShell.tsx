@@ -1,5 +1,5 @@
 import { Slot } from '@radix-ui/react-slot';
-import { ArrowLeft, Maximize2, Settings } from 'lucide-react';
+import { ArrowLeft, LayoutList, Maximize2, Settings } from 'lucide-react';
 import {
   cloneElement,
   createContext,
@@ -231,6 +231,20 @@ function ToolBrand({
 }
 
 /** Primäraktion im Kopf. Als schwebender Knopf bleibt sie nur in der Messkopie stehen (stabile Stufe). */
+/** Schmal: wechselt zur nächsten Ansicht; Icon und Name zeigen das Ziel. */
+function ViewToggleAction<T extends string>({ views, label }: { views: VeitToolShellViews<T>; label: string }) {
+  const index = Math.max(0, views.items.findIndex((item) => item.id === views.value));
+  const next = views.items[(index + 1) % views.items.length]!;
+  const name = typeof next.label === 'string' ? next.label : String(next.id);
+  return (
+    <VeitHeaderAction
+      icon={next.icon ?? <LayoutList className="size-4" />}
+      label={`${views.ariaLabel ?? label}: ${name}`}
+      onClick={() => views.onChange(next.id)}
+    />
+  );
+}
+
 function HeaderPrimary({ action, floating }: { action: VeitToolShellAction; floating: boolean }) {
   const { measuring } = useVeitHeaderBar();
   if (floating && !measuring) return null;
@@ -372,8 +386,13 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   const showTabs = parts.tabs && tabs != null && tabs.length > 0;
   // Ein Detail füllt den Rahmen (SplitView schmal): Leisten und schwebender Knopf treten zurück.
   const [detailFocus, setDetailFocus] = useState(false);
-  const showViews = !detailFocus && parts.tabs && views != null && views.items.length > 0;
+  const viewsAvailable = !detailFocus && parts.tabs && views != null && views.items.length > 0;
   const showPeriod = !detailFocus && parts.filterBar && period != null;
+  // Nur Ansichten (keine Reiter, kein Zeitraum) auf schmalem Rahmen: Umschalter als Icon in der Kopfzeile statt
+  // einer eigenen Zeile.
+  const viewsInHeader = viewsAvailable && !showTabs && !showPeriod && parts.actions && stage === 'compact';
+  const showViews = viewsAvailable && !viewsInHeader;
+  const viewHeaderAction = viewsInHeader ? <ViewToggleAction views={views} label={t.views} /> : null;
   const periodTexts = veitFilterBarTextsFor(locale);
   const tabValue = (tab ?? tabs?.[0]?.id ?? '') as TTab;
   const tabSemantics = tabs?.some((item) => item.href != null) ? 'nav' : 'tabs';
@@ -537,8 +556,9 @@ export function VeitToolShell<TTab extends string = string, TView extends string
                 />
               }
               actions={
-                hasActions ? (
+                hasActions || viewHeaderAction != null ? (
                   <>
+                    {viewHeaderAction}
                     {actions}
                     {settingsNode}
                   </>

@@ -188,3 +188,8 @@ entspricht `content="locked"`, `embedded` der Variante `embed` bzw. `widget`.
 Zeigt eine `VeitSplitView` im Rahmen schmal nur das Detail (Stufe `detail`), treten Reiter-/Ansichtszeile, Zeitraum,
 Filterleiste und der schwebende Knopf zurück; nach „Zurück“ sind sie wieder da. Andere Detailflächen melden das mit
 `useVeitToolShellDetailFocus(open)`.
+
+## Ansicht ohne Reiter auf schmalem Rahmen
+
+Hat ein Werkzeug nur `views` (keine Reiter, kein `period`), steht der Umschalter auf schmalem Rahmen als Icon in der
+Kopfzeile („Ansicht: Tabelle“ wechselt zur nächsten Ansicht); breit bleibt die Segmentgruppe.

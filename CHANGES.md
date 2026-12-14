@@ -10,6 +10,10 @@
 
 ## Werkzeugrahmen: Detail im Vollbild ohne Leisten
 
+- `VeitToolShell` mit nur `views` (ohne Reiter und Zeitraum) auf schmalem Rahmen: der Ansichtsumschalter steht als
+  Icon in der Kopfzeile (wechselt zur nächsten Ansicht) statt in einer eigenen Zeile.
+- `VeitDeleteIconButton`: zurückhaltend – rotes Icon ohne Füllung, Fläche erst bei Hover/Fokus. **Optik.**
+
 - `VeitSplitView` meldet dem umgebenden `VeitToolShell`, wenn das Detail schmal den ganzen Inhalt einnimmt (Stufe
   `detail`). Der Rahmen blendet dann Reiter-/Ansichtszeile, Zeitraum und Filterleiste sowie den schwebenden Knopf aus;
   das Detail hat seinen eigenen Kopf mit Zurück. Neu (intern nutzbar): `useVeitToolShellDetailFocus(open)`.

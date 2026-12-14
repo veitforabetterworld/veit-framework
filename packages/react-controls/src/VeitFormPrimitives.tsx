@@ -32,8 +32,12 @@ export const veitFieldLabelClass =
   'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 
 /** Icon-only delete button size (pairs with {@link VeitDeleteButton}). */
+/**
+ * Zurückhaltend: rotes Icon ohne Füllung, Fläche erst bei Hover/Fokus (in Listen stand sonst neben jeder Zeile ein
+ * roter Block). Löschen fragt ohnehin nach (`deleteConfirm`).
+ */
 export const VEIT_DELETE_ICON_BUTTON_CLASS =
-  'btn-destructive inline-flex h-9 min-h-9 w-9 min-w-9 shrink-0 items-center justify-center gap-0 rounded-md !px-0 !py-0';
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-transparent text-destructive transition-colors hover:border-destructive/40 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11';
 
 /* -------------------------------------------------------------------------- */
 /* VeitField — label + hint + error                                            */

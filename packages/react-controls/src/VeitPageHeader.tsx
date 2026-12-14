@@ -2,6 +2,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useRef, type MouseEvent, type ReactNode } from 'react';
 
 import { useVeitContainerStage, useVeitContainerStageContext } from './useVeitContainerStage.js';
+import { veitPageHeaderDisplay } from './veitCompact.js';
 import { VeitHead } from './VeitHead.js';
 import { resolveVeitBreadcrumbs, type VeitBreadcrumb } from './veitHeadLayout.js';
 import type { VeitMenuNavigate } from './VeitMenuBar.js';
@@ -25,7 +26,7 @@ export type VeitPageHeaderProps = {
   eyebrow?: ReactNode;
   /** Übergeordnete Seiten, von oben nach unten; die aktuelle Seite ist der Titel. */
   breadcrumbs?: readonly VeitBreadcrumb[];
-  /** `display`: großer Titel (Hero) in der Schrift der Marke, 30/42/54 px nach Containerstufe. */
+  /** `display`: großer Titel (Hero) in der Schrift der Marke ab Stufe mittel (42/54 px); kompakt normale Größe. */
   size?: VeitPageHeaderSize;
   /** Neben dem Titel, z. B. ein `VeitStatusBadge`. */
   badge?: ReactNode;
@@ -43,27 +44,49 @@ function isPlainClick(event: MouseEvent): boolean {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function CrumbLink({ crumb, onNavigate, children }: { crumb: VeitBreadcrumb; onNavigate?: VeitMenuNavigate; children: ReactNode }) {
+function CrumbLink({
+  crumb,
+  onNavigate,
+  className = CRUMB_LINK,
+  ariaLabel,
+  children,
+}: {
+  crumb: VeitBreadcrumb;
+  onNavigate?: VeitMenuNavigate;
+  className?: string;
+  ariaLabel?: string;
+  children: ReactNode;
+}) {
   return (
     <a
       href={crumb.to}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       onClick={(event) => {
         if (onNavigate && isPlainClick(event)) {
           event.preventDefault();
           onNavigate(crumb.to);
         }
       }}
-      className="inline-flex min-w-0 items-center gap-1 rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11"
+      className={className}
     >
       {children}
     </a>
   );
 }
 
+const CRUMB_LINK =
+  'inline-flex min-w-0 items-center gap-1 rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11';
+
+/** Kompakt: Zurück zur Elternseite als Icon-Knopf vor dem Titel (36 px, bei grobem Zeiger 44 px). */
+const PARENT_LINK =
+  '-ms-2 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:size-11';
+
 /**
  * Seitenkopf: Brotkrumen, Rubrik, Titel (`h1`) mit Icon, Zähler und Badge, Beschreibung und Aktionen. Aktionen stehen
  * rechts, wenn sie neben die Titelzeile passen, sonst darunter (Passt-Messung). Brotkrumen und die `display`-Größe
- * folgen der Containerstufe (`VeitContainerStageProvider` von `VeitPage`, sonst eigene Messung).
+ * folgen der Containerstufe (`VeitContainerStageProvider` von `VeitPage`, sonst eigene Messung). Kompakt steht von den
+ * Brotkrumen nur „‹“ zur Elternseite als Icon-Knopf vor dem Titel (keine eigene Zeile).
  */
 export function VeitPageHeader({
   title,
@@ -88,17 +111,29 @@ export function VeitPageHeader({
   const measured = useVeitContainerStage(inherited == null ? ref : null);
   const stage = inherited ?? measured;
   const crumbs = resolveVeitBreadcrumbs(breadcrumbs, stage);
+  const parentLink =
+    crumbs.mode === 'parent' ? (
+      <CrumbLink
+        crumb={crumbs.parent}
+        onNavigate={onNavigate}
+        className={PARENT_LINK}
+        ariaLabel={t.backTo.replace('{label}', crumbs.parent.label)}
+      >
+        <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
+      </CrumbLink>
+    ) : null;
+  const shownLeading =
+    parentLink != null && leading != null ? (
+      <span className="inline-flex items-center gap-2">
+        {parentLink}
+        {leading}
+      </span>
+    ) : (
+      (parentLink ?? leading)
+    );
 
   return (
     <header ref={ref} className={`flex min-w-0 flex-col gap-2 ${className}`.trim()}>
-      {crumbs.mode === 'parent' ? (
-        <nav aria-label={t.breadcrumbs} className="flex min-w-0 text-sm">
-          <CrumbLink crumb={crumbs.parent} onNavigate={onNavigate}>
-            <ChevronLeft className="size-4 shrink-0" aria-hidden />
-            <span className="truncate">{crumbs.parent.label}</span>
-          </CrumbLink>
-        </nav>
-      ) : null}
       {crumbs.mode === 'chain' ? (
         <nav aria-label={t.breadcrumbs} className="min-w-0 text-sm">
           <ol className="m-0 flex min-w-0 list-none flex-wrap items-center gap-x-1.5 gap-y-1 p-0 text-muted-foreground">
@@ -124,10 +159,11 @@ export function VeitPageHeader({
         ) : null}
         <VeitHead
           level={1}
-          size={size === 'display' ? { kind: 'display', stage } : { kind: 'page' }}
+          size={veitPageHeaderDisplay(size, stage) ? { kind: 'display', stage } : { kind: 'page' }}
+          stage={stage}
           title={title}
           description={description ?? subtitle}
-          leading={leading}
+          leading={shownLeading}
           badge={badge}
           count={count}
           actions={actions ?? trailing}

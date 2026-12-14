@@ -13,13 +13,17 @@ import {
 } from 'react';
 import { useVeitSwipe } from '@veit/react-dnd';
 
+import { ArrowLeft } from 'lucide-react';
+
 import { VeitBackButton } from './VeitBackButton.js';
+import { VeitSectionBackProvider, type VeitSectionBack } from './VeitSectionBack.js';
 import { VeitList, VeitListItem } from './VeitListItem.js';
 import { VeitSelect } from './VeitSelect.js';
 import { VeitTabBar } from './VeitTabBar.js';
 import { useVeitContainerStage, useVeitInnerWidth } from './useVeitContainerStage.js';
 import { useVeitPageMain } from './veitPageAside.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
+import { veitPageGap } from './veitCompact.js';
 import { veitLayoutTextsFor, type VeitLayoutTexts } from './veitLayoutTexts.js';
 import {
   orderVeitSections,
@@ -351,6 +355,28 @@ export function VeitSectionLayout({
     else window.history.back();
   };
 
+  // Zurück als Icon-Knopf vor dem Titel des ersten Panels im Abschnitt (spart die eigene Zeile darüber).
+  const hubOwner = useMemo<{ current: string | null }>(() => ({ current: null }), [subpageId]);
+  const hubBack: VeitSectionBack | null =
+    subpageId != null
+      ? {
+          owner: hubOwner,
+          button: (
+            <VeitBackButton
+              onBack={back}
+              ariaLabel={texts.backToOverview}
+              title={overview?.label ?? texts.backToOverview}
+              icon={<ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />}
+              className="-ms-2 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11"
+            />
+          ),
+        }
+      : null;
+  const [hubBackClaimed, setHubBackClaimed] = useState(false);
+  useVeitIsomorphicLayoutEffect(() => {
+    setHubBackClaimed(subpageId != null && hubOwner.current != null);
+  });
+
   // ---- Inhalt ----
   const content = useMemo(() => {
     if (mode !== 'anchor') return children;
@@ -494,7 +520,7 @@ export function VeitSectionLayout({
   if (nav === 'hub') {
     if (subpageId == null) {
       return (
-        <div ref={rootRef} className={`${root} flex flex-col gap-6`}>
+        <div ref={rootRef} className={`${root} flex flex-col ${veitPageGap('compact')}`}>
           {header}
           {hubList}
           {mode === 'routes' ? children : null}
@@ -510,13 +536,16 @@ export function VeitSectionLayout({
     return (
       <div ref={rootRef} className={`${root} overflow-x-clip`}>
         <div ref={swipeRef} {...swipeHandlers} className={`flex min-w-0 flex-col gap-4 ${swipeClass}`}>
-          <VeitBackButton
-            onBack={back}
-            ariaLabel={texts.backToOverview}
-            label={overview?.label ?? texts.backToOverview}
-            className="-ml-2 self-start rounded-lg px-2 py-1 text-sm text-primary hover:bg-muted"
-          />
-          {section == null && mode === 'anchor' ? null : visible}
+          {/* Übernimmt kein Panel mit Titel den Knopf (erste Darstellung danach), steht er in eigener Zeile. */}
+          {hubBackClaimed ? null : (
+            <VeitBackButton
+              onBack={back}
+              ariaLabel={texts.backToOverview}
+              label={overview?.label ?? texts.backToOverview}
+              className="-ml-2 self-start rounded-lg px-2 py-1 text-sm text-primary hover:bg-muted"
+            />
+          )}
+          <VeitSectionBackProvider value={hubBack}>{section == null && mode === 'anchor' ? null : visible}</VeitSectionBackProvider>
         </div>
       </div>
     );

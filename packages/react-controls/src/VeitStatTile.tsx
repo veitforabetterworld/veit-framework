@@ -3,6 +3,8 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { useVeitFit } from './useVeitFit.js';
+import { useVeitKnownStage } from './useVeitKnownStage.js';
+import { veitStatTilePadding } from './veitCompact.js';
 import { veitFitLevels } from './veitFit.js';
 import { formatVeitStatValue, veitStatTileTextsFor, type VeitStatTileTexts } from './veitStatTile.js';
 
@@ -44,10 +46,11 @@ export type VeitStatTileProps = {
   texts?: Partial<VeitStatTileTexts>;
 };
 
+/** Abstand und Rahmen je Größe; den Innenabstand liefert `veitStatTilePadding` (lg kompakt 16 statt 20 px). */
 const FRAME = {
-  sm: 'gap-0.5 p-3',
-  md: 'gap-1 p-4',
-  lg: 'gap-1.5 border-2 p-5',
+  sm: 'gap-0.5',
+  md: 'gap-1',
+  lg: 'gap-1.5 border-2',
 } as const;
 
 const VALUE_SIZE = {
@@ -99,6 +102,7 @@ export function VeitStatTile({
 }: VeitStatTileProps) {
   const t = { ...veitStatTileTextsFor(locale), ...texts };
   const labelId = useId();
+  const padding = veitStatTilePadding(size, useVeitKnownStage());
   const variants: ReactNode[] =
     typeof value === 'number'
       ? formatVeitStatValue(value, locale, format)
@@ -125,7 +129,7 @@ export function VeitStatTile({
     <div
       role="group"
       aria-labelledby={labelId}
-      className={`flex min-w-0 flex-col rounded-xl border ${FRAME[size]} ${size === 'lg' ? LG_FRAME_TONE[tone] : 'border-border bg-card'}`}
+      className={`flex min-w-0 flex-col rounded-xl border ${FRAME[size]} ${padding} ${size === 'lg' ? LG_FRAME_TONE[tone] : 'border-border bg-card'}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <p id={labelId} className={`m-0 min-w-0 font-medium wrap-break-word hyphens-auto text-muted-foreground ${size === 'lg' ? 'text-sm' : 'text-xs'}`}>

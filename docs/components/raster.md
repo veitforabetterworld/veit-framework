@@ -163,3 +163,6 @@ Eine Kennzahl, im `VeitGrid item="stat"` (Hero-Werte auch in `companion`).
 
 Reine Funktionen (getestet in `veitStatTile.test.ts`): `formatVeitStatValue(value, locale?, format?)` (Schreibweisen
 vom längsten zum kürzesten), `formatVeitCompactNumber(value, locale?, format?)`.
+
+**Kompakt (schmale Breiten):** `size="lg"` hat auf bekannter kompakter Stufe 16 px statt 20 px Innenabstand
+(`veitStatTilePadding`).

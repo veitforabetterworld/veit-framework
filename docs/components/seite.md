@@ -66,6 +66,12 @@ mindestens 44 px hoch. Die aktuelle Seite steht in der Kette mit `aria-current="
 />
 ```
 
+**Kompakt (schmale Breiten):** Brotkrumen kompakt als Pfeil-Knopf „‹“ vor dem Titel (`aria-label` „Zurück zu
+{Elternteil}“, Text `texts.backTo`), keine eigene Zeile. `size="display"` erst ab Stufe mittel, kompakt normale
+Seitentitelgröße. Die Beschreibung ist kompakt auf zwei Zeilen gekürzt (Text als Tooltip). Eine kurze Aktion (≤ 160 px,
+z. B. „Auf Karte“) bleibt neben dem Titel, solange die Textspalte daneben mindestens 160 px hat
+(`VEIT_HEAD_SHORT_ACTIONS_PX`, `VEIT_HEAD_SHORT_TEXT_MIN_PX`); das gilt für alle Köpfe (`VeitPanel`, `VeitSplitView`).
+
 ## `VeitPage`
 
 Zentrierte Seitenspalte mit Rand, optional mit Kopf und Begleitspalte. Mit `title` (oder `breadcrumbs`) beginnt sie
@@ -115,6 +121,9 @@ Verhalten:
 </VeitPage>
 ```
 
+**Kompakt (schmale Breiten):** Abstand zwischen Kopf, Reitern, Inhalt und Spalten kompakt 16 px, ab mittel 24 px
+(`veitPageGap`).
+
 ## `VeitPanel`
 
 Fläche für einen Abschnitt (`.card`). Ohne `title` wie bisher eine reine Fläche.
@@ -148,6 +157,9 @@ Fläche für einen Abschnitt (`.card`). Ohne `title` wie bisher eine reine Fläc
   <VeitDataTable … />
 </VeitPanel>
 ```
+
+**Kompakt (schmale Breiten):** Beschreibung im Kopf kompakt höchstens zwei Zeilen. Erster Panel eines `hub`-Abschnitts
+trägt den Zurück-Knopf (siehe `VeitSectionLayout`).
 
 ## `VeitSettingsSection`
 

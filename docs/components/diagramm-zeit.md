@@ -112,6 +112,9 @@ der ersten Messung zeichnet der Rahmen nichts. `layout` (`resolveVeitChartLayout
   weglassen und `ariaLabel` setzen.
 - Sparkline in einer Kachel: ohne `title`, mit `aspect={{ compact: 6, medium: 6, wide: 6 }}` und `fullscreen={false}`.
 
+**Kompakt (schmale Breiten):** Ohne `title` und `caption` bekommt der Vollbild-/Vergrößern-Knopf keine eigene Zeile: er
+steht am Ende der Werkzeugzeile, sonst neben der Ablesezeile (`veitChartExpandPlacement`).
+
 ## VeitTimeScrubber
 
 Zeitregler für Radar- und Temperaturbilder (Komponente 42): Hochwasserdienst Karte (Regenradar), Admin

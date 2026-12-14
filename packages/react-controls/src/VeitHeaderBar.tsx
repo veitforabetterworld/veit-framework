@@ -30,7 +30,12 @@ import { useVeitContainerStage } from './useVeitContainerStage.js';
 import { useVeitFit } from './useVeitFit.js';
 import { veitHeaderAccountPresentation } from './veitHeaderAccount.js';
 import { readMinWidth, type VeitFitMeasurement } from './veitFit.js';
-import { resolveVeitHeaderBarLevel, resolveVeitHeaderBarRoomy, type VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
+import {
+  resolveVeitHeaderBarCompactName,
+  resolveVeitHeaderBarLevel,
+  resolveVeitHeaderBarRoomy,
+  type VeitHeaderBarLevel,
+} from './veitHeaderBarLayout.js';
 import { veitHeaderTextsFor, type VeitHeaderTexts } from './veitHeaderTexts.js';
 
 type VeitHeaderBarContextValue = {
@@ -38,6 +43,8 @@ type VeitHeaderBarContextValue = {
   compact: boolean;
   /** Reichlich Platz: auch Zusätze wie die Tagline. */
   roomy: boolean;
+  /** Kompakt, aber neben dem Logo ist noch Platz: Name gekürzt zeigen (`VeitHeaderBrand`). */
+  compactName?: boolean;
   /**
    * Inhalt steht in einer unsichtbaren Messkopie. Ein Baustein, der je nach Stufe woanders erscheint (z. B. die
    * Primäraktion von `VeitToolShell` als schwebender Knopf), bleibt in der Messkopie stehen, damit die Stufe stabil ist.
@@ -118,7 +125,7 @@ const PARTS = [
   'burger',
 ] as const;
 type Part = (typeof PARTS)[number];
-type Fit = { level: VeitHeaderBarLevel; roomy: boolean };
+type Fit = { level: VeitHeaderBarLevel; roomy: boolean; compactName: boolean };
 
 const READ = { center: readMinWidth };
 
@@ -126,7 +133,11 @@ function resolveFit({ available, gap, parts }: VeitFitMeasurement<Part>): Fit {
   const { brandRoomy, ...widths } = parts;
   const w = { available, gap, ...widths };
   const level = resolveVeitHeaderBarLevel(w);
-  return { level, roomy: level === 0 && resolveVeitHeaderBarRoomy(w, brandRoomy) };
+  return {
+    level,
+    roomy: level === 0 && resolveVeitHeaderBarRoomy(w, brandRoomy),
+    compactName: resolveVeitHeaderBarCompactName(w, level),
+  };
 }
 
 /**
@@ -161,13 +172,13 @@ export function VeitHeaderBar({
   const hasCenter = center != null;
   const hasPinned = pinned != null || notifications != null || account != null;
   const {
-    level: { level, roomy },
+    level: { level, roomy, compactName },
     rootRef,
     measure,
   } = useVeitFit<Part, Fit>({
     parts: PARTS,
     resolve: resolveFit,
-    initial: { level: 0, roomy: false },
+    initial: { level: 0, roomy: false, compactName: false },
     read: READ,
     deps: [hasMenu, hasActions, hasCenter],
   });
@@ -251,7 +262,7 @@ export function VeitHeaderBar({
   );
 
   return (
-    <VeitHeaderBarContext.Provider value={{ compact, roomy, measuring: false }}>
+    <VeitHeaderBarContext.Provider value={{ compact, roomy, compactName, measuring: false }}>
       <header
         ref={rootRef}
         className={`flex min-w-0 flex-nowrap items-center gap-2 text-foreground ${LAYOUT[variant]} ${surfaceClassName ?? SURFACE[variant]} ${className}`.trim()}
@@ -327,7 +338,7 @@ export type VeitHeaderBrandProps = {
   logoSrc?: string;
   /** Logo als Element statt `logoSrc` (z. B. ein SVG mit eigener Breite). */
   logo?: ReactNode;
-  /** Name der App; bei wenig Platz nur für Screenreader. */
+  /** Name der App; kompakt gekürzt, solange neben dem Logo Platz ist, sonst nur für Screenreader. */
   name: string;
   /** Zusatz hinter dem Namen; nur wenn auch damit alles in die Zeile passt. */
   tagline?: string;
@@ -336,12 +347,13 @@ export type VeitHeaderBrandProps = {
 
 /** Logo und Name für den Slot `brand` von `VeitHeaderBar`. Den Link zur Startseite setzt der Host drumherum. */
 export function VeitHeaderBrand({ logoSrc, logo, name, tagline, className = '' }: VeitHeaderBrandProps) {
-  const { compact, roomy } = useVeitHeaderBar();
+  const { compact, roomy, compactName } = useVeitHeaderBar();
+  const nameHidden = compact && compactName !== true;
   return (
     <span className={`flex min-w-0 items-center gap-2 ${className}`.trim()}>
       {logoSrc ? <img src={logoSrc} alt="" className="size-8 shrink-0 rounded-lg" /> : null}
       {logo != null ? <span className="flex shrink-0 items-center">{logo}</span> : null}
-      <strong className={compact ? 'sr-only' : 'min-w-0 truncate font-display text-base font-bold tracking-tight'}>{name}</strong>
+      <strong className={nameHidden ? 'sr-only' : 'min-w-0 truncate font-display text-base font-bold tracking-tight'}>{name}</strong>
       {tagline && roomy ? <span className="whitespace-nowrap text-sm text-muted-foreground">{tagline}</span> : null}
     </span>
   );

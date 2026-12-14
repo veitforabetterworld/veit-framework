@@ -133,6 +133,11 @@ Die Kartenansicht der Tabelle nutzt die Leiste für Sortierung (Auswahl „Spalt
 Spaltenfilter (immer im Sheet „Filter (n)“, aktive Spaltenfilter als entfernbare Chips). `toolbarSlot` steht dort als
 `trailing` am Ende der Leiste. Siehe [daten.md](daten.md).
 
+**Kompakt (schmale Breiten):** Ohne Suche stehen die Chips (wischbar) in Zeile 1 links neben „Filter (n)“, solange
+daneben mindestens 120 px frei sind (`veitFilterBarChipsInRow`). Die Trefferzahl steht in `stacked`/`minimal` nur
+sichtbar, während gesucht oder gefiltert wird (Suchtext, `activeFilterCount`, `activeFilters`), sonst nur für
+Screenreader (wird weiter vorgelesen, `veitFilterBarCountPlacement`).
+
 ## `VeitPageActionBar`
 
 Aktionsleiste am unteren Rand einer Seite (Editor, Teil-Editor, Lampe kompakt).
@@ -175,3 +180,6 @@ Kleben und Glas, Trennlinie oben, `leading` links, `children` rechts.
 
 
 **Sortierung als Segment:** `sort.variant: 'segmented'` zeigt die Gruppe nur in der Stufe `inline` (alles in einer Zeile); in `split`, `stacked` und `minimal` steht die Auswahlliste, damit das Suchfeld auf schmalen Breiten nutzbar bleibt.
+
+**Kompakt (schmale Breiten):** `notice` steht links neben den Knöpfen (höchstens zwei Zeilen), wenn dort mindestens 120
+px frei sind; sonst (oder bei `align="stretch"` kompakt) wie bisher darüber (`veitPageActionBarNoticeInRow`).

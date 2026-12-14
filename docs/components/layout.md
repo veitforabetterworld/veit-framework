@@ -55,6 +55,10 @@ gegen die Tokens `--veit-split-*` in `theme.css`).
 Eine Rahmenebene: Liste und Detail sind die Karten; was darin steht, zeichnet keinen eigenen Rahmen. Das Detail hat
 16 px Innenabstand.
 
+**Kompakt (schmale Breiten):** Das Detail als eigene Seite (schmal, `narrowDetail="page"`) ist randlos: keine Karte im
+Seitenrand, Kopf und Inhalt bündig mit dem Rand der Seite, Kopf mit 8 px statt 12 px oben/unten, `subtitle` und `meta`
+in einer gekürzten Zeile („Unterzeile · Meta“). Breit und als Sheet unverändert (`veitSplitDetailFrame`).
+
 ## `VeitSectionLayout`
 
 Abschnitte mit Navigation für Einstellungen (Konto, Organisation, Tool, Kalender) und Lesetexte (FAQ, API-Doku,
@@ -122,6 +126,11 @@ Verhalten je Containerstufe (`useVeitContainerStage`):
 - Reine Logik in `veitSectionLayout.ts` (`orderVeitSections`, `resolveVeitSectionNav`, `resolveVeitSectionSpy`,
   `veitSectionGroups`, `veitSectionNeighbors`, `veitSectionFromHash`, `veitScrolledToEnd`; Tests in
   `veitSectionLayout.test.ts`).
+
+**Kompakt (schmale Breiten):** Im `hub` beginnt die Übersicht mit 16 px Abstand. In einem Abschnitt übernimmt der erste
+`VeitPanel` mit Titel (also auch `VeitSettingsSection`) „Zurück zur Übersicht“ als Pfeil-Knopf vor seinem Titel (36 px,
+grober Zeiger 44 px, `aria-label` „Zurück zur Übersicht“); die eigene Zeile darüber entfällt. Rendert der Abschnitt
+keinen Panel mit Titel, bleibt die Zeile wie bisher.
 
 ## Kontoabschnitte (`@veit/react-account`)
 

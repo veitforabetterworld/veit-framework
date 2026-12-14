@@ -57,3 +57,22 @@ export function resolveVeitHeaderBarRoomy(w: VeitHeaderBarWidths, brandRoomy: nu
 export function resolveVeitMenuBarCollapsed(natural: number, available: number): boolean {
   return !veitFits([natural], 0, available);
 }
+
+/** Kompakt (Stufe 2/3) zeigt die Marke ihren Namen gekürzt, wenn neben dem Logo mindestens so viel Platz (px) frei ist. */
+export const VEIT_HEADER_COMPACT_NAME_MIN_PX = 72;
+
+/**
+ * Auf Stufe 2 oder 3: Bleibt neben Logo, Mittelbereich, Icons und Hamburger noch `VEIT_HEADER_COMPACT_NAME_MIN_PX`
+ * frei, zeigt die Marke ihren Namen gekürzt (`truncate`) statt nur für Screenreader. Die Stufe selbst ändert sich
+ * dadurch nicht (gemessen wird weiter die Marke nur mit Logo).
+ */
+export function resolveVeitHeaderBarCompactName(w: VeitHeaderBarWidths, level: VeitHeaderBarLevel): boolean {
+  if (level < 2) return false;
+  const hasMenu = w.menu > 0;
+  const hasActions = w.actionsLabeled > 0;
+  const burger = hasMenu || (level >= 3 && hasActions) ? w.burger : 0;
+  const row = [w.brandCompact, w.center, level >= 3 ? 0 : w.actionsIcon, w.pinnedIcon, burger];
+  const present = row.filter((p) => p > 0).length;
+  const used = row.reduce((sum, p) => sum + Math.max(0, p), 0) + w.gap * Math.max(0, present - 1);
+  return w.available - used - w.gap >= VEIT_HEADER_COMPACT_NAME_MIN_PX;
+}

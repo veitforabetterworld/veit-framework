@@ -28,6 +28,7 @@ import { VeitWorkspace, type VeitWorkspacePanel } from './VeitWorkspace.js';
 import { useVeitContainerStage, VeitContainerStageProvider } from './useVeitContainerStage.js';
 import { useVeitFit } from './useVeitFit.js';
 import type { VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
+import { veitToolShellBars } from './veitCompact.js';
 import type { VeitBreadcrumb } from './veitHeadLayout.js';
 import { veitTabId } from './veitTabBarLayout.js';
 import {
@@ -450,7 +451,14 @@ export function VeitToolShell<TTab extends string = string, TView extends string
       {showViews ? <div className={stacked || !showTabs ? 'flex basis-full py-2' : 'flex shrink-0 py-1.5'}>{viewBar}</div> : null}
     </div>
   ) : null;
-  const periodRow = showPeriod && !periodInRow ? <div className={`shrink-0 py-2 ${gutter}`}>{periodNav(true)}</div> : null;
+  // Gestapelte Leisten teilen sich einen Abstand (8 px statt 16 px), der Inhalt beginnt darunter 8 px tiefer.
+  const hasFilterBar = parts.filterBar && filterBar != null && filterBar !== false;
+  const bars = veitToolShellBars({
+    tabsRow: periodInRow || (showViews && (stacked || !showTabs)) ? 'padded' : showTabs ? 'flush' : 'none',
+    period: showPeriod && !periodInRow,
+    filterBar: hasFilterBar,
+  });
+  const periodRow = showPeriod && !periodInRow ? <div className={`shrink-0 ${bars.period} ${gutter}`}>{periodNav(true)}</div> : null;
 
   // Inhalt
   const floating = placement === 'floating' && primaryAction != null ? <FloatingPrimary action={primaryAction} /> : null;
@@ -458,7 +466,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
   const contentClass =
     content === 'locked'
       ? `flex min-h-0 flex-1 flex-col pt-2 ${clearance ? 'pb-tool-fab-clearance' : 'pb-3'} ${gutter}`
-      : `flex flex-col gap-4 pt-3 ${clearance ? 'pb-tool-fab-clearance' : 'pb-3'} ${gutter}`;
+      : `flex flex-col gap-4 ${bars.content} ${clearance ? 'pb-tool-fab-clearance' : 'pb-3'} ${gutter}`;
   const body = workspace.padded ? <div className={contentClass}>{children}</div> : children;
   const tabPanel =
     showTabs && tabSemantics === 'tabs' && !workspace.asSurface ? (
@@ -541,9 +549,7 @@ export function VeitToolShell<TTab extends string = string, TView extends string
           )}
           {tabsRow}
           {periodRow}
-          {parts.filterBar && filterBar != null && filterBar !== false ? (
-            <div className={`shrink-0 py-2 ${gutter}`}>{filterBar}</div>
-          ) : null}
+          {hasFilterBar ? <div className={`shrink-0 ${bars.filterBar} ${gutter}`}>{filterBar}</div> : null}
           <div className="relative flex min-h-0 flex-1 flex-col">
             {variant === 'widget' && !nested ? (
               // Ein abstürzendes Widget zeigt nur bei sich „Erneut versuchen“ und reißt die Startseite nicht mit.

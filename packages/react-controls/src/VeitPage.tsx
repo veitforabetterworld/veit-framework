@@ -4,6 +4,7 @@ import { useVeitContainerStage, useVeitInnerWidth, VeitContainerStageProvider } 
 import { VeitPageAsideProvider, VeitPageMainProvider, type VeitPageMain } from './veitPageAside.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
 import type { VeitContainerStage } from './veitContainerStage.js';
+import { veitPageGap } from './veitCompact.js';
 import { readInnerWidth } from './veitFit.js';
 import { resolveVeitPageAsideBeside, type VeitBreadcrumb, type VeitPageAsideWidth } from './veitHeadLayout.js';
 import type { VeitMenuNavigate } from './VeitMenuBar.js';
@@ -105,7 +106,7 @@ function useAsideBeside(ref: RefObject<HTMLElement | null>, active: boolean, asi
 }
 
 /**
- * Seitencontainer: zentrierte Spalte mit Rand nach Containerstufe (16/24/32 px), optional mit Kopf
+ * Seitencontainer: zentrierte Spalte mit Rand nach Containerstufe (16/24/32 px) und Abständen (kompakt 16, sonst 24 px), optional mit Kopf
  * (`VeitPageHeader`), Reitern (`tabs`) und Begleitspalte (`aside`). Gemessen wird der eigene Container, nicht der
  * Viewport. Die Hauptspalte erfährt über `useVeitPageMain()`, ob die Begleitspalte daneben steht, und ihre Stufe;
  * eine Begleitspalte, die nichts rendert, nimmt keinen Platz und keinen Abstand ein.
@@ -153,14 +154,15 @@ export function VeitPage({
     () => ({ hasAside, asideBeside: beside, stage: mainStage, width: mainWidth }),
     [hasAside, beside, mainStage, mainWidth],
   );
+  const gap = veitPageGap(stage);
   const hasHeader = (title != null && title !== false && title !== '') || (breadcrumbs != null && breadcrumbs.length > 0);
 
   const asideNode = hasAside ? (
     <aside
       className={
         beside
-          ? `flex shrink-0 flex-col gap-6 empty:hidden ${ASIDE_WIDTH[asideWidth]} ${asideSticky ? 'sticky top-4 self-start' : ''}`.trim()
-          : 'flex min-w-0 flex-col gap-6 empty:hidden'
+          ? `flex shrink-0 flex-col ${gap} empty:hidden ${ASIDE_WIDTH[asideWidth]} ${asideSticky ? 'sticky top-4 self-start' : ''}`.trim()
+          : `flex min-w-0 flex-col ${gap} empty:hidden`
       }
     >
       <VeitPageAsideProvider beside={beside}>{aside}</VeitPageAsideProvider>
@@ -169,7 +171,7 @@ export function VeitPage({
 
   return (
     <div ref={outerRef} className={`mx-auto w-full min-w-0 ${WIDTH[width]}${fill ? ' h-full min-h-0' : ''} ${className}`.trim()}>
-      <div ref={innerRef} className={`flex min-w-0 flex-col gap-6${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
+      <div ref={innerRef} className={`flex min-w-0 flex-col ${gap}${fill ? ' h-full min-h-0' : ''} ${padded ? PADDING[stage] : ''}`.trim()}>
         {/* Kontext auch um Kopf und Reiter: Kopf-Aktionen erfahren so, ob die Begleitspalte daneben steht. */}
         <VeitPageMainProvider value={main}>
           {hasHeader ? (
@@ -192,9 +194,9 @@ export function VeitPage({
           ) : null}
           {hasContent(tabs) ? <div className="min-w-0">{tabs}</div> : null}
           {hasAside ? (
-            <div ref={bodyRef} className={`flex min-w-0 gap-6 ${beside ? 'flex-row items-start' : 'flex-col'}`}>
+            <div ref={bodyRef} className={`flex min-w-0 ${gap} ${beside ? 'flex-row items-start' : 'flex-col'}`}>
               {asidePosition === 'start' ? asideNode : null}
-              <div ref={mainColumnRef} className={`flex min-w-0 flex-col gap-6 ${beside ? 'flex-1' : ''}`.trim()}>
+              <div ref={mainColumnRef} className={`flex min-w-0 flex-col ${gap} ${beside ? 'flex-1' : ''}`.trim()}>
                 {children}
               </div>
               {asidePosition === 'end' ? asideNode : null}

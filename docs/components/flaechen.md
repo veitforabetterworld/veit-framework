@@ -134,6 +134,11 @@ Frage 48 (Lampdesigner-Editor):
 />
 ```
 
+**Kompakt (schmale Breiten):** Einklappbare Bühne (`stage.compact: 'strip'`): mit Reitern ein Icon-Knopf rechts in der
+Reiterzeile („Bühne einblenden/ausblenden“, `aria-expanded`), ohne Reiter eine 32-px-Leiste (grober Zeiger 44 px).
+Inline-Panels ohne `title` haben keinen Kopf mehr; ihre `actions` stehen rechts über dem Inhalt. Neu: `meta` am Panel
+(eine Zeile unter dem Titel, gekürzt; Sheet-, Dock- und Inline-Kopf).
+
 ## VeitDockPanel
 
 Normalerweise wählt `VeitWorkspace` die Form. Von Hand (z. B. ein Panel über einer eigenen Fläche):
@@ -186,6 +191,10 @@ Verhalten:
   „‹ Galerie“ und `h1`); `ariaLabel` benennt es weiter.
 - **Inset:** Ein Sheet meldet seine eingerastete Höhe unten, ein schwebendes Seitendock Breite plus Randabstand
   links/rechts (nicht bei jedem Bild während des Ziehens).
+
+**Kompakt (schmale Breiten):** Im Sheet liegt der Griff auf der Oberkante des Kopfs (keine eigene Zeile, ziehen lässt
+sich weiter der ganze Kopf); das spart 12–20 px Chrom, auch bei `peek`. Neu: `meta` je Stapel-Ebene
+(`VeitDockStackEntry`), eine gekürzte Zeile unter dem Titel.
 
 ## useVeitDockInset
 

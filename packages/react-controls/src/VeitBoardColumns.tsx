@@ -17,6 +17,7 @@ import { VeitCountBadge } from './VeitCountBadge.js';
 import { VeitTabBar } from './VeitTabBar.js';
 import { useVeitContainerStage } from './useVeitContainerStage.js';
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
+import { veitBoardColumnHead } from './veitCompact.js';
 import {
   veitBoardActiveIndex,
   veitBoardColumnCollapsed,
@@ -121,7 +122,12 @@ function ColumnView({ column, shared, sortable }: { column: VeitBoardColumn; sha
     );
   }
 
-  const body = <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2.5 pb-2.5">{renderColumn(column)}</div>;
+  const bodyTop = veitBoardColumnHead(mode) === 'tabs' ? ' pt-2.5' : '';
+  const body = (
+    <div className={`flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2.5 pb-2.5${bodyTop}`}>
+      {renderColumn(column)}
+    </div>
+  );
   const footer = renderFooter?.(column);
   return (
     <section
@@ -131,18 +137,23 @@ function ColumnView({ column, shared, sortable }: { column: VeitBoardColumn; sha
       aria-label={column.title}
       className={`flex min-h-0 shrink-0 snap-start flex-col self-stretch overflow-hidden rounded-2xl border border-border bg-muted ${WIDTH[mode]}${lifted}`}
     >
-      <header className="flex min-h-12 shrink-0 items-center gap-1 py-1.5 pr-1.5 pl-3">
-        <div className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 ${dragSurface}`} {...dragBindings}>
-          <h3 className="m-0 min-w-0 truncate text-sm font-semibold text-foreground">{column.title}</h3>
-          {column.count != null ? <VeitCountBadge count={column.count} hideWhenZero={false} /> : null}
-        </div>
-        {column.actions}
-        {onCollapse != null && mode !== 'pager' ? (
-          <button type="button" className={HEAD_BUTTON} aria-label={`${column.title}: ${texts.collapse}`} title={texts.collapse} onClick={() => onCollapse(column.id, true)}>
-            <ChevronsLeft className="size-5" aria-hidden />
-          </button>
-        ) : null}
-      </header>
+      {veitBoardColumnHead(mode) === 'tabs' ? (
+        // Kompakt nennen die Reiter Titel und Zahl; die Aktionen stehen rechts in der Reiterzeile.
+        <h3 className="sr-only">{column.title}</h3>
+      ) : (
+        <header className="flex min-h-12 shrink-0 items-center gap-1 py-1.5 pr-1.5 pl-3">
+          <div className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 ${dragSurface}`} {...dragBindings}>
+            <h3 className="m-0 min-w-0 truncate text-sm font-semibold text-foreground">{column.title}</h3>
+            {column.count != null ? <VeitCountBadge count={column.count} hideWhenZero={false} /> : null}
+          </div>
+          {column.actions}
+          {onCollapse != null && mode !== 'pager' ? (
+            <button type="button" className={HEAD_BUTTON} aria-label={`${column.title}: ${texts.collapse}`} title={texts.collapse} onClick={() => onCollapse(column.id, true)}>
+              <ChevronsLeft className="size-5" aria-hidden />
+            </button>
+          ) : null}
+        </header>
+      )}
       {droppable ? (
         <VeitDroppableColumn columnId={column.id} className="flex min-h-0 flex-1 flex-col">
           {body}
@@ -241,6 +252,7 @@ export function VeitBoardColumns({
     scrollToColumn(id, true);
   };
 
+  const activeColumn = columns.find((column) => column.id === active);
   const shared: ColumnShared = { mode, renderColumn, renderFooter, onCollapse, droppable: dnd != null, texts: t };
   const label = ariaLabel ?? t.columns;
   const scrollerClass = `veit-scroll relative flex min-h-0 flex-1 items-stretch gap-board-gap overflow-x-auto overscroll-x-contain pb-1${
@@ -250,14 +262,23 @@ export function VeitBoardColumns({
   const layout = (
     <div ref={rootRef} role="region" aria-label={label} className={`flex h-full min-h-0 w-full min-w-0 flex-col gap-2${className ? ` ${className}` : ''}`}>
       {mode === 'pager' && columns.length > 0 ? (
-        <VeitTabBar
-          value={active ?? ''}
-          items={columns.map((column) => ({ id: column.id, label: column.title, count: column.count }))}
-          onChange={pick}
-          overflow="scroll"
-          ariaLabel={label}
-          locale={locale}
-        />
+        <div className="flex min-w-0 items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <VeitTabBar
+              value={active ?? ''}
+              items={columns.map((column) => ({ id: column.id, label: column.title, count: column.count }))}
+              onChange={pick}
+              overflow="scroll"
+              ariaLabel={label}
+              locale={locale}
+            />
+          </div>
+          {activeColumn?.actions != null ? (
+            <div role="group" aria-label={activeColumn.title} className="flex shrink-0 items-center gap-1">
+              {activeColumn.actions}
+            </div>
+          ) : null}
+        </div>
       ) : null}
       <div ref={scrollerRef} className={scrollerClass} onScroll={onScroll}>
         {columns.map((column) =>

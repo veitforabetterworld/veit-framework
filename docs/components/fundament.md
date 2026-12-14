@@ -68,6 +68,12 @@ Für Feinheiten ohne Strukturwechsel (z. B. die Mindestbreite eines Rasters je S
 Container-Query-Varianten: `@container` am Rahmen, dann `@stage-medium:` und `@stage-wide:` an den Kindern. Diese
 Varianten haben keine Hysterese; was zwischen Layouts umschaltet, nimmt den Hook.
 
+### `useVeitKnownStage`
+
+Bekannte Stufe ohne eigene Messung: Hauptspalte einer `VeitPage`, sonst der nächste `VeitContainerStageProvider`
+(`VeitToolShell`, `VeitWorkspace`); `null`, wenn keine bekannt ist. Kleine Bausteine (`VeitEmptyState`,
+`VeitStatTile`, `VeitHead`) richten sich danach, ohne Stufe bleiben sie, wie sie sind.
+
 ## `useVeitWidthAtLeast`
 
 Für Bausteine mit **einer** festen Grenze statt der drei Stufen (z. B. `VeitNumberField` inline ab 420 px,

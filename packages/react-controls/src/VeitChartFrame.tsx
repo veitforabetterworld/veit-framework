@@ -18,6 +18,7 @@ import {
   type VeitChartTexts,
 } from './veitChart.js';
 import type { VeitContainerStage } from './veitContainerStage.js';
+import { veitChartExpandPlacement } from './veitCompact.js';
 
 /** Was die Zeichnung des Hosts bekommt. */
 export type VeitChartRenderContext = {
@@ -125,21 +126,30 @@ function PeriodNav({ period, t }: { period: VeitChartPeriod; t: VeitChartTexts }
   );
 }
 
-function ToolsRow({ tools, period, t }: { tools?: ReactNode; period?: VeitChartPeriod; t: VeitChartTexts }) {
+/** `end`: am Ende der Zeile (z. B. der Vollbild-Knopf, wenn es keinen Titel gibt). */
+function ToolsRow({ tools, period, t, end }: { tools?: ReactNode; period?: VeitChartPeriod; t: VeitChartTexts; end?: ReactNode }) {
   if (tools == null && period == null) return null;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {tools}
       {period ? <PeriodNav period={period} t={t} /> : null}
+      {end != null ? <div className="ms-auto flex shrink-0">{end}</div> : null}
     </div>
   );
 }
 
-function Readout({ readout }: { readout?: ReactNode }) {
+function Readout({ readout, end }: { readout?: ReactNode; end?: ReactNode }) {
   if (readout == null) return null;
-  return (
+  const line = (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
       {readout}
+    </div>
+  );
+  if (end == null) return line;
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="min-w-0 flex-1">{line}</div>
+      <div className="flex shrink-0">{end}</div>
     </div>
   );
 }
@@ -278,6 +288,23 @@ export function VeitChartFrame({
   const showExpand = onExpand != null || (fullscreen && stage === 'compact');
   const expandLabel = onExpand != null ? t.expand : t.fullscreen;
   const dialogTitle = title ?? ariaLabel ?? t.fullscreen;
+  // Ohne Titel und Beschreibung keine eigene Zeile nur für den Knopf: ans Ende der Werkzeuge bzw. neben die Ablesezeile.
+  const expandAt = veitChartExpandPlacement({
+    expand: showExpand,
+    head: title != null || caption != null,
+    tools: tools != null || period != null,
+    readout: readout != null,
+  });
+  const expandButton = showExpand ? (
+    <VeitIconButton
+      variant="ghost"
+      size="sm"
+      className="pointer-coarse:size-11"
+      label={expandLabel}
+      icon={<Maximize2 className="size-4" aria-hidden />}
+      onClick={onExpand ?? dialog.show}
+    />
+  ) : null;
 
   return (
     <figure
@@ -286,7 +313,7 @@ export function VeitChartFrame({
       aria-label={title == null ? ariaLabel : undefined}
       className={`m-0 flex min-w-0 flex-col gap-3 ${className}`.trim()}
     >
-      {title != null || caption != null || showExpand ? (
+      {title != null || caption != null || expandAt === 'head' ? (
         <div className="flex min-w-0 items-start gap-2">
           <div className="min-w-0 flex-1">
             {title != null ? (
@@ -296,20 +323,11 @@ export function VeitChartFrame({
             ) : null}
             {caption != null ? <p className="m-0 mt-0.5 text-xs text-muted-foreground">{caption}</p> : null}
           </div>
-          {showExpand ? (
-            <VeitIconButton
-              variant="ghost"
-              size="sm"
-              className="pointer-coarse:size-11"
-              label={expandLabel}
-              icon={<Maximize2 className="size-4" aria-hidden />}
-              onClick={onExpand ?? dialog.show}
-            />
-          ) : null}
+          {expandAt === 'head' ? expandButton : null}
         </div>
       ) : null}
-      <ToolsRow tools={tools} period={period} t={t} />
-      <Readout readout={readout} />
+      <ToolsRow tools={tools} period={period} t={t} end={expandAt === 'tools' ? expandButton : undefined} />
+      <Readout readout={readout} end={expandAt === 'readout' ? expandButton : undefined} />
       <div ref={widthRef} className="w-full min-w-0">
         <Plot
           height={height}

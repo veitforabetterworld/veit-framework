@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Node lädt die Quelle direkt (Type Stripping), daher mit Endung .ts.
-import { resolveVeitHeaderBarLevel, resolveVeitHeaderBarRoomy, resolveVeitMenuBarCollapsed, type VeitHeaderBarWidths } from './veitHeaderBarLayout.ts';
+import {
+  resolveVeitHeaderBarCompactName,
+  resolveVeitHeaderBarLevel,
+  resolveVeitHeaderBarRoomy, resolveVeitMenuBarCollapsed, type VeitHeaderBarWidths } from './veitHeaderBarLayout.ts';
 
 const base: VeitHeaderBarWidths = {
   available: 1000,
@@ -73,4 +76,14 @@ test('angeheftetes Konto-Menü und Glocke zählen mit und bleiben auf Stufe 3 st
   // Stufe 2: 32 + 120 + 120 + 36 + 3 * 8 = 332
   assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 332 }), 2);
   assert.equal(resolveVeitHeaderBarLevel({ ...withAccount, available: 320 }), 3);
+});
+
+test('Kopfzeile kompakt: Name gekürzt, solange neben dem Logo Platz ist', () => {
+  const bar: VeitHeaderBarWidths = { available: 343, gap: 8, brandFull: 220, brandCompact: 32, menu: 0, center: 0, actionsLabeled: 0, actionsIcon: 0, pinnedLabeled: 0, pinnedIcon: 88, burger: 36 };
+  // 343 − (32 + 88 + 8) − 8 = 207 ≥ 72
+  assert.equal(resolveVeitHeaderBarCompactName(bar, 2), true);
+  // Stufe 0/1: Name ohnehin sichtbar
+  assert.equal(resolveVeitHeaderBarCompactName(bar, 0), false);
+  // eng: Icons und Hamburger lassen keinen Platz
+  assert.equal(resolveVeitHeaderBarCompactName({ ...bar, available: 220, menu: 300, actionsLabeled: 200, actionsIcon: 80 }, 2), false);
 });

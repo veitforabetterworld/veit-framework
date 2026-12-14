@@ -178,6 +178,10 @@ für Screenreader da. `useVeitHeaderBar()` liefert `compact` und `roomy` für ei
 (`true` in den unsichtbaren Messkopien): Ein Baustein, der je nach Stufe woanders erscheint, bleibt in der Messkopie
 stehen, damit die Stufe nicht hin und her springt (so die Primäraktion von `VeitToolShell`).
 
+**Kompakt (schmale Breiten):** Auf Stufe 2/3 (nur Logo) zeigt die Marke ihren Namen gekürzt, solange neben Logo, Icons
+und Hamburger noch mindestens 72 px frei sind (`resolveVeitHeaderBarCompactName`); sonst nur für Screenreader. Die Stufe
+selbst ändert sich dadurch nicht.
+
 ### `VeitHeaderAction`
 
 Eine Aktion für `actions` und `pinned`: `icon` (`size-4`), `label`, optional `title` (Tooltip, wenn es mehr sagen

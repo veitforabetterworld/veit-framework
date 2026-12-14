@@ -176,3 +176,7 @@ beim Wischen) in `veitBoardColumns.ts`, Tests in `veitBoardColumns.test.ts`.
 `KanbanBoard` behält Board-State, Persistenz (eingeklappte Listen je Person) und Karten; die eigene Spaltenhülle
 (Breiten `w-min-100vw-…`, `sm:w-80 … 2xl:w-[26rem]`, eingeklappte Spalte, `snap-x`) entfällt zugunsten von
 `VeitBoardColumns`. `ColumnDropZone` und `SortableListColumn` werden durch `dnd` ersetzt.
+
+**Kompakt (schmale Breiten):** In `pager` (Reiter) gibt es keinen sichtbaren Spaltenkopf mehr: Titel und Zahl nennen die
+Reiter, die Überschrift bleibt für Screenreader, `actions` der aktiven Spalte stehen rechts in der Reiterzeile (Gruppe
+mit dem Spaltennamen).

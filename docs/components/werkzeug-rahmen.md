@@ -165,6 +165,10 @@ Werkzeugansicht unverändert als Seite, als Widget und in der Einbettung laufen.
 | 5,5 rem | `--veit-tool-fab-clearance` (`pb-tool-fab-clearance`) | Platz unter dem Inhalt für den Knopf |
 | 12 / 20 / 28 px | `VEIT_TOOL_SHELL_GUTTER` (`px-3`/`px-5`/`px-7`) | Seitenrand je Stufe |
 
+**Kompakt (schmale Breiten):** Gestapelte Leisten (Reiter, Zeitraum, Filterleiste) teilen sich einen Abstand: auf eine
+Leiste mit 8 px unten folgt die nächste ohne eigenen Abstand oben; der Inhalt beginnt darunter 8 px statt 12 px tiefer
+(`veitToolShellBars`).
+
 ## Reine Logik (getestet, `veitToolShell.test.ts`)
 
 `resolveVeitToolShellNesting({ variant, outer })` (verschachtelt: ohne Kopf), `veitToolShellFabClearance({ content,

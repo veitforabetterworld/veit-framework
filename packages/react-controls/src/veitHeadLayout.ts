@@ -29,13 +29,25 @@ export function veitHeadTextNeed(parts: Pick<Record<VeitHeadPart, number>, 'titl
   return Math.max(parts.title, Math.min(parts.description, VEIT_HEAD_DESCRIPTION_MIN_PX));
 }
 
+/** Eine kurze Aktion (Icon-Knopf oder kurzer Knopf, z. B. „Auf Karte“, „Neues Mundstück“) ist höchstens so breit (px). */
+export const VEIT_HEAD_SHORT_ACTIONS_PX = 160;
+/** Neben einer kurzen Aktion bleibt die Textspalte mindestens so breit (px); Titel und Beschreibung brechen darin um. */
+export const VEIT_HEAD_SHORT_TEXT_MIN_PX = 160;
+
 /**
  * Aktionen stehen neben dem Titel, solange Titelzeile und Aktionen ungebrochen nebeneinander passen und eine
  * Beschreibung daneben noch mindestens `VEIT_HEAD_DESCRIPTION_MIN_PX` breit bleibt (oder ganz in eine Zeile passt).
+ * Eine kurze Aktion (≤ `VEIT_HEAD_SHORT_ACTIONS_PX`) bleibt auch schmal neben dem Titel, solange die Textspalte
+ * daneben mindestens `VEIT_HEAD_SHORT_TEXT_MIN_PX` (bzw. die Titelzeile, wenn sie schmaler ist) breit bleibt.
  */
 export function resolveVeitHeadLayout({ available, gap, parts }: VeitFitMeasurement<VeitHeadPart>): VeitHeadLayout {
   if (parts.actions <= 0) return 'inline';
-  return veitFits([veitHeadTextNeed(parts), parts.actions], gap, available) ? 'inline' : 'stacked';
+  if (veitFits([veitHeadTextNeed(parts), parts.actions], gap, available)) return 'inline';
+  if (parts.actions <= VEIT_HEAD_SHORT_ACTIONS_PX) {
+    const text = Math.min(parts.title, VEIT_HEAD_SHORT_TEXT_MIN_PX);
+    if (veitFits([text, parts.actions], gap, available)) return 'inline';
+  }
+  return 'stacked';
 }
 
 /** Ein Eintrag der Brotkrumen: übergeordnete Seite mit Ziel. Die aktuelle Seite ist der Titel. */

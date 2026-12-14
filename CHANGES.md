@@ -2,6 +2,34 @@
 
 
 
+## Kompakter auf schmalen Breiten
+
+Stand 2026-12-14. Weniger senkrechter Platz auf schmalen Containern, ohne neue Props für Feinabstimmung; Trefferflächen
+bleiben ≥ 44 px bei grobem Zeiger. Reine Logik in `veitCompact.ts` (getestet), Doku je Baustein unter „Kompakt“.
+Nicht brechend für den Typcheck; **Optik/Verhalten** ändert sich wie folgt:
+
+- `VeitSplitView`: Detail als eigene Seite (schmal) randlos ohne Karte, Kopf `py-2`, `subtitle`/`meta` in einer
+  gekürzten Zeile. **Optik**: Hosts mit eigenem Rand ums Detail prüfen.
+- `VeitPageHeader`/`VeitPage`: Brotkrumen kompakt als Pfeil-Knopf vor dem Titel statt eigener Zeile „‹ Eltern“ (neuer
+  Text `backTo`). `headerSize="display"` erst ab mittel. Abstände der Seite kompakt 16 px statt 24 px.
+- `VeitHead` (alle Köpfe): Beschreibung kompakt höchstens zwei Zeilen (Tooltip mit vollem Text). Eine kurze Aktion
+  (≤ 160 px) bleibt neben dem Titel, solange die Textspalte ≥ 160 px hat (`VEIT_HEAD_SHORT_ACTIONS_PX`,
+  `VEIT_HEAD_SHORT_TEXT_MIN_PX`); vorher ging sie mit einer langen Beschreibung unter den Titel.
+- `VeitFilterBar`: ohne Suche Chips in Zeile 1 neben „Filter (n)“; die Trefferzahl ist schmal nur beim Suchen/Filtern
+  sichtbar (sonst nur vorgelesen). Hosts, die die Zahl deshalb selbst ausgeblendet haben, können das lassen.
+- `VeitBoardColumns` (`pager`): kein sichtbarer Spaltenkopf, Spaltenaktionen rechts in der Reiterzeile.
+- `VeitWorkspace`: einklappbare Bühne mit Reitern als Icon-Knopf in der Reiterzeile, ohne Reiter 32-px-Leiste (grob
+  44 px). Inline-Panels ohne `title` ohne Kopf. Neu: `meta` am Panel.
+- `VeitDockPanel`: Sheet-Griff liegt auf der Kopf-Oberkante (keine eigene Zeile). Neu: `meta` je `VeitDockStackEntry`.
+- `VeitChartFrame`: ohne Titel/Beschreibung steht der Vollbild-Knopf am Ende der Werkzeuge bzw. neben der Ablesezeile.
+- `VeitSectionLayout` (`hub`): „Zurück zur Übersicht“ als Pfeil-Knopf vor dem Titel des ersten `VeitPanel` im
+  Abschnitt; Übersicht mit 16 px Abstand.
+- `VeitEmptyState`: auf kompakter Stufe immer klein (wie `size="sm"`). `VeitStatTile size="lg"` kompakt `p-4`.
+- `VeitToolShell`: gestapelte Leisten mit gemeinsamem Abstand, Inhalt unter einer Leiste 8 px statt 12 px tiefer.
+- `VeitPageActionBar`: `notice` links neben den Knöpfen (wenn ≥ 120 px frei), sonst darüber.
+- `VeitHeaderBrand`: auf Stufe 2/3 Name gekürzt sichtbar, solange ≥ 72 px neben dem Logo frei sind.
+- Neu: `useVeitKnownStage()` (bekannte Stufe aus `VeitPage`/Provider ohne eigene Messung).
+
 ## Werkzeugrahmen: eine Leiste für Ansicht und Zeitraum, ruhigere „Neu“-Karte
 
 - `VeitToolShell`: neue Prop `period` (`VeitFilterBarPeriod`). Ohne Reiter stehen Ansicht und Zeitraum „‹ Heute ›“

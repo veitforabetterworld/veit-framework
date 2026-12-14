@@ -2,6 +2,8 @@ import { CircleAlert, CircleCheck, Lock } from 'lucide-react';
 import { Children, Fragment, isValidElement, type ReactNode, type RefObject } from 'react';
 
 import { useVeitFit } from './useVeitFit.js';
+import { useVeitKnownStage } from './useVeitKnownStage.js';
+import { veitEmptyStateSmall } from './veitCompact.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { veitFitLevels } from './veitFit.js';
 import { useVeitInFrame } from './veitFrame.js';
@@ -65,7 +67,8 @@ function actionList(action: ReactNode, actions: ReactNode): ReactNode[] {
 
 /**
  * Leer-, Erfolgs-, Fehler- oder Kein-Zugriff-Zustand, mittig: Icon oder Bild, Titel, Text, Aktionen. Die Aktionen
- * stehen nebeneinander, solange sie in die Breite passen (Passt-Messung), sonst untereinander in voller Breite.
+ * stehen nebeneinander, solange sie in die Breite passen (Passt-Messung), sonst untereinander in voller Breite. Auf
+ * kompakter Stufe (bekannt aus `VeitPage`, `VeitToolShell`, `VeitWorkspace`) immer in der kleinen Form.
  * Hosts dürfen `bemPrefix` setzen (z. B. `sg-empty`), um vorhandene Selektoren zu behalten.
  */
 export function VeitEmptyState({
@@ -85,7 +88,8 @@ export function VeitEmptyState({
   const variant: VeitEmptyStateVariant = variantProp ?? (embedded ? 'embedded' : 'plain');
   const inFrame = useVeitInFrame();
   const framed = variant === 'framed' && !inFrame;
-  const small = size === 'sm' || variant === 'embedded';
+  // Auf bekannter kompakter Stufe (Hauptspalte einer Seite, Werkzeugrahmen) wie `size="sm"`.
+  const small = veitEmptyStateSmall({ size, embedded: variant === 'embedded', stage: useVeitKnownStage() });
   const list = actionList(action, actions);
   const { level, rootRef, measure } = useVeitFit({ parts: PARTS, resolve: resolveActions, initial: 0 });
   const stacked = level === 1;

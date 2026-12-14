@@ -3,6 +3,7 @@ import { useVeitSwipe } from '@veit/react-dnd';
 import { useManagedOverlayDialogBinding, VeitOverlayDialog } from '@veit/react-dialog';
 
 import { VeitBackButton } from './VeitBackButton.js';
+import { veitSplitDetailFrame } from './veitCompact.js';
 import { VeitHead } from './VeitHead.js';
 import { VeitMetaParts, type VeitMetaPart } from './VeitListItem.js';
 import { useVeitWidthAtLeast } from './useVeitWidthAtLeast.js';
@@ -62,13 +63,18 @@ export type VeitSplitViewProps = {
 };
 
 const COLUMN = 'card flex min-h-0 min-w-0 flex-col overflow-hidden p-0';
+/** Detail als eigene Seite (schmal): ohne Karte, bündig mit dem Seitenrand. */
+const BARE_COLUMN = 'flex min-h-0 min-w-0 flex-col';
 
 function hasNode(node: ReactNode): boolean {
   return node != null && node !== false && node !== '';
 }
 
-/** Unterzeile und Meta eines Kopfes als Beschreibung (`undefined`, wenn beides fehlt). */
-function headerDescription(header: VeitSplitViewHeader): ReactNode {
+/**
+ * Unterzeile und Meta eines Kopfes als Beschreibung (`undefined`, wenn beides fehlt). `oneLine` (Detail randlos):
+ * beides in einer gekürzten Zeile, „Unterzeile · Meta“.
+ */
+function headerDescription(header: VeitSplitViewHeader, oneLine = false): ReactNode {
   const meta =
     header.meta == null ? undefined : Array.isArray(header.meta) ? (
       <VeitMetaParts parts={header.meta as readonly VeitMetaPart[]} />
@@ -76,6 +82,16 @@ function headerDescription(header: VeitSplitViewHeader): ReactNode {
       (header.meta as ReactNode)
     );
   const hasSubtitle = hasNode(header.subtitle);
+  if (oneLine) {
+    if (!hasSubtitle && !hasNode(meta)) return undefined;
+    return (
+      <div className="truncate">
+        {hasSubtitle ? <span className="text-foreground">{header.subtitle}</span> : null}
+        {hasSubtitle && hasNode(meta) ? <span aria-hidden>{'\u00a0· '}</span> : null}
+        {meta}
+      </div>
+    );
+  }
   if (!hasSubtitle) return meta;
   if (!hasNode(meta)) return header.subtitle;
   return (
@@ -90,10 +106,13 @@ function Header({
   header,
   headingId,
   back,
+  bare = false,
 }: {
   header: VeitSplitViewHeader;
   headingId: string;
   back?: ReactNode;
+  /** Detail randlos: bündig mit dem Seitenrand, 8 px oben/unten, Meta einzeilig. */
+  bare?: boolean;
 }) {
   const leading =
     back != null || header.leading != null ? (
@@ -108,12 +127,12 @@ function Header({
       size={{ kind: 'panel' }}
       headingId={headingId}
       title={header.title}
-      description={headerDescription(header)}
+      description={headerDescription(header, bare)}
       leading={leading}
       badge={header.badge}
       count={header.count}
       actions={header.actions}
-      className="shrink-0 border-b border-border/60 px-4 py-3"
+      className={`shrink-0 border-b border-border/60 ${bare ? 'py-2' : 'px-4 py-3'}`}
     />
   );
 }
@@ -186,20 +205,22 @@ export function VeitSplitView({
 
   const backButton = <VeitBackButton onBack={onBack} ariaLabel={texts.back} />;
 
+  // Schmal als eigene Seite randlos: keine Karte im Seitenrand, Kopf und Inhalt bündig mit dem Rand der Seite.
+  const bare = veitSplitDetailFrame(layout.kind) === 'bare';
   const detailColumn = (narrow: boolean) => (
     <section
       ref={detailRef}
       tabIndex={-1}
       aria-labelledby={detailHeader ? detailHeadingId : undefined}
       aria-label={detailHeader ? undefined : texts.detail}
-      className={`${COLUMN} outline-none${fill ? ' h-full' : ''}`}
+      className={`${bare ? BARE_COLUMN : COLUMN} outline-none${fill ? ' h-full' : ''}`}
     >
       {detailHeader ? (
-        <Header header={detailHeader} headingId={detailHeadingId} back={narrow ? backButton : undefined} />
+        <Header header={detailHeader} headingId={detailHeadingId} back={narrow ? backButton : undefined} bare={bare} />
       ) : narrow ? (
-        <div className="shrink-0 border-b border-border/60 px-4 py-3">{backButton}</div>
+        <div className={`shrink-0 border-b border-border/60 ${bare ? 'py-2' : 'px-4 py-3'}`}>{backButton}</div>
       ) : null}
-      <div className={detailFill && selected ? 'flex min-h-0 flex-1 flex-col' : `p-4 ${scrollBody}`.trim()}>
+      <div className={detailFill && selected ? 'flex min-h-0 flex-1 flex-col' : `${bare ? 'py-4' : 'p-4'} ${scrollBody}`.trim()}>
         {selected ? detail : emptyDetail}
       </div>
     </section>

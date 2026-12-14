@@ -1,10 +1,12 @@
 import type { ReactNode, RefObject } from 'react';
 
 import type { VeitContainerStage } from './veitContainerStage.js';
+import { veitHeadDescriptionClamp } from './veitCompact.js';
 import { VeitCountBadge } from './VeitCountBadge.js';
 import { resolveVeitHeadLayout, VEIT_HEAD_PARTS, type VeitHeadLayout } from './veitHeadLayout.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { useVeitFit } from './useVeitFit.js';
+import { useVeitKnownStage } from './useVeitKnownStage.js';
 
 /** Größe des Kopfes: Abschnitt (`VeitPanel`), Seite (`VeitPageHeader`) oder Seite groß (`display`, je Stufe). */
 export type VeitHeadSize = { kind: 'panel' } | { kind: 'page' } | { kind: 'display'; stage: VeitContainerStage };
@@ -41,6 +43,11 @@ export type VeitHeadProps = {
   actions?: ReactNode;
   /** Farbe des Icons davor (Ton des Panels). */
   leadingClassName?: string;
+  /**
+   * Containerstufe, wenn der Aufrufer sie kennt (`VeitPageHeader`); sonst die bekannte Stufe (`useVeitKnownStage`).
+   * Kompakt ist die Beschreibung auf zwei Zeilen gekürzt (voller Text als Tooltip, wenn sie ein Text ist).
+   */
+  stage?: VeitContainerStage | null;
   className?: string;
 };
 
@@ -62,8 +69,11 @@ export function VeitHead({
   count,
   actions,
   leadingClassName = '',
+  stage: stageProp,
   className = '',
 }: VeitHeadProps) {
+  const known = useVeitKnownStage();
+  const clampDescription = veitHeadDescriptionClamp(stageProp ?? known);
   const { level: layout, rootRef, measure } = useVeitFit<(typeof VEIT_HEAD_PARTS)[number], VeitHeadLayout>({
     parts: VEIT_HEAD_PARTS,
     resolve: resolveVeitHeadLayout,
@@ -122,7 +132,12 @@ export function VeitHead({
             </Heading>
           )}
           {hasDescription ? (
-            <div className="mt-1 text-sm text-muted-foreground">{description}</div>
+            <div
+              className={`mt-1 text-sm text-muted-foreground${clampDescription ? ' line-clamp-2' : ''}`}
+              title={clampDescription && typeof description === 'string' ? description : undefined}
+            >
+              {description}
+            </div>
           ) : null}
         </div>
       </div>

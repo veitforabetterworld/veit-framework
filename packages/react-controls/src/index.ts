@@ -118,6 +118,8 @@ export {
   resolveVeitBreadcrumbs,
   resolveVeitPageAsideBeside,
   veitPageAsideNeedPx,
+  VEIT_HEAD_SHORT_ACTIONS_PX,
+  VEIT_HEAD_SHORT_TEXT_MIN_PX,
   VEIT_PAGE_MAIN_MIN_REM,
   VEIT_PAGE_ASIDE_REM,
   VEIT_PAGE_COLUMN_GAP_REM,
@@ -732,3 +734,20 @@ export {
   type VeitToolShellVariant,
   type VeitToolShellWidgetSize,
 } from './veitToolShell.js';
+export {
+  VEIT_FILTER_BAR_CHIPS_ROW_MIN_PX,
+  VEIT_PAGE_ACTION_BAR_NOTICE_MIN_PX,
+  veitBoardColumnHead,
+  veitChartExpandPlacement,
+  veitEmptyStateSmall,
+  veitFilterBarChipsInRow,
+  veitFilterBarCountPlacement,
+  veitHeadDescriptionClamp,
+  veitPageActionBarNoticeInRow,
+  veitPageHeaderDisplay,
+  veitPageGap,
+  veitSplitDetailFrame,
+  veitStatTilePadding,
+  veitToolShellBars,
+} from './veitCompact.js';
+export { useVeitKnownStage } from './useVeitKnownStage.js';

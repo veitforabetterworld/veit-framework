@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
 import { VeitHead } from './VeitHead.js';
+import { useVeitSectionBack, VeitSectionBackProvider } from './VeitSectionBack.js';
 import { VeitFrameProvider } from './veitFrame.js';
 
 export type VeitPanelTone = 'default' | 'info' | 'danger';
@@ -68,6 +69,17 @@ export function VeitPanel({
   const hasTitle = title != null && title !== false && title !== '';
   const headingId = hasTitle ? (id ? `${id}-title` : `${autoId}-title`) : undefined;
   const flush = padding === 'none';
+  // Erster Panel eines Abschnitts in `VeitSectionLayout` (hub, kompakt): „Zurück zur Übersicht“ vor dem Titel.
+  const sectionBack = useVeitSectionBack(hasTitle);
+  const shownLeading =
+    sectionBack != null && leading != null ? (
+      <span className="inline-flex items-center gap-2">
+        {sectionBack}
+        {leading}
+      </span>
+    ) : (
+      (sectionBack ?? leading)
+    );
 
   return (
     <Tag
@@ -82,7 +94,7 @@ export function VeitPanel({
           headingId={headingId}
           title={title}
           description={description}
-          leading={leading}
+          leading={shownLeading}
           count={count}
           badge={badge}
           actions={actions}
@@ -91,7 +103,9 @@ export function VeitPanel({
         />
       ) : null}
       {/* Eine Rahmenebene: Tabelle, Liste und Leerzustand im Panel zeichnen keinen eigenen Rahmen. */}
-      <VeitFrameProvider>{children}</VeitFrameProvider>
+      <VeitSectionBackProvider value={null}>
+        <VeitFrameProvider>{children}</VeitFrameProvider>
+      </VeitSectionBackProvider>
     </Tag>
   );
 }

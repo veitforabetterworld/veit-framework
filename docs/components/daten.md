@@ -158,3 +158,6 @@ Gemessen wird die Zeile selbst (Breiten von `leading`, `trailing`, `actions`, `b
 
 Alles steht mittig. `bemPrefix` (Standard `veit-empty`) bleibt für Host-Selektoren; dazu kommen die Modifier
 `--<tone>` und `--<variant>`.
+
+**Kompakt (schmale Breiten):** Auf bekannter kompakter Stufe (Hauptspalte einer `VeitPage`, `VeitToolShell`,
+`VeitWorkspace`; `useVeitKnownStage`) immer in der kleinen Form wie `size="sm"` (24 px oben/unten, Icon 40 px).

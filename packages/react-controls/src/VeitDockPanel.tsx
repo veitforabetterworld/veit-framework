@@ -43,6 +43,8 @@ import {
 export type VeitDockStackEntry = {
   id: string;
   title?: ReactNode;
+  /** Eine Zeile unter dem Titel im Kopf (z. B. Ort), gekürzt; kein eigener Block im Inhalt nötig. */
+  meta?: ReactNode;
   content: ReactNode;
   /** Beschriftung des Zurück-Knopfs dieser Ebene (z. B. „Meine Tracker“); Standard „Zurück“. */
   back?: string;
@@ -151,6 +153,7 @@ export function VeitDockPanel({
   const depth = Math.max(0, entries.length - 1);
   const top = entries[entries.length - 1];
   const shownTitle = top?.title ?? title;
+  const shownMeta = top?.meta != null && top.meta !== false && top.meta !== '' ? top.meta : null;
   const shownActions = top ? (top.actions ?? (depth === 0 ? actions : null)) : actions;
   const shownPeek = top ? (top.peek ?? (depth === 0 ? peek : undefined)) : peek;
   const shownFooter = top?.footer ?? footer;
@@ -419,14 +422,23 @@ export function VeitDockPanel({
           <span className="max-w-40 truncate">{backLabel}</span>
         </VeitButton>
       ) : null}
-      <h2
-        id={titleId}
-        ref={titleRef}
-        tabIndex={-1}
-        className={`min-w-0 flex-1 truncate text-base font-semibold text-foreground outline-none ${depth > 0 && onBack ? '' : 'ps-2'}`}
-      >
-        {shownTitle}
-      </h2>
+      {shownMeta != null ? (
+        <div className={`min-w-0 flex-1 ${depth > 0 && onBack ? '' : 'ps-2'}`}>
+          <h2 id={titleId} ref={titleRef} tabIndex={-1} className="truncate text-base font-semibold text-foreground outline-none">
+            {shownTitle}
+          </h2>
+          <div className="truncate text-xs text-muted-foreground">{shownMeta}</div>
+        </div>
+      ) : (
+        <h2
+          id={titleId}
+          ref={titleRef}
+          tabIndex={-1}
+          className={`min-w-0 flex-1 truncate text-base font-semibold text-foreground outline-none ${depth > 0 && onBack ? '' : 'ps-2'}`}
+        >
+          {shownTitle}
+        </h2>
+      )}
       {shownActions ? <div className="flex shrink-0 items-center gap-1">{shownActions}</div> : null}
       {collapsible && placement === 'side' ? (
         <VeitIconButton
@@ -510,7 +522,8 @@ export function VeitDockPanel({
     >
       <div
         ref={headRef}
-        className="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing"
+        // Der Griff liegt auf der Oberkante des Kopfs (keine eigene Zeile); ziehen lässt sich der ganze Kopf.
+        className="relative shrink-0 cursor-grab touch-none select-none pt-3 active:cursor-grabbing"
         onPointerDown={onHeadPointerDown}
         onClickCapture={onHeadClickCapture}
         onClick={onHeadClick}
@@ -528,7 +541,7 @@ export function VeitDockPanel({
           title={snap === 'full' ? t.collapse : t.expand}
           onClick={() => setSnap(veitDockSnapCycle(snap))}
           onKeyDown={onHandleKeyDown}
-          className="mx-auto flex h-6 w-20 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-8"
+          className="absolute inset-x-0 top-0 z-10 mx-auto flex h-6 w-20 items-start justify-center rounded-full pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="h-1.5 w-10 rounded-full bg-muted-foreground/50" aria-hidden />
         </button>

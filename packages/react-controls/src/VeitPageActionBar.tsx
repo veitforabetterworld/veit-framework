@@ -3,6 +3,7 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 
 import { useVeitFit, useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
+import { veitPageActionBarNoticeInRow } from './veitCompact.js';
 import {
   resolveVeitPageActionBarLayout,
   VEIT_PAGE_ACTION_BAR_PARTS,
@@ -24,7 +25,10 @@ export type VeitPageActionBarBack = {
 export type VeitPageActionBarProps = {
   /** Fehler über den Knöpfen (`role="alert"`). */
   error?: ReactNode;
-  /** Hinweis über den Knöpfen (z. B. „Ungespeicherte Änderungen“), wird vorgelesen. */
+  /**
+   * Hinweis (z. B. „Ungespeicherte Änderungen“), wird vorgelesen. Steht links neben den Knöpfen (höchstens zwei
+   * Zeilen), wenn dort mindestens 120 px frei sind, sonst darüber.
+   */
   notice?: ReactNode;
   /** Zurück links; kompakt nur als Pfeil. */
   back?: VeitPageActionBarBack;
@@ -90,16 +94,22 @@ function ActionBarFrame({
 }: VeitPageActionBarProps & { surface: Surface; leading?: ReactNode }) {
   const t = { ...veitPageActionBarTextsFor(locale), ...texts };
   const barRef = useRef<HTMLDivElement>(null);
-  const { level, rootRef, measure } = useVeitFit<VeitPageActionBarPart, VeitPageActionBarLayout>({
+  const { level, rootRef, measure } = useVeitFit<VeitPageActionBarPart, VeitPageActionBarLayout & { noticeFits: boolean }>({
     parts: VEIT_PAGE_ACTION_BAR_PARTS,
-    resolve: resolveVeitPageActionBarLayout,
-    initial: { compact: true, wrap: false },
+    resolve: (m) => {
+      const layout = resolveVeitPageActionBarLayout(m);
+      return { ...layout, noticeFits: veitPageActionBarNoticeInRow(m, layout, align === 'stretch' && layout.compact) };
+    },
+    initial: { compact: true, wrap: false, noticeFits: false },
   });
   useReportHeight(barRef, surface === 'page');
 
   const backLabel = back?.label ?? t.back;
   const hasSecondary = secondary != null && secondary !== false;
   const stretch = align === 'stretch' && level.compact;
+  // Hinweis in der Knopfzeile statt in eigener Zeile darüber (spart eine Zeile in der klebenden Leiste).
+  const noticeInRow = notice != null && notice !== false && !stretch && level.noticeFits;
+  const noticeTone = surface === 'page' ? 'text-sm text-glass-muted-foreground' : 'text-sm text-muted-foreground';
   const backButton = (compact: boolean) =>
     back ? (
       compact ? (
@@ -128,18 +138,20 @@ function ActionBarFrame({
         <div ref={measure('primary')} className="flex w-max items-center gap-2">{primary}</div>
       </VeitMeasureHost>
       {error ? <div role="alert" className="text-sm text-destructive">{error}</div> : null}
-      {notice ? (
-        <div aria-live="polite" className={surface === 'page' ? 'text-sm text-glass-muted-foreground' : 'text-sm text-muted-foreground'}>
-          {notice}
-        </div>
-      ) : null}
+      {notice && !noticeInRow ? <div aria-live="polite" className={noticeTone}>{notice}</div> : null}
       {hasSecondary && level.wrap ? (
         <div className={`flex flex-wrap items-center gap-2 ${stretch ? '*:flex-1' : 'justify-end'}`}>{secondary}</div>
       ) : null}
       <div ref={rootRef as RefObject<HTMLDivElement>} className="flex min-w-0 items-center gap-2">
         {leading != null && leading !== false ? <div className="flex shrink-0 items-center">{leading}</div> : null}
         {backButton(level.compact)}
-        {stretch ? null : <div className="flex-1" />}
+        {stretch ? null : noticeInRow ? (
+          <div aria-live="polite" className={`min-w-0 flex-1 line-clamp-2 ${noticeTone}`}>
+            {notice}
+          </div>
+        ) : (
+          <div className="flex-1" />
+        )}
         {hasSecondary && !level.wrap ? <div className="flex shrink-0 items-center gap-2">{secondary}</div> : null}
         <div className={stretch ? 'flex min-w-0 flex-1 items-center gap-2 *:flex-1' : 'flex shrink-0 items-center gap-2'}>
           {primary}

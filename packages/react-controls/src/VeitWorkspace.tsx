@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, PanelTopClose, PanelTopOpen } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -46,6 +46,8 @@ export type VeitWorkspacePanel = {
   stack?: readonly VeitDockStackEntry[];
   onBack?: () => void;
   title?: ReactNode;
+  /** Eine Zeile unter dem Titel (z. B. Ort), gekürzt; im Sheet- und Dock-Kopf. */
+  meta?: ReactNode;
   actions?: ReactNode;
   /** Leiste unten im Panel (z. B. Speichern/Abbrechen des Element-Editors); bei `peek` ausgeblendet. */
   footer?: ReactNode;
@@ -157,7 +159,7 @@ export function useVeitWorkspaceStageState(
 
 function panelEntries(region: VeitWorkspaceRegion, panel: VeitWorkspacePanel): readonly VeitDockStackEntry[] {
   if (panel.stack && panel.stack.length > 0) return panel.stack;
-  return [{ id: region, title: panel.title, content: panel.content, actions: panel.actions, peek: panel.peek, footer: panel.footer }];
+  return [{ id: region, title: panel.title, meta: panel.meta, content: panel.content, actions: panel.actions, peek: panel.peek, footer: panel.footer }];
 }
 
 /**
@@ -316,20 +318,30 @@ export function VeitWorkspace({
   const startDocks = layout.docks.filter((d) => d.placement === 'side' && d.side === 'start');
   const endDocks = layout.docks.filter((d) => d.placement === 'side' && d.side === 'end');
 
-  const tabs =
-    tabItems.length > 0 ? (
-      <div className="shrink-0 border-b border-border bg-background px-2">
-        <VeitTabBar
-          value={tabValue}
-          items={tabItems}
-          onChange={onTab}
-          overflow="scroll"
-          panelId={panelId}
-          ariaLabel={t.tabs}
-          locale={locale}
-        />
+  /** Reiterzeile; `end` steht rechts daneben (kompakt der Umschalter der einklappbaren Bühne). */
+  const tabsRow = (end?: ReactNode) => {
+    if (tabItems.length === 0) return null;
+    const bar = (
+      <VeitTabBar
+        value={tabValue}
+        items={tabItems}
+        onChange={onTab}
+        overflow="scroll"
+        panelId={panelId}
+        ariaLabel={t.tabs}
+        locale={locale}
+      />
+    );
+    return end == null ? (
+      <div className="shrink-0 border-b border-border bg-background px-2">{bar}</div>
+    ) : (
+      <div className="flex shrink-0 items-center gap-1 border-b border-border bg-background px-2">
+        <div className="min-w-0 flex-1">{bar}</div>
+        {end}
       </div>
-    ) : null;
+    );
+  };
+  const tabs = tabsRow();
   const regionPanel = activeRegionTab ? (activeRegionTab === 'start' ? start : end) : null;
   // Panel als Reiter: gleicher Innenabstand wie im VeitDockPanel und inline, damit Panels in jeder Form gleich aussehen.
   const mainBody = regionPanel ? (
@@ -361,14 +373,24 @@ export function VeitWorkspace({
     const top = entries[entries.length - 1];
     return (
       <section key={region} aria-label={panel.ariaLabel} className="min-w-0">
-        {top?.title != null || top?.actions != null ? (
+        {top?.title != null ? (
           <div className="flex min-h-11 items-center gap-2 border-b border-border px-4 py-1">
-            <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{top?.title}</h2>
-            {top?.actions ? <div className="flex shrink-0 items-center gap-1">{top.actions}</div> : null}
+            {top.meta != null ? (
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-base font-semibold text-foreground">{top.title}</h2>
+                <div className="truncate text-xs text-muted-foreground">{top.meta}</div>
+              </div>
+            ) : (
+              <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{top.title}</h2>
+            )}
+            {top.actions ? <div className="flex shrink-0 items-center gap-1">{top.actions}</div> : null}
           </div>
+        ) : top?.actions != null ? (
+          // Ohne Titel kein Kopf: die Aktionen stehen rechts über dem Inhalt, ohne Trennlinie und Überschrift.
+          <div className="flex justify-end gap-1 px-4 pt-2">{top.actions}</div>
         ) : null}
         {/* Gleicher Innenabstand wie im VeitDockPanel, damit Panels in jeder Form gleich aussehen. */}
-        <div className="min-w-0 px-4 pb-4 pt-3">{top?.content}</div>
+        <div className={`min-w-0 px-4 pb-4 ${top?.title == null && top?.actions != null ? 'pt-2' : 'pt-3'}`}>{top?.content}</div>
       </section>
     );
   });
@@ -377,18 +399,35 @@ export function VeitWorkspace({
   if (stage === 'compact' && !layout.overlay) {
     // Eine Spalte: Fläche oben (je nach `stage.compact`), darunter inline-Panels, Reiter, main.
     const showSurface = hasSurface && stageCompact !== 'hidden';
+    // Einklappbare Bühne: mit Reitern ein Icon-Knopf rechts in der Reiterzeile, sonst eine flache Leiste (32 px, bei
+    // grobem Zeiger 44 px).
+    const stripInTabs = showSurface && stageCompact === 'strip' && tabItems.length > 0;
+    const stripLabel = stripCollapsed ? t.showStage : t.hideStage;
+    const stripToggle = stripInTabs ? (
+      <button
+        type="button"
+        aria-expanded={!stripCollapsed}
+        aria-label={stripLabel}
+        title={stripLabel}
+        onClick={() => setStripCollapsed(!stripCollapsed)}
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
+      >
+        {stripCollapsed ? <PanelTopOpen className="size-5" aria-hidden /> : <PanelTopClose className="size-5" aria-hidden />}
+      </button>
+    ) : null;
     const strip =
-      showSurface && stageCompact === 'strip' ? (
+      showSurface && stageCompact === 'strip' && !stripInTabs ? (
         <button
           type="button"
           aria-expanded={!stripCollapsed}
           onClick={() => setStripCollapsed(!stripCollapsed)}
-          className="flex h-stage-strip w-full shrink-0 items-center justify-center gap-2 border-b border-stage-line bg-stage text-sm font-medium text-stage-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="flex h-8 w-full shrink-0 items-center justify-center gap-2 border-b border-stage-line bg-stage text-sm font-medium text-stage-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:h-stage-strip"
         >
           {stripCollapsed ? <ChevronDown className="size-4" aria-hidden /> : <ChevronUp className="size-4" aria-hidden />}
-          {stripCollapsed ? t.showStage : t.hideStage}
+          {stripLabel}
         </button>
       ) : null;
+    const compactTabs = stripInTabs ? tabsRow(stripToggle) : tabs;
     // Die Fläche oben reicht nicht bis zum Sheet: eigener, leerer Inset-Bereich (main darunter sieht das Sheet).
     const isolated = <VeitDockInsetProvider>{surface}</VeitDockInsetProvider>;
     const fixedSurface =
@@ -414,7 +453,7 @@ export function VeitWorkspace({
       <div className="flex min-h-0 flex-1 flex-col">
         {fixedSurface}
         {flowSurface}
-        {tabs}
+        {compactTabs}
         <div className="relative flex min-h-0 flex-1 flex-col">{mainNode}</div>
       </div>
     ) : (
@@ -423,7 +462,7 @@ export function VeitWorkspace({
         <div className="veit-scroll min-h-0 flex-1 overflow-y-auto">
           {flowSurface}
           {inlinePanels}
-          {tabs ? <div className="sticky top-0 z-10">{tabs}</div> : null}
+          {compactTabs ? <div className="sticky top-0 z-10">{compactTabs}</div> : null}
           {mainNode}
         </div>
       </div>

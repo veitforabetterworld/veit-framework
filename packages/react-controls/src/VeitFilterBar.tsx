@@ -18,6 +18,7 @@ import {
   type VeitFilterBarTexts,
 } from './veitFilterBarLayout.js';
 import { VeitFilterBarChipsProvider } from './veitFilterBarChips.js';
+import { veitFilterBarChipsInRow, veitFilterBarCountPlacement } from './veitCompact.js';
 import { useVeitPageAsideBeside } from './veitPageAside.js';
 
 export type VeitFilterBarSearch = {
@@ -146,12 +147,19 @@ function Bar({
   const has = { filters: shown(filters), sort: sort != null && sort.items.length > 0 };
   const hasActive = (activeFilters?.length ?? 0) > 0;
   const canReset = onReset != null && ((activeFilterCount ?? 0) > 0 || hasActive);
-  const { level, rootRef, measure } = useVeitFit<(typeof VEIT_FILTER_BAR_PARTS)[number], VeitFilterBarLevel>({
+  const {
+    level: { level, chipsInRow },
+    rootRef,
+    measure,
+  } = useVeitFit<(typeof VEIT_FILTER_BAR_PARTS)[number], { level: VeitFilterBarLevel; chipsInRow: boolean }>({
     parts: VEIT_FILTER_BAR_PARTS,
-    resolve: (m) => resolveVeitFilterBarLevel(m, { filtersInSheet }),
+    resolve: (m) => {
+      const resolved = resolveVeitFilterBarLevel(m, { filtersInSheet });
+      return { level: resolved, chipsInRow: veitFilterBarChipsInRow(m, resolved) };
+    },
     // Die Suche zählt mit ihrer Mindestbreite: leere Messkopie mit `w-48`.
     read: READ_SEARCH,
-    initial: has.filters ? 'minimal' : 'stacked',
+    initial: { level: has.filters ? 'minimal' : 'stacked', chipsInRow: false },
   });
   const inline = level === 'inline';
   const narrow = level === 'stacked' || level === 'minimal';
@@ -197,14 +205,22 @@ function Bar({
       {count}
     </span>
   ) : null;
+  // Schmal steht die Trefferzahl nur beim Suchen/Filtern sichtbar (neben den aktiven Filtern), sonst nur vorgelesen.
+  const filtered = (search?.value.trim() ?? '') !== '' || (activeFilterCount ?? 0) > 0 || hasActive;
+  const countPlace = veitFilterBarCountPlacement(level, filtered);
 
-  const metaRow = !inline && (hasActive || canReset || (narrow && countNode)) ? (
+  const metaRow = !inline && (hasActive || canReset || (countPlace === 'meta' && countNode)) ? (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {hasActive ? <ActiveFilterChips filters={activeFilters!} t={t} /> : null}
       {canReset ? resetButton : null}
-      {narrow && countNode ? <div className="ml-auto">{countNode}</div> : null}
+      {countPlace === 'meta' && countNode ? <div className="ml-auto">{countNode}</div> : null}
     </div>
   ) : null;
+  const chipsStrip = (className: string) => (
+    <div className={`veit-scroll -mx-1 min-w-0 overflow-x-auto px-1 ${className}`.trim()} data-veit-swipe-ignore="">
+      <div className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
+    </div>
+  );
 
   return (
     <div
@@ -244,18 +260,16 @@ function Bar({
         {hasSheet ? filterButton(() => setSheetOpen(true)) : null}
         {(inline || level === 'split') && period ? <VeitPeriodNav period={period} t={t} /> : null}
         {!narrow ? countNode : null}
-        {!search ? <div className="flex-1" /> : null}
+        {/* Ohne Suche: Chips (wischbar) statt Platzhalter in Zeile 1, wenn sie neben „Filter“ Platz haben. */}
+        {!search ? (chipsInRow && shown(chips) ? chipsStrip('order-first flex-1') : <div className="flex-1" />) : null}
         {shown(trailing) ? <div className="flex shrink-0 items-center gap-2">{trailing}</div> : null}
         {inline ? resetButton : null}
       </div>
 
       {narrow && period ? <VeitPeriodNav period={period} t={t} fill /> : null}
-      {!inline && shown(chips) ? (
-        <div className="veit-scroll -mx-1 min-w-0 overflow-x-auto px-1" data-veit-swipe-ignore="">
-          <div className="flex w-max items-center gap-2"><VeitFilterBarChipsProvider>{chips}</VeitFilterBarChipsProvider></div>
-        </div>
-      ) : null}
+      {!inline && !chipsInRow && shown(chips) ? chipsStrip('') : null}
       {metaRow}
+      {countPlace === 'hidden' && countNode ? <span className="sr-only" aria-live="polite">{count}</span> : null}
 
       {hasSheet ? (
         <VeitEntityDialog

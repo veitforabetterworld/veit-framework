@@ -12,6 +12,7 @@ import {
 import { ensureBuildings3dLayer, removeBuildings3dLayer } from '../../map/src/buildings3d.js';
 import { applyGlobe } from '../../map/src/globe.js';
 import { applyMapTerrain, clearMapTerrain } from '../../map/src/terrain.js';
+import './maplibreAssets.js';
 import { useVeitDockInset, VeitStage, type VeitStageProps } from '@veit/react-controls';
 import * as maplibregl from 'maplibre-gl';
 import type { LngLatBoundsLike, Map as MapLibreMap, MapOptions } from 'maplibre-gl';

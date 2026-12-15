@@ -1,5 +1,14 @@
 # Änderungen
 
+## Karte: Worker und CSS aus `@veit/react-map`
+
+Nicht brechend.
+
+- `VeitMap` setzt den MapLibre-Worker (`setWorkerUrl` mit Vites `?url`) und lädt `maplibre-gl.css` selbst. Ohne
+  Worker-URL zeichnen Vektorkarten (Standard, Amtlich, Flurkarte) im Produktions-Build nichts; nur Rasterbilder wie
+  Satellit erscheinen. Hosts entfernen ihr eigenes `setWorkerUrl(...)` und den CSS-Import; `configureMap` bleibt für
+  Host-Daten.
+
 ## Gruppen: Inhalte je Gruppe
 
 Nicht brechend.

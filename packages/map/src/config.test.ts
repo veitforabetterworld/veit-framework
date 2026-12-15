@@ -20,10 +20,21 @@ describe('map config', () => {
       configureMap({
         terrain: { ...before.terrain },
         buildings3d: before.buildings3d,
+        waterEmphasis: before.waterEmphasis,
         world3d: { ...before.world3d },
         overlayAnchors: before.overlayAnchors,
         topLayers: before.topLayers,
       });
     }
+  });
+
+  it('leaves water emphasis off unless the app or the map turns it on', () => {
+    assert.equal(getMapConfig().waterEmphasis, false);
+    const plain = {};
+    const river = {};
+    bindMapConfig(plain);
+    bindMapConfig(river, { waterEmphasis: true });
+    assert.equal(getMapConfig(plain).waterEmphasis, false);
+    assert.equal(getMapConfig(river).waterEmphasis, true);
   });
 });

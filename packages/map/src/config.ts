@@ -9,6 +9,11 @@ export type MapConfig = {
   };
   /** Extruded OSM buildings from the OpenFreeMap vector tiles. */
   buildings3d: boolean;
+  /**
+   * Gewässer auf dem Standard-Hintergrund hervorheben: kräftiges Blau, breitere Flüsse, Flüsse und Bäche schon bei
+   * kleinerem Zoom. Für Apps, in denen Gewässer das Thema sind (Hochwasserdienst); sonst bleibt der OSM-Stil.
+   */
+  waterEmphasis: boolean;
   world3d: {
     /** Animated cars and trains. They force a redraw per frame. */
     traffic: boolean;
@@ -31,6 +36,7 @@ const DEFAULTS: MapConfig = {
     exaggeration: 1,
   },
   buildings3d: true,
+  waterEmphasis: false,
   world3d: { traffic: true, detailUrl: null },
   overlayAnchors: [],
   topLayers: [],
@@ -43,6 +49,7 @@ const bound = new WeakMap<object, MapConfig>();
 export type MapConfigPatch = {
   terrain?: Partial<MapConfig['terrain']>;
   buildings3d?: boolean;
+  waterEmphasis?: boolean;
   world3d?: Partial<MapConfig['world3d']>;
   overlayAnchors?: string[];
   topLayers?: string[];
@@ -52,6 +59,7 @@ function mergeConfig(base: MapConfig, patch: MapConfigPatch): MapConfig {
   return {
     terrain: { ...base.terrain, ...patch.terrain },
     buildings3d: patch.buildings3d ?? base.buildings3d,
+    waterEmphasis: patch.waterEmphasis ?? base.waterEmphasis,
     world3d: { ...base.world3d, ...patch.world3d },
     overlayAnchors: patch.overlayAnchors ?? base.overlayAnchors,
     topLayers: patch.topLayers ?? base.topLayers,

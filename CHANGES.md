@@ -1,6 +1,6 @@
 # Änderungen
 
-## Karte: Worker und CSS aus `@veit/react-map`
+## Karte: Worker und CSS aus `@veit/react-map`, Gewässer nur auf Wunsch
 
 Nicht brechend.
 
@@ -8,6 +8,12 @@ Nicht brechend.
   Worker-URL zeichnen Vektorkarten (Standard, Amtlich, Flurkarte) im Produktions-Build nichts; nur Rasterbilder wie
   Satellit erscheinen. Hosts entfernen ihr eigenes `setWorkerUrl(...)` und den CSS-Import; `configureMap` bleibt für
   Host-Daten.
+
+Verhalten ändert sich:
+
+- Die Gewässer-Hervorhebung des Standard-Hintergrunds (kräftiges Blau, breitere Flüsse, Flüsse und Bäche schon bei
+  kleinerem Zoom) ist jetzt aus. Apps, die sie wollen, setzen `configureMap({ waterEmphasis: true })` (Hochwasserdienst);
+  alle anderen zeigen Gewässer wie der OSM-Stil.
 
 ## Gruppen: Inhalte je Gruppe
 

@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
+import { getMapConfig } from "../config.js";
 import { attachEarlierWaterways } from "../earlierWaterways.js";
 import type { MapTheme } from "../types.js";
 
@@ -71,10 +72,12 @@ function emphasizeWater(map: MapLibreMap, theme: MapTheme): void {
 
 /**
  * OpenFreeMap Dark hält Ortsnamen auf einer Schriftgröße und zeichnet Wasser fast wie den Hintergrund.
- * Positron zeichnet Wasser grau. Beides wird an die helle Ortsstufung und ein kräftiges Blau angeglichen.
+ * Positron zeichnet Wasser grau. Ortsnamen werden an die helle Stufung angeglichen, Gewässer nur mit `waterEmphasis`
+ * an ein kräftiges Blau.
  */
 export function applyOsmTheme(map: MapLibreMap, theme: MapTheme): void {
-  emphasizeWater(map, theme);
+  // Gewässer nur hervorheben, wo die App es will (`configureMap({ waterEmphasis: true })`, Hochwasserdienst).
+  if (getMapConfig(map).waterEmphasis) emphasizeWater(map, theme);
   if (theme !== "dark") return;
   setPaint(map, "background", "background-color", "#10141a");
   for (const [id, size] of Object.entries(PLACE_TEXT_SIZE)) {

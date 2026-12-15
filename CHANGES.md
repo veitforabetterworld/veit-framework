@@ -1,5 +1,19 @@
 # Änderungen
 
+## Karte: ein Hintergrund-Umschalter für alle Apps
+
+Nicht brechend.
+
+- `BasemapSwitcher` (Ebenen-Knopf von `VeitMap` mit `onBasemapChange`) zeigt je Hintergrund Vorschaubild, Name und eine
+  Zeile Beschreibung, den gewählten mit Rahmen und Häkchen; das Glas-Feld öffnet unter dem Knopf (passt aufs Handy).
+  `showPreview` entfällt (immer an), neu `center` für ortsabhängige Vorschauen.
+- `BasemapDefinition`: neu `description` und `previewAt([lng, lat])`; `rasterBasemap` nimmt `description`. Die
+  eingebauten Hintergründe haben Beschreibungen, die Flurkarte eine Vorschau und `previewAt` (Land unter der
+  Kartenmitte).
+- `VeitMap` benennt die eingebauten Hintergründe in der Sprache der Karte (`locale`, de/en, `veitLocalizedBasemaps`);
+  Kopien mit eigenem Namen bleiben. Hosts brauchen keine eigenen Texte für Standard, Satellit, Topographie, Amtlich und
+  Flurkarte und keinen eigenen Hintergrund-Dialog mehr.
+
 ## Karte: Worker und CSS aus `@veit/react-map`, Gewässer nur auf Wunsch
 
 Nicht brechend.

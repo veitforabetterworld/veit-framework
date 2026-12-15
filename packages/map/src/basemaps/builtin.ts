@@ -1,4 +1,5 @@
 import { syncCadastralLayer } from '../cadastral/cadastralLayer.js';
+import { getCadastralPreviewUrl } from '../cadastral/sources.js';
 import type { MapTheme } from '../types.js';
 import { applyOsmTheme } from './osmTheme.js';
 import { rasterBasemap } from './raster.js';
@@ -18,6 +19,7 @@ const BASEMAP_DE_PREVIEW =
 export const osmBasemap: BasemapDefinition = {
   id: 'osm',
   label: 'Standard',
+  description: 'Vektorkarte mit Straßen, Wegen und Ortsnamen je nach Zoom.',
   style: (theme: MapTheme) => (theme === 'dark' ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_LIGHT_STYLE),
   attribution: '© OpenFreeMap · © OpenMapTiles · © OpenStreetMap',
   attributionLong: '© OpenFreeMap · © OpenStreetMap-Mitwirkende',
@@ -29,6 +31,7 @@ export const osmBasemap: BasemapDefinition = {
 export const satelliteBasemap: BasemapDefinition = rasterBasemap({
   id: 'satellite',
   label: 'Satellit',
+  description: 'Satellitenbild mit Straßen und Beschriftung darüber.',
   tiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   maxzoom: 19,
   attribution: '© Esri · © OpenFreeMap · © OpenStreetMap',
@@ -41,6 +44,7 @@ export const satelliteBasemap: BasemapDefinition = rasterBasemap({
 export const topoBasemap: BasemapDefinition = rasterBasemap({
   id: 'topo',
   label: 'Topographie',
+  description: 'Topographische Karte mit Höhenlinien (OpenTopoMap).',
   tiles: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
   maxzoom: 17,
   attribution: '© OpenTopoMap · © OpenStreetMap',
@@ -52,6 +56,7 @@ export const topoBasemap: BasemapDefinition = rasterBasemap({
 export const officialBasemap: BasemapDefinition = {
   id: 'official',
   label: 'Amtlich',
+  description: 'Amtliches Relief mit Schummerung (basemap.de, nur Deutschland).',
   style: () => BASEMAP_DE_VECTOR_STYLE,
   attribution: BASEMAP_DE_ATTRIBUTION,
   attributionLong: '© GeoBasis-DE / BKG, CC BY 4.0',
@@ -65,6 +70,9 @@ export const officialBasemap: BasemapDefinition = {
 export const cadastralBasemap: BasemapDefinition = {
   id: 'cadastral',
   label: 'Flurkarte',
+  description: 'Amtliche Flurstücke; die Quelle wechselt je nach Bundesland.',
+  preview: getCadastralPreviewUrl(51.1657, 10.4515),
+  previewAt: ([lng, lat]) => getCadastralPreviewUrl(lat, lng),
   style: () => BASEMAP_DE_VECTOR_STYLE,
   attribution: BASEMAP_DE_ATTRIBUTION,
   attributionLong: '© Amtliche Flurkarte der Länder · © GeoBasis-DE / BKG',

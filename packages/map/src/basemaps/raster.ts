@@ -9,6 +9,8 @@ export const OPENFREEMAP_PLANET_SOURCE = 'https://tiles.openfreemap.org/planet';
 export type RasterBasemapOptions = {
   id: string;
   label: string;
+  /** One sentence for a switcher. */
+  description?: string;
   /** Tile URL template (`{z}/{x}/{y}` or `{bbox-epsg-3857}` for WMS). */
   tiles: string;
   maxzoom: number;
@@ -49,6 +51,7 @@ export function rasterBasemap(options: RasterBasemapOptions): BasemapDefinition 
   return {
     id: options.id,
     label: options.label,
+    description: options.description,
     style: () => style,
     attribution: options.attribution,
     attributionLong: options.attributionLong,

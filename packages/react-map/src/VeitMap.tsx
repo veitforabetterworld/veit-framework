@@ -29,6 +29,7 @@ import {
   type VeitMapPadding,
 } from './veitMapFrame.js';
 import { VeitMapControls } from './VeitMapControls.js';
+import { veitLocalizedBasemaps } from './veitBasemapTexts.js';
 import { veitMapPadding, veitMapTextsFor, type VeitMapTexts } from './veitMapTexts.js';
 
 /** What the map needs from a 3D world: attach on every style load, dispose on unmount. */
@@ -74,7 +75,10 @@ export type VeitMapProps = {
   locate?: boolean;
   /** Nach „Mein Standort“, z. B. für einen eigenen Marker. */
   onLocated?: (lngLat: [lng: number, lat: number]) => void;
-  /** Mit diesem Rückruf zeigt die Karte einen Knopf für den Hintergrund (`BasemapSwitcher` im Glas-Feld). */
+  /**
+   * Mit diesem Rückruf zeigt die Karte einen Knopf für den Hintergrund: `BasemapSwitcher` im Glas-Feld mit Vorschau,
+   * Name und Beschreibung, Flurkarten-Vorschau für die Kartenmitte. Speichern ist Sache des Hosts.
+   */
   onBasemapChange?: (id: string) => void;
   /**
    * Weitere Overlays der Kartenfläche (`VeitStage`-Plätze): Suche, Legende, Zeitregler, Werkzeuge. `topEnd` steht
@@ -243,9 +247,10 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
   propsRef.current = props;
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
+  // Eingebaute Hintergründe heißen in der Sprache der Karte; eigene Namen des Hosts bleiben.
   const allBasemaps = useMemo(
-    () => basemaps ?? [...BUILTIN_BASEMAPS, ...(extraBasemaps ?? [])],
-    [basemaps, extraBasemaps],
+    () => veitLocalizedBasemaps(basemaps ?? [...BUILTIN_BASEMAPS, ...(extraBasemaps ?? [])], locale),
+    [basemaps, extraBasemaps, locale],
   );
   const basemapsRef = useRef(allBasemaps);
   basemapsRef.current = allBasemaps;

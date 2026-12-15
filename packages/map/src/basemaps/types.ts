@@ -20,8 +20,12 @@ export type BasemapDefinition = {
   attribution: string;
   /** Credit line for exports (PDF); falls back to `attribution`. */
   attributionLong?: string;
+  /** One sentence for a switcher: what the background shows. */
+  description?: string;
   /** Thumbnail URL for a switcher. */
   preview?: string;
+  /** Thumbnail for a place `[lng, lat]`, e.g. the cadastral map of the state under the map center. */
+  previewAt?: (lngLat: [lng: number, lat: number]) => string | undefined;
   /**
    * Runs after the style is loaded: theme contrast, dynamic layers. The returned cleanup runs
    * before the next switch and must remove everything `attach` added.

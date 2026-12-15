@@ -131,11 +131,12 @@ export function VeitMapControls({ map, navigation, locate, onLocated, basemaps, 
             onClick={() => setBasemapOpen((v) => !v)}
           />
           {basemapOpen ? (
-            <div className="absolute end-full top-0 me-2 w-max max-w-legend-overlay rounded-xl border border-glass-border bg-glass p-2 text-glass-foreground shadow-glass backdrop-blur-glass">
+            <div className="absolute end-0 top-full z-10 mt-2 w-max rounded-xl border border-glass-border bg-glass p-2 text-glass-foreground shadow-glass backdrop-blur-glass">
               <BasemapSwitcher
                 basemaps={basemaps}
                 value={basemap}
                 label={texts.basemap}
+                center={map ? (map.getCenter().toArray() as [number, number]) : undefined}
                 onChange={(id) => {
                   onBasemapChange?.(id);
                   setBasemapOpen(false);

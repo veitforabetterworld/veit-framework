@@ -1,0 +1,8 @@
+[Unit]
+Description=veit Löschfristen (Sicherungen und pm2-Logs nach 30 Tagen)
+
+[Service]
+Type=oneshot
+Environment=PM2_HOME=/root/.pm2
+SyslogIdentifier=veit-retention
+ExecStart=/usr/local/bin/veit-prune-retention

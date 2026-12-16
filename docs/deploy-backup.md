@@ -2,7 +2,7 @@
 
 Jeder Host ruft im Runtime-Reload (bzw. `release.sh`, siehe [deploy-release.md](deploy-release.md)) `scripts/deploy/backup-before-migrate.sh` auf, direkt bevor seine Migrationen laufen. Schlägt die Sicherung fehl oder ist der Dump nicht lesbar, bricht der Deploy ab, bevor etwas migriert wird. `release.sh` sichert nur, wenn eine Migration ansteht (`veit-db-migrate --check`, sonst `MIGRATE_CHECK_CMD`); im Zweifel sichert es immer (Schritt 5 in [deploy-release.md](deploy-release.md)).
 
-Ablage: `/var/backups/veit/<name>/<name>-<zeitstempel>/` (nur root lesbar, außerhalb des Repos, damit `rsync --delete` sie nicht löscht). Die neuesten 10 bleiben liegen.
+Ablage: `/var/backups/veit/<name>/<name>-<zeitstempel>/` (nur root lesbar, außerhalb des Repos, damit `rsync --delete` sie nicht löscht). Die neuesten 10 bleiben liegen, aber höchstens 30 Tage (`--max-age-days`, die neueste immer; täglich zusätzlich `veit-retention.timer`, siehe [datenschutz-fristen.md](datenschutz-fristen.md)).
 
 | Datei | Inhalt |
 |---|---|

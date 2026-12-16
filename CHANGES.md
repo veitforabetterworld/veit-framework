@@ -1,5 +1,17 @@
 # Änderungen
 
+## Datenschutz: einheitliche Löschfristen
+
+Nicht brechend.
+
+- `@veit/db/retention`: `VEIT_RETENTION_DAYS` (Protokolle 30 Tage, Sicherungen 30 Tage, abgelaufene Sitzungen 1 Tag),
+  `startVeitRetention({ pool, rules })` (täglich, Advisory-Lock, Stapel) und `runRetention`. Siehe
+  [docs/datenschutz-fristen.md](docs/datenschutz-fristen.md).
+- `backup-before-migrate.sh --max-age-days` (Standard 30, `VEIT_BACKUP_MAX_AGE_DAYS`): ältere Sicherungen werden
+  entfernt, die neueste bleibt.
+- `scripts/ops/install-log-retention.sh`: logrotate für pm2 und nginx (30 Tage), journald `MaxRetentionSec=30day`,
+  Timer `veit-retention` mit `prune-retention.sh` für Sicherungen und alte pm2-Logs.
+
 ## Sprache: Prüfskript, Texte beim Deploy melden, pre-commit-Vorlage
 
 Nicht brechend (das Prüfskript schlägt erst an, wenn eine App es einbindet).

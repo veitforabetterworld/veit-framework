@@ -5,6 +5,7 @@
 #
 #   bash veit-framework/scripts/deploy/backup-before-migrate.sh \
 #     --name plenivo --database-url "$DATABASE_URL" [--include apps/api/.env ...] [--dir DIR] [--keep N] \
+#     [--max-age-days D] \
 #     [--state-dir /srv/veit/plenivo-prod] [--no-database] [--dry-run]
 #
 # Writes DIR/<name>-<timestamp>/ (default DIR /var/backups/veit/<name>, outside the rsynced repo so a
@@ -17,13 +18,16 @@
 #                previous backup, so unchanged files take no extra space
 #   MANIFEST     commit, time, sizes and sha256 sums
 # --no-database for instances without a database. --dry-run checks arguments and tools and prints what it would save.
-# Keeps the newest N backups (default 10). Restore: see veit-framework/docs/deploy-backup.md.
+# Keeps the newest N backups (default 10) and removes backups older than --max-age-days (default 30, the uniform
+# retention of @veit/db VEIT_RETENTION_DAYS.backups); the newest backup always stays. Hosts also prune daily via
+# scripts/ops/prune-retention.sh. Restore: see veit-framework/docs/deploy-backup.md.
 set -euo pipefail
 
 NAME=""
 DATABASE_URL_ARG=""
 DIR=""
 KEEP=10
+MAX_AGE_DAYS="${VEIT_BACKUP_MAX_AGE_DAYS:-30}"
 INCLUDES=()
 STATE_DIR_ARG=""
 NO_DATABASE=0
@@ -34,6 +38,7 @@ while [ $# -gt 0 ]; do
     --database-url) DATABASE_URL_ARG="$2"; shift 2 ;;
     --dir) DIR="$2"; shift 2 ;;
     --keep) KEEP="$2"; shift 2 ;;
+    --max-age-days) MAX_AGE_DAYS="$2"; shift 2 ;;
     --include) INCLUDES+=("$2"); shift 2 ;;
     --state-dir) STATE_DIR_ARG="$2"; shift 2 ;;
     --no-database) NO_DATABASE=1; shift ;;
@@ -45,6 +50,7 @@ done
 [[ "$NAME" =~ ^[a-z0-9-]+$ ]] || { echo "backup-before-migrate: --name fehlt oder ist ungültig" >&2; exit 2; }
 [ "$NO_DATABASE" = 1 ] || [ -n "$DATABASE_URL_ARG" ] || { echo "backup-before-migrate: --database-url fehlt" >&2; exit 2; }
 [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "backup-before-migrate: --keep muss >= 1 sein" >&2; exit 2; }
+[[ "$MAX_AGE_DAYS" =~ ^[1-9][0-9]*$ ]] || { echo "backup-before-migrate: --max-age-days muss >= 1 sein" >&2; exit 2; }
 if [ -n "$STATE_DIR_ARG" ]; then
   [[ "$STATE_DIR_ARG" == /* ]] || { echo "backup-before-migrate: --state-dir muss absolut sein" >&2; exit 2; }
   [ -d "$STATE_DIR_ARG" ] || { echo "backup-before-migrate: --state-dir $STATE_DIR_ARG fehlt" >&2; exit 1; }
@@ -70,7 +76,7 @@ if [ "$DRY_RUN" = 1 ]; then
     [ ! -d "$STATE_DIR_ARG/keys" ] || log "  keys.tar.gz <- $STATE_DIR_ARG/keys"
     [ ! -d "$STATE_DIR_ARG/storage" ] || log "  storage/ <- $STATE_DIR_ARG/storage ($(du -sh "$STATE_DIR_ARG/storage" | cut -f1))"
   fi
-  log "  behalten: die neuesten $KEEP"
+  log "  behalten: die neuesten $KEEP, höchstens $MAX_AGE_DAYS Tage alt (die neueste immer)"
   exit 0
 fi
 
@@ -150,4 +156,11 @@ mapfile -t OLD < <(find "$DIR" -mindepth 1 -maxdepth 1 -type d -name "$NAME-*" !
 for d in "${OLD[@]}"; do
   rm -rf "${DIR:?}/$d"
   log "altes Backup entfernt: $d"
+done
+# Höchstalter (Datenschutz): alles älter als MAX_AGE_DAYS, außer der neuesten Sicherung.
+mapfile -t AGED < <(find "$DIR" -mindepth 1 -maxdepth 1 -type d -name "$NAME-*" ! -name '*.partial' \
+  ! -name "$(basename "$TARGET")" -mtime +"$((MAX_AGE_DAYS - 1))" -printf '%f\n')
+for d in "${AGED[@]}"; do
+  rm -rf "${DIR:?}/$d"
+  log "Backup älter als $MAX_AGE_DAYS Tage entfernt: $d"
 done

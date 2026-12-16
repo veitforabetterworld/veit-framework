@@ -125,6 +125,34 @@ Eingaben von `reusable-deploy.yml` für Projektschritte:
 | `force`, `dry-run` | `release.sh --force` bzw. `--dry-run`, z. B. aus `workflow_dispatch`-Eingaben |
 | `release-args` | weitere Argumente für `release.sh` |
 | `cache-path`, `cache-key` | Actions-Cache vor dem Build (Ordner je Zeile), z. B. für einen Cross-Compile im `build-command` |
+| `i18n-app`, `i18n-de`, `i18n-en` | nach erfolgreichem Deploy die Texte an das Konto melden, siehe unten |
+
+### Texte an das Konto melden
+
+Mit `i18n-app` meldet der Workflow nach erfolgreichem Deploy (nicht bei `dry-run`) die Quelltexte `de`/`en` an den
+Textdienst im Konto (`scripts/i18n-sync.mjs`, `POST https://account.plenivo.de/api/v1/service/i18n/<app>/sync`). Der
+Textdienst legt daraus im Hintergrund die übrigen Sprachen an (maschinell aus `en`, im Konto pflegbar); die Apps holen
+sie über `@veit/react-i18n` (siehe [docs/i18n.md](i18n.md)).
+
+```yaml
+    with:
+      instance: tracker
+      i18n-app: tracker                 # key aus veit-konto/config/services.json
+      # i18n-de: locales/de.json        # Standard apps/web/src/i18n/de.ts (Export de), JSON wird flach gemacht
+      # i18n-en: locales/en.json
+    secrets:
+      # … SSH-Secrets wie oben
+      VEIT_I18N_SYNC_KEY: ${{ secrets.VEIT_I18N_SYNC_KEY }}
+```
+
+- Secret `VEIT_I18N_SYNC_KEY` im Repo bzw. GitHub-Environment: derselbe Wert wie die Env-Variable der App im Konto
+  (`i18nApiKeyEnv` in `veit-konto/config/services.json`, z. B. `VEIT_I18N_KEY_TRACKER`). Die Apps reichen Secrets
+  einzeln durch (kein `secrets: inherit`), darum steht es ausdrücklich im Aufruf.
+- Ohne Secret: nur ein Hinweis, der Lauf bleibt grün. Antwortet der Textdienst mit einem Fehler, wird der Schritt rot
+  (Exitcode 1, Status und Hinweis im Log); der Deploy selbst ist dann schon durch.
+- Andere Adresse: Repo-Variable `VEIT_I18N_URL`. Von Hand: `VEIT_I18N_SYNC_KEY=… node veit-framework/scripts/i18n-sync.mjs
+  --app tracker`; `--dry-run` lädt und zählt nur.
+- TS-Kataloge lädt Node selbst (Type-Stripping, Node ≥ 22.18, Importe ohne Endung gehen); sonst `tsx` aus dem Projekt.
 
 Beispiel plenivo (Pipeline-Report wie früher):
 

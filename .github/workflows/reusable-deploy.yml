@@ -28,6 +28,14 @@
 # Per workflow_dispatch: with: { force: ${{ inputs.force }}, dry-run: ${{ inputs.dry-run }} } durchreichen.
 # cache-path/cache-key: ein Actions-Cache für Build-Zwischenstände (z. B. ein Rust-Cross-Compile im build-command).
 #
+# Texte an das Konto melden: mit `i18n-app: <key>` (key aus veit-konto/config/services.json) meldet der Workflow nach
+# erfolgreichem Deploy die Kataloge de/en an den Textdienst (scripts/i18n-sync.mjs; Standard apps/web/src/i18n/de.ts
+# und en.ts, sonst i18n-de/i18n-en, z. B. locales/de.json). Secret durchreichen:
+#   secrets:
+#     VEIT_I18N_SYNC_KEY: ${{ secrets.VEIT_I18N_SYNC_KEY }}
+# Ohne Secret gibt es nur einen Hinweis; ein Fehler des Textdienstes färbt den Lauf rot, der Deploy bleibt.
+# Repo-Variable VEIT_I18N_URL ändert den Textdienst (Standard https://account.plenivo.de/api/v1/service/i18n).
+#
 # Runner: ubuntu-latest, außer die Repo-Variable CI_RUNNER ist gesetzt (z. B. veit-pi). Läuft der Runner auf dem
 # Zielhost selbst, setzt die Repo-Variable DEPLOY_SSH_CONNECT_HOST (z. B. 127.0.0.1) die Verbindungsadresse; der
 # Host-Schlüssel wird weiter unter SSH_HOST geprüft (HostKeyAlias). Schlüssel und known_hosts liegen nur in
@@ -100,6 +108,18 @@ on:
       ssh-port:
         type: string
         default: '22'
+      i18n-app:
+        description: 'Kennung der App beim Textdienst (key aus veit-konto/config/services.json); gesetzt: nach dem Deploy Texte an das Konto melden'
+        type: string
+        default: ''
+      i18n-de:
+        description: 'Katalog de für i18n-sync (Modul mit Export de oder JSON); leer = apps/web/src/i18n/de.ts'
+        type: string
+        default: ''
+      i18n-en:
+        description: 'Katalog en für i18n-sync (Modul mit Export en oder JSON); leer = apps/web/src/i18n/en.ts'
+        type: string
+        default: ''
     secrets:
       SSH_HOST:
         required: true
@@ -109,6 +129,9 @@ on:
         required: true
       SSH_KNOWN_HOSTS:
         description: 'Zeile(n) für known_hosts (ssh-keyscan -H host). Ohne: ssh-keyscan beim Lauf, schwächer.'
+        required: false
+      VEIT_I18N_SYNC_KEY:
+        description: 'Schlüssel der App für den Textdienst im Konto (nur mit i18n-app). Ohne: Texte werden nicht gemeldet.'
         required: false
 
 jobs:
@@ -240,6 +263,21 @@ jobs:
       - name: SSH-Schlüssel entfernen
         if: always()
         run: rm -rf "$RUNNER_TEMP/deploy-ssh" "$RUNNER_TEMP/release.tar.gz"
+
+      - name: Texte an das Konto melden
+        if: success() && inputs.i18n-app != '' && !inputs.dry-run
+        env:
+          VEIT_I18N_SYNC_KEY: ${{ secrets.VEIT_I18N_SYNC_KEY }}
+          VEIT_I18N_URL: ${{ vars.VEIT_I18N_URL }}
+          FRAMEWORK: ${{ inputs.framework-path }}
+          I18N_APP: ${{ inputs.i18n-app }}
+          I18N_DE: ${{ inputs.i18n-de }}
+          I18N_EN: ${{ inputs.i18n-en }}
+        run: |
+          ARGS=(--app "$I18N_APP" --release "$GITHUB_SHA")
+          [ -z "$I18N_DE" ] || ARGS+=(--de "$I18N_DE")
+          [ -z "$I18N_EN" ] || ARGS+=(--en "$I18N_EN")
+          node "$FRAMEWORK/scripts/i18n-sync.mjs" "${ARGS[@]}"
 
       - name: Nach dem Deploy (Projekt)
         if: always() && inputs.post-deploy-command != ''

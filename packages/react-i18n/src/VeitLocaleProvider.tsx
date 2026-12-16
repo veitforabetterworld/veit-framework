@@ -2,7 +2,7 @@ import { useOptionalAuth } from '@veit/react-auth';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import {
-  VEIT_DEFAULT_LOCALES,
+  VEIT_LOCALES,
   VEIT_LOCALE_STORAGE_KEY,
   initialVeitLocale,
   matchVeitLocale,
@@ -35,7 +35,7 @@ export type VeitLocaleApi<L extends string = string> = {
 
 export type VeitLocaleProviderProps<L extends string = string> = {
   children: ReactNode;
-  /** Sprachen der App; Standard `['de', 'en']`. Die erste gilt, wenn weder Konto noch Browser passen. */
+  /** Sprachen der App; Standard `VEIT_LOCALES`. Die erste gilt, wenn weder Konto noch Browser passen. */
   locales?: readonly L[];
   /** Alte localStorage-Keys des Projekts; ihr Wert wird einmal nach `veit-locale` übernommen und gelöscht. */
   legacyStorageKeys?: readonly string[];
@@ -62,7 +62,7 @@ function useAuthLocale(): string | null | undefined {
  */
 export function VeitLocaleProvider<L extends string = string>({
   children,
-  locales = VEIT_DEFAULT_LOCALES as unknown as readonly L[],
+  locales = VEIT_LOCALES as unknown as readonly L[],
   legacyStorageKeys,
   accountLocale: accountLocaleProp,
 }: VeitLocaleProviderProps<L>) {

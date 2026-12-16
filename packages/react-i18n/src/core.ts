@@ -10,9 +10,41 @@ export const VEIT_LOCALE_STORAGE_KEY = 'veit-locale';
  * der Kontosprache; danach gilt wieder das Konto.
  */
 export const VEIT_LOCALE_SESSION_KEY = 'veit-locale-session';
-/** Sprachen der meisten Apps; die erste ist die Standardsprache. */
-export const VEIT_DEFAULT_LOCALES = ['de', 'en'] as const;
-export type VeitLocale = (typeof VEIT_DEFAULT_LOCALES)[number];
+/**
+ * Sprachen aller Apps, die erste ist die Standardsprache. `de` ist die Quelle der Texte (bestimmt die Schlüssel), `en`
+ * liegt ebenfalls im Bundle; die übrigen kommen vom Textdienst im Konto.
+ */
+export const VEIT_LOCALES = ['de', 'en', 'fr', 'es', 'it', 'pl', 'nl', 'cs'] as const;
+export type VeitLocale = (typeof VEIT_LOCALES)[number];
+/** Sprachen, deren Texte jede App mitbringt: sofort da, nie eine Ladeanzeige. */
+export const VEIT_BUNDLED_LOCALES = ['de', 'en'] as const;
+/** @deprecated Alter Name für die gebündelten Sprachen; neue Apps nehmen `VEIT_LOCALES`. */
+export const VEIT_DEFAULT_LOCALES = VEIT_BUNDLED_LOCALES;
+
+/** Name jeder Sprache in ihr selbst, für den Sprachschalter (Daten, keine Übersetzung). */
+export const VEIT_LOCALE_NAMES: Record<VeitLocale, string> = {
+  de: 'Deutsch',
+  en: 'English',
+  fr: 'Français',
+  es: 'Español',
+  it: 'Italiano',
+  pl: 'Polski',
+  nl: 'Nederlands',
+  cs: 'Čeština',
+};
+
+/** Ob `locale` mit der App ausgeliefert wird (`de`, `en`). */
+export function isVeitBundledLocale(locale: string): locale is (typeof VEIT_BUNDLED_LOCALES)[number] {
+  return locale === 'de' || locale === 'en';
+}
+
+/**
+ * Sprache für Texte, die es nur auf Deutsch und Englisch gibt (Texte der Framework-Komponenten): `de` bleibt `de`,
+ * alles andere wird `en`.
+ */
+export function veitBaseLocale(locale: string): 'de' | 'en' {
+  return locale.split('-')[0] === 'de' ? 'de' : 'en';
+}
 
 let active = 'de';
 
@@ -142,7 +174,10 @@ export function nextVeitLocale<L extends string>(locale: L, locales: readonly L[
   return locales[(index + 1) % locales.length] ?? locale;
 }
 
-/** Ersetzt `{name}` durch den Wert; unbekannte Platzhalter bleiben stehen. */
+/** Ersetzt `{name}` und `{{name}}` durch den Wert; unbekannte Platzhalter bleiben stehen. */
 export function fillPlaceholders(text: string, values: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
+  return text.replace(/\{\{\s*(\w+)\s*\}\}|\{(\w+)\}/g, (match, double: string | undefined, single: string | undefined) => {
+    const name = double ?? single ?? '';
+    return name in values ? String(values[name]) : match;
+  });
 }

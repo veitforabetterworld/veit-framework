@@ -1,5 +1,39 @@
 # Änderungen
 
+## Sprache: zentrale Texte für alle Apps, acht Sprachen
+
+Brechend.
+
+- `createVeitI18n` braucht `app` (Kennung aus `veit-konto/config/services.json`) und nimmt nur noch
+  `catalogs: { de, en }`; neu optional `serviceUrl`. Alle Apps haben die Sprachen `VEIT_LOCALES`
+  (`de, en, fr, es, it, pl, nl, cs`): `de`/`en` gebündelt, die übrigen vom Textdienst im Konto
+  (`GET https://account.plenivo.de/api/v1/i18n/<app>/<locale>`), gecacht unter `veit-i18n:<app>:<locale>`,
+  ohne Cache mit kurzer Ladeanzeige (höchstens 4 s, dann Englisch). Rückfall Sprache → en → de; ein fehlender Text ist
+  leer, nie der Schlüssel.
+- `getActiveLocale()`/`useI18n().locale` sind jetzt `VeitLocale` (acht Sprachen). Framework-Komponenten mit
+  `locale: 'de' | 'en'` (z. B. `VeitThemeSwitch`, `veitAuthT`) bekommen `getBaseLocale()` bzw. `useI18n().baseLocale`.
+- `VeitLocaleSwitch` ist eine Auswahl (natives `<select>` hinter dem Kürzel, im Hamburger eine Zeile „Sprache“) statt
+  eines Umschalters. `veitI18nTexts.switchLocale` entfällt (neu `language`, `loading`; Texte für alle acht Sprachen).
+- `VeitLocaleProvider` nimmt ohne `locales` jetzt `VEIT_LOCALES` statt `['de', 'en']`.
+- `fillPlaceholders`/`tf`/`trFormat` füllen auch `{{name}}`.
+- Neu: `VEIT_LOCALES`, `VEIT_BUNDLED_LOCALES`, `VEIT_LOCALE_NAMES`, `veitBaseLocale`, `isVeitBundledLocale`,
+  `flattenVeitCatalog` (verschachtelte JSON-Kataloge), `veitI18nCacheKey`, `VEIT_I18N_SERVICE_URL`,
+  `VEIT_I18N_LOAD_TIMEOUT_MS`.
+
+Migration je App (`apps/web/src/i18n/index.ts`):
+
+```ts
+export const { I18nProvider, useI18n, tr, trFormat, errorTexts, getActiveLocale, getBaseLocale } = createVeitI18n({
+  app: 'tracker',
+  catalogs: { de, en },
+  legacyStorageKeys: ['tracker-locale'],
+});
+```
+
+`getActiveLocale()` an Stellen mit `'de' | 'en'` durch `getBaseLocale()` ersetzen (tsc zeigt sie). Plenivo: Kataloge
+mit `flattenVeitCatalog` aus `locales/*.json`, eigener LocaleContext und `/locales`-Abruf entfallen, `accountLocale`
+aus dem eigenen `useAuth` an `I18nProvider`.
+
 ## Karte: Kartenknöpfe überall gleich, mit Kompass
 
 Brechend.

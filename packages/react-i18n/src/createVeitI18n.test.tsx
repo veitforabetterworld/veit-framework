@@ -9,7 +9,7 @@ import { VeitLocaleSwitch } from './VeitLocaleSwitch.js';
 
 const de = { hello: 'Hallo {name}', errLamp: 'Lampe fehlt.', fieldName: 'Name' };
 const en: Record<keyof typeof de, string> = { hello: 'Hello {name}', errLamp: 'Lamp missing.', fieldName: 'Name' };
-const i18n = createVeitI18n({ catalogs: { de, en }, legacyStorageKeys: ['app-locale'] });
+const i18n = createVeitI18n({ app: 'test', catalogs: { de, en }, legacyStorageKeys: ['app-locale'], serviceUrl: null });
 const { errorText } = i18n.errorTexts({ codes: { 'lamp.not_found': 'errLamp' }, fields: { name: 'fieldName' } });
 
 function Probe() {
@@ -55,10 +55,19 @@ describe('createVeitI18n', () => {
     expect(screen.getByTestId('text').textContent).toBe('Hello Ada');
     expect(localStorage.getItem('app-locale')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
-    const button = screen.getByRole('button');
-    expect(button.textContent).toBe('DE');
-    expect(button.getAttribute('aria-label')).toBe('Switch language: Deutsch');
-    fireEvent.click(button);
+    const select = screen.getByRole('combobox');
+    expect(select.getAttribute('aria-label')).toBe('Language');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Deutsch',
+      'English',
+      'Français',
+      'Español',
+      'Italiano',
+      'Polski',
+      'Nederlands',
+      'Čeština',
+    ]);
+    fireEvent.change(select, { target: { value: 'de' } });
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(screen.getByTestId('number').textContent).toBe('1,25');
     expect(screen.getByTestId('outside').textContent).toBe('Lampe fehlt.');
@@ -79,7 +88,7 @@ describe('createVeitI18n', () => {
     );
     expect(await screen.findByText('Hello Ada')).toBeTruthy();
     expect(localStorage.getItem(VEIT_LOCALE_STORAGE_KEY)).toBe('en');
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'de' } });
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(sessionStorage.getItem(VEIT_LOCALE_SESSION_KEY)).toBe('de');
   });
@@ -118,7 +127,7 @@ describe('createVeitI18n', () => {
     }
     render(<Konto />);
     expect(screen.getByTestId('locale').textContent).toBe('en');
-    fireEvent.click(screen.getAllByRole('button')[1]!);
+    fireEvent.change(screen.getAllByRole('combobox')[1]!, { target: { value: 'de' } });
     expect(saved).toEqual(['de']);
     expect(screen.getByTestId('locale').textContent).toBe('de');
   });
@@ -129,10 +138,22 @@ describe('createVeitI18n', () => {
         <Probe />
       </i18n.I18nProvider>,
     );
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'de' } });
     const lang = screen.getByTestId('locale').textContent;
     const lamp = lang === 'de' ? 'Lampe fehlt.' : 'Lamp missing.';
     expect(errorText({ code: 'lamp.not_found' })).toBe(lamp);
     expect(errorText({ code: 'validation', fields: ['name'] })).toMatch(/Name\.$/);
+  });
+});
+
+describe('Typen', () => {
+  it('Schlüssel kommen aus de; as-const-Kataloge gehen', () => {
+    const fixed = { a: 'A', b: 'B' } as const;
+    const typed = createVeitI18n({ app: 'typen', catalogs: { de: fixed, en: { a: 'A', b: 'B' } }, serviceUrl: null });
+    expect(typed.tr('a')).toBe('A');
+    // @ts-expect-error unbekannter Schlüssel
+    expect(typed.tr('c')).toBe('');
+    // @ts-expect-error en ohne alle Schlüssel aus de
+    createVeitI18n({ app: 'typen', catalogs: { de: fixed, en: { a: 'A' } }, serviceUrl: null });
   });
 });

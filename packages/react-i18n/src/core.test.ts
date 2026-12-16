@@ -8,6 +8,7 @@ import {
   matchVeitLocale,
   migrateVeitLocaleLegacyKeys,
   nextVeitLocale,
+  veitBaseLocale,
 } from './core.js';
 
 const LOCALES = ['de', 'en'] as const;
@@ -61,9 +62,17 @@ describe('core', () => {
     expect(localStorage.getItem('alt')).toBeNull();
   });
 
+  it('Basissprache für Texte, die es nur auf de/en gibt', () => {
+    expect(veitBaseLocale('de')).toBe('de');
+    expect(veitBaseLocale('de-AT')).toBe('de');
+    expect(veitBaseLocale('en')).toBe('en');
+    expect(veitBaseLocale('fr')).toBe('en');
+  });
+
   it('schaltet reihum und füllt Platzhalter', () => {
     expect(nextVeitLocale('de', LOCALES)).toBe('en');
     expect(nextVeitLocale('en', LOCALES)).toBe('de');
     expect(fillPlaceholders('{a} und {b}', { a: 1 })).toBe('1 und {b}');
+    expect(fillPlaceholders('{{count}} Tage, {{ x }} und {{y}}', { count: 3, x: 'a' })).toBe('3 Tage, a und {{y}}');
   });
 });

@@ -36,7 +36,8 @@ describe('VeitLocaleProvider mit nachgeladenen Sprachen', () => {
     expect(['de', 'en']).toContain(screen.getByTestId('locale').textContent);
     act(() => load(['de', 'en', 'fr']));
     expect(screen.getByTestId('locale').textContent).toBe('fr');
-    // Bei mehr als zwei Sprachen schaltet der Knopf reihum.
-    expect(screen.getByRole('button').textContent).toBe('DE');
+    // Die Auswahl zeigt alle Sprachen der App, die gewählte ist ausgewählt.
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('fr');
+    expect(screen.getAllByRole('option')).toHaveLength(3);
   });
 });

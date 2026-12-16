@@ -27,3 +27,10 @@ export {
 } from './raster.js';
 export { SATELLITE_OVERLAY } from './satelliteOverlay.js';
 export type { BasemapContext, BasemapDefinition } from './types.js';
+export { attributionParts, basemapAttribution, joinAttribution } from './attribution.js';
+export {
+  readBasemapPreference,
+  readStoredBasemapId,
+  storeBasemapPreference,
+  type BasemapPreference,
+} from './preference.js';

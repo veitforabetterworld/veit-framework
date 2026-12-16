@@ -1,5 +1,9 @@
 import {
+  BUILDINGS3D_ATTRIBUTION,
   BUILTIN_BASEMAPS,
+  TERRAIN_ATTRIBUTION,
+  attributionParts,
+  basemapAttribution,
   bindMapConfig,
   createBasemapController,
   initialBasemapStyle,
@@ -9,9 +13,9 @@ import {
   type MapConfigPatch,
   type MapTheme,
 } from '@veit/map';
-import { ensureBuildings3dLayer, removeBuildings3dLayer } from '../../map/src/buildings3d.js';
+import { ensureBuildings3dLayer, mapBuildings3dEnabled, removeBuildings3dLayer } from '../../map/src/buildings3d.js';
 import { applyGlobe } from '../../map/src/globe.js';
-import { applyMapTerrain, clearMapTerrain } from '../../map/src/terrain.js';
+import { applyMapTerrain, clearMapTerrain, mapTerrainEnabled } from '../../map/src/terrain.js';
 import './maplibreAssets.js';
 import { useVeitDockInset, VeitStage, type VeitStageProps } from '@veit/react-controls';
 import * as maplibregl from 'maplibre-gl';
@@ -85,6 +89,12 @@ export type VeitMapProps = {
    * vor den eingebauten Knöpfen.
    */
   overlays?: Pick<VeitStageProps, 'topStart' | 'topCenter' | 'topEnd' | 'bottomStart' | 'bottomCenter' | 'bottomEnd' | 'tools'>;
+  /**
+   * Quellen der eigenen Ebenen (Radar, Pegel, …). Die Karte zeigt sie unten rechts im zugeklappten „i“ mit den
+   * Quellen von Hintergrund, Gelände, 3D-Gebäuden und Kartenquellen (z. B. dem Land der Flurkarte). `false`: keine
+   * Quellenangabe der Karte (nur wenn der Host sie selbst zeigt).
+   */
+  attribution?: readonly string[] | false;
   locale?: string;
   texts?: Partial<VeitMapTexts>;
   /** Passed to `new maplibregl.Map`. Overrides the defaults here, except container and style. */
@@ -231,6 +241,7 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     onLocated,
     onBasemapChange,
     overlays,
+    attribution,
     locale,
     texts: textsProp,
   } = props;
@@ -403,6 +414,39 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
   useEffect(() => {
     controllerRef.current?.setTheme(theme);
   }, [theme]);
+
+  // Quellenangabe: Hintergrund, Gelände, 3D-Gebäude und Host-Ebenen; Kartenquellen nennt MapLibre selbst dazu.
+  const activeBasemap = allBasemaps.find((b) => b.id === basemap);
+  const credits =
+    attribution === false
+      ? null
+      : attributionParts([
+          basemapAttribution(activeBasemap),
+          (terrain ?? true) && map != null && mapTerrainEnabled(map) && TERRAIN_ATTRIBUTION,
+          (buildings3d ?? true) && map != null && mapBuildings3dEnabled(map) && BUILDINGS3D_ATTRIBUTION,
+          ...(attribution ?? []),
+        ]);
+  const creditsKey = credits?.join('\n') ?? null;
+  useEffect(() => {
+    const instance = map;
+    // Eigene MapLibre-Quellenangabe über `mapOptions.attributionControl`: dann bleibt es bei der.
+    if (instance == null || creditsKey == null || propsRef.current.mapOptions?.attributionControl !== undefined) return;
+    const control = new maplibregl.AttributionControl({ compact: true, customAttribution: creditsKey.split('\n') });
+    instance.addControl(control, 'bottom-right');
+    // MapLibre klappt sie auf schmalen Karten auf; zugeklappt lassen, der Knopf „i“ bleibt.
+    const node = instance.getContainer().querySelector('.maplibregl-ctrl-attrib');
+    if (node instanceof HTMLElement) {
+      node.classList.remove('maplibregl-compact-show');
+      node.removeAttribute('open');
+    }
+    return () => {
+      try {
+        instance.removeControl(control);
+      } catch {
+        /* Karte schon abgebaut */
+      }
+    };
+  }, [map, creditsKey]);
 
   const context = useMemo(
     () => (map ? { map, basemaps: allBasemaps, basemap, theme, frame } : null),

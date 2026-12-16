@@ -1,5 +1,19 @@
 # Änderungen
 
+## Karte: Quellenangabe und gemerkter Hintergrund im Framework
+
+Verhaltensänderung (sichtbar), nicht brechend.
+
+- `VeitMap` zeigt jetzt selbst eine zugeklappte Quellenangabe (MapLibre-Knopf „i“ unten rechts): Hintergrund,
+  Gelände, 3D-Gebäude, Quellen der Kartenquellen (z. B. das Land der Flurkarte) und neu `attribution` (Quellen der
+  Host-Ebenen, z. B. Radar). `attribution={false}` schaltet sie ab; ein eigenes `mapOptions.attributionControl`
+  hat Vorrang. Eigene Quellenzeilen der Hosts entfallen.
+- `@veit/map`: `basemapAttribution(basemap, { cadastralSource, long })` (kurz für die Karte, lang für PDF),
+  `attributionParts`, `joinAttribution`.
+- Hintergrund merken: `readBasemapPreference`, `readStoredBasemapId`, `storeBasemapPreference` (`@veit/map`, mit
+  Prüfung gegen erlaubte Ids und alten Werten) und `useBasemapPreference` (`@veit/react-map`) als State-Hook für
+  `basemap`/`onBasemapChange`.
+
 ## Anmeldung: stille Prüfung beim ersten Besuch
 
 Nicht brechend.

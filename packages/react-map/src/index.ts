@@ -43,3 +43,4 @@ export { VeitExportButtons, type VeitExportButtonsProps } from './VeitExportButt
 export { VeitMapControls, type VeitMapControlsProps } from './VeitMapControls.js';
 export { veitLocalizedBasemaps } from './veitBasemapTexts.js';
 export { veitMapPadding, veitMapTexts, veitMapTextsFor, type VeitMapTexts } from './veitMapTexts.js';
+export { useBasemapPreference } from './useBasemapPreference.js';

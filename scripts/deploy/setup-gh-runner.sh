@@ -216,6 +216,9 @@ Environment=HOME=$BASE/%i/.home
 # pnpm-Workspaces höchstens zwei Pakete gleichzeitig bauen lassen (parallele tsc über das Framework belegen je
 # 250-300 MB); Jobs können es mit eigenem npm_config_workspace_concurrency überschreiben.
 Environment=npm_config_workspace_concurrency=2
+# Node/libuv mit io_uring drehte am 16.12. in den Jobs endlos (npm --version, pnpm store path, Zustand R,
+# stundenlang), außerhalb des Runners liefen dieselben Befehle in 0,2 s. Ohne io_uring nimmt libuv epoll.
+Environment=UV_USE_IO_URING=0
 # Eine liegengebliebene Job-Sperre dieses Runners freigeben (Absturz, Neustart mitten im Job).
 ExecStartPre=-$HOOK_DIR/job-completed.sh
 ExecStart=$BASE/%i/run.sh
@@ -267,6 +270,8 @@ for REPO in "$@"; do
   # Der Runner liest $DIR/.env beim Start: Job-Hooks eintragen (vorhandene Zeilen ersetzen).
   touch "$DIR/.env"
   sed -i '/^ACTIONS_RUNNER_HOOK_JOB_\(STARTED\|COMPLETED\)=/d' "$DIR/.env"
+  # Auch in der Job-Umgebung (die Jobs lesen .env), siehe Environment=UV_USE_IO_URING in der Unit.
+  sed -i '/^UV_USE_IO_URING=/d' "$DIR/.env"; echo 'UV_USE_IO_URING=0' >> "$DIR/.env"
   printf 'ACTIONS_RUNNER_HOOK_JOB_STARTED=%s\nACTIONS_RUNNER_HOOK_JOB_COMPLETED=%s\n' \
     "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh" >> "$DIR/.env"
   chown "$RUSER:$RUSER" "$DIR/.env"

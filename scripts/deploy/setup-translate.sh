@@ -5,7 +5,7 @@
 #
 # Läuft als Docker-Container `veit-translate` an 127.0.0.1:5005, lädt nur die Sprachen der Apps
 # (VEIT_TRANSLATE_LANGS, Standard de,en,fr,es,it,pl,nl,cs) und hält die Modelle unter /srv/veit/translate/data.
-# Speicher und CPU sind begrenzt (1 Kern, 1,2 GB), damit die Produktivdienste Vorrang behalten; während CI-Jobs
+# Speicher und CPU sind begrenzt (2 Kerne mit niedrigem Gewicht, 1,2 GB), damit die Produktivdienste Vorrang behalten; während CI-Jobs
 # hält ihn der Job-Hook aus setup-gh-runner.sh an (zusammen mit Builds hat er den Pi am 16.12. zum Hängen gebracht). Dienste auf demselben Host (Konto)
 # rufen ihn direkt über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
 #   Authorization: Bearer <Schlüssel aus /etc/veit/translate.keys, eine Zeile je Nutzer>
@@ -34,7 +34,7 @@ fi
 if ! docker inspect veit-translate >/dev/null 2>&1; then
   docker run -d --name veit-translate --restart unless-stopped \
     -p 127.0.0.1:$PORT:5000 \
-    --memory 1200m --memory-swap 1200m --cpus 1 \
+    --memory 1200m --memory-swap 1200m --cpus 2 --cpu-shares 256 \
     -v "$DATA":/home/libretranslate/.local \
     -e LT_LOAD_ONLY="$LANGS" -e LT_UPDATE_MODELS=true -e LT_THREADS=1 \
     -e LT_DISABLE_WEB_UI=true -e LT_CHAR_LIMIT=20000 -e LT_REQ_LIMIT=0 \

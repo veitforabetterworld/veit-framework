@@ -1,5 +1,15 @@
 # Änderungen
 
+## Speicher auf dem Host: kleinere DB-Pools, Übersetzungsdienst bei Bedarf, engere CI-Grenzen
+
+Verhaltensänderung, nicht brechend.
+
+- `@veit/db` `createPool`: höchstens 5 Verbindungen statt 10 (pg), solange weder `max` noch `pool.max` gesetzt ist.
+  `DATABASE_POOL_MAX` in der Instanz-Datei setzt den Standard je Instanz. Wer mehr braucht, setzt `max`.
+- `setup-translate.sh`: LibreTranslate startet erst mit der ersten Anfrage (systemd-Socket an 127.0.0.1:5005) und hält
+  nach 15 Minuten Leerlauf an (`VEIT_TRANSLATE_IDLE`); während eines CI-Jobs startet er nicht. Einmal erneut ausführen.
+- `setup-gh-runner.sh`: Slice 2,5 GB weich / 3 GB hart, pnpm baut höchstens zwei Workspace-Pakete gleichzeitig.
+
 ## Datenschutz: Kontolöschung erreicht die Dienste, Zugriffslogs ohne Tokens
 
 Nicht brechend.

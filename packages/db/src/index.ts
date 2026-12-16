@@ -17,7 +17,7 @@ export function getDatabaseUrl(fallback?: string): string {
 export type VeitPoolOptions = {
   connectionString?: string;
   fallbackUrl?: string;
-  /** Maximale Zahl gleichzeitiger Verbindungen (pg-Default 10). */
+  /** Maximale Zahl gleichzeitiger Verbindungen (Standard: `DATABASE_POOL_MAX`, sonst 5; pg selbst hätte 10). */
   max?: number;
   /** Leerlaufzeit, nach der eine Verbindung geschlossen wird, in ms (pg-Default 10000). */
   idleTimeoutMillis?: number;
@@ -27,11 +27,18 @@ export type VeitPoolOptions = {
   pool?: Omit<pg.PoolConfig, 'connectionString'>;
 };
 
+function poolMaxFromEnv(): number | undefined {
+  const n = Number(process.env.DATABASE_POOL_MAX);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 export function createPool(options?: VeitPoolOptions): pg.Pool {
   const connectionString =
     options?.connectionString ?? getDatabaseUrl(options?.fallbackUrl);
   const config: pg.PoolConfig = { ...options?.pool, connectionString };
-  if (options?.max !== undefined) config.max = options.max;
+  // Standard 5 statt 10 (pg): Jede Verbindung ist ein eigener Postgres-Prozess mit 10-15 MB; auf einem Host mit
+  // vielen Diensten (Pi mit 8 GB) summiert sich das. DATABASE_POOL_MAX setzt den Wert je Instanz.
+  config.max = options?.max ?? options?.pool?.max ?? poolMaxFromEnv() ?? 5;
   if (options?.idleTimeoutMillis !== undefined) config.idleTimeoutMillis = options.idleTimeoutMillis;
   if (options?.connectionTimeoutMillis !== undefined) config.connectionTimeoutMillis = options.connectionTimeoutMillis;
   return new pg.Pool(config);

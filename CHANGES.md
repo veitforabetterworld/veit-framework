@@ -1,5 +1,13 @@
 # Änderungen
 
+## Karte: drehen und neigen um den Punkt unter dem Zeiger
+
+Verhaltensänderung, nicht brechend.
+
+- `VeitMap` setzt `dragRotate: { around: 'pointer' }`: Strg+Ziehen bzw. rechte Maustaste dreht und neigt um den Punkt,
+  an dem das Ziehen beginnt; er bleibt unter der Maus. Vorher drehte MapLibre um die Kartenmitte. Zurück mit
+  `mapOptions={{ dragRotate: { around: 'center' } }}`.
+
 ## Karte: Quellenangabe und gemerkter Hintergrund im Framework
 
 Verhaltensänderung (sichtbar), nicht brechend.

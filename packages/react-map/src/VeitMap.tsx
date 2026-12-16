@@ -316,6 +316,9 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
       maxTileCacheSize: 80,
       fadeDuration: 0,
       maxPitch: 85,
+      // Strg+Ziehen / rechte Maustaste: drehen und neigen um den Punkt unter dem Zeiger, der bleibt unter der Maus
+      // (MapLibre dreht sonst um die Kartenmitte, die Drehung wirkt dann von der Karte entkoppelt).
+      dragRotate: { around: 'pointer' },
       ...initial.mapOptions,
       container,
       style: initialBasemapStyle(basemapsRef.current, initial.basemap, initial.theme),

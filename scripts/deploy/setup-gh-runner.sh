@@ -10,7 +10,8 @@
 # Deshalb nur für private Repos, in die ausschließlich der Besitzer pusht, nie für öffentliche Repos (Fork-PRs).
 #
 # Last: Auf dem Host läuft immer nur ein Job gleichzeitig, über alle Runner (Job-Hooks mit einer gemeinsamen Sperre,
-# weitere Jobs warten), in der Slice mit 3 GB (weich) bzw. 3,5 GB (hart) Speicher. Vier parallele Jobs samt
+# weitere Jobs warten), in der Slice mit 3,5 GB (weich) bzw. 4 GB (hart) Speicher (der Typcheck von plenivo/web
+# allein braucht 2,4 GB Heap; mit 3 GB weich hing er stundenlang im Reclaim). Vier parallele Jobs samt
 # Postgres-Containern haben einen Raspberry Pi mit 8 GB zum Hängen gebracht. Die Speichergrenze der Slice greift nur
 # mit dem Speicher-Controller der cgroups; Raspberry Pi OS schaltet ihn ab (cgroup_disable=memory). Das Skript
 # ergänzt dann cgroup_enable=memory in der Kernel-Kommandozeile, wirksam nach dem nächsten Neustart.
@@ -76,8 +77,8 @@ for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungülti
 
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
-MEMORY_MAX="${RUNNER_MEMORY_MAX:-3584M}"
-MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-3G}"
+MEMORY_MAX="${RUNNER_MEMORY_MAX:-4G}"
+MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-3584M}"
 HOOK_DIR=/usr/local/lib/veit-gh-runner
 CPU_QUOTA="${RUNNER_CPU_QUOTA:-300%}"
 
@@ -173,6 +174,10 @@ JOB="${GITHUB_RUN_ID:-}-${GITHUB_RUN_ATTEMPT:-}-${GITHUB_JOB:-}"
 if [ "$JOB" != "--" ] && [ -n "${owner:-}" ] && [ "$owner" != "--" ] && [ "$owner" != "$JOB" ]; then exit 0; fi
 kill -- "-$pid" 2>/dev/null || true
 rm -f "$PIDF"
+# Temporäre Dateien des Jobs wegräumen (TMPDIR aus der Unit), den Compile-Cache von Node behalten.
+case "${TMPDIR:-}" in
+  /srv/gh-runner/*/.tmp) find "$TMPDIR" -mindepth 1 -maxdepth 1 ! -name node-compile-cache -exec rm -rf {} + 2>/dev/null ;;
+esac
 exit 0
 EOF
 chmod 755 "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh"
@@ -216,6 +221,9 @@ Environment=HOME=$BASE/%i/.home
 # pnpm-Workspaces höchstens zwei Pakete gleichzeitig bauen lassen (parallele tsc über das Framework belegen je
 # 250-300 MB); Jobs können es mit eigenem npm_config_workspace_concurrency überschreiben.
 Environment=npm_config_workspace_concurrency=2
+# Temporäre Dateien auf die Platte statt nach /tmp: /tmp ist ein tmpfs, PrivateTmp-Dateien zählten als Speicher der
+# Slice (ein liegengebliebenes mktemp -d mit 168 MB, über alle Runner 330 MB) und ließen sich nicht auslagern.
+Environment=TMPDIR=$BASE/%i/.tmp
 # Node/libuv mit io_uring drehte am 16.12. in den Jobs endlos (npm --version, pnpm store path, Zustand R,
 # stundenlang), außerhalb des Runners liefen dieselben Befehle in 0,2 s. Ohne io_uring nimmt libuv epoll.
 Environment=UV_USE_IO_URING=0
@@ -225,7 +233,9 @@ ExecStart=$BASE/%i/run.sh
 ExecStopPost=-$HOOK_DIR/job-completed.sh
 Slice=veit-ci.slice
 Nice=10
-KillMode=process
+# SIGTERM an alle Prozesse der Unit: run.sh reicht es nicht an Runner.Listener weiter. Mit KillMode=process lief der
+# alte Listener nach stop/restart weiter, der neue bekam "A session for this runner already exists".
+KillMode=control-group
 KillSignal=SIGTERM
 TimeoutStopSec=5min
 Restart=always
@@ -266,7 +276,7 @@ for REPO in "$@"; do
     install -d -o "$RUSER" -g "$RUSER" -m 750 "$DIR"
     runuser -u "$RUSER" -- tar -xzf "$PKG" -C "$DIR"
   fi
-  install -d -o "$RUSER" -g "$RUSER" -m 700 "$DIR/.home"
+  install -d -o "$RUSER" -g "$RUSER" -m 700 "$DIR/.home" "$DIR/.tmp"
   # Der Runner liest $DIR/.env beim Start: Job-Hooks eintragen (vorhandene Zeilen ersetzen).
   touch "$DIR/.env"
   sed -i '/^ACTIONS_RUNNER_HOOK_JOB_\(STARTED\|COMPLETED\)=/d' "$DIR/.env"

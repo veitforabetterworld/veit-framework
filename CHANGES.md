@@ -1,5 +1,17 @@
 # Änderungen
 
+## CI-Runner: temporäre Dateien auf der Platte, Slice 3,5 GB weich
+
+Nicht brechend. `setup-gh-runner.sh` einmal erneut ausführen (startet die Runner neu, bricht laufende Jobs ab).
+
+- Runner setzen `TMPDIR=/srv/gh-runner/<repo>/.tmp`; `job-completed.sh` räumt es nach jedem Job auf (außer dem
+  Compile-Cache von Node). Vorher landeten temporäre Dateien im tmpfs `/tmp` (PrivateTmp) und belegten über alle
+  Runner 330 MB nicht auslagerbaren Speicher der Slice.
+- Slice `veit-ci.slice`: `MemoryHigh` 3,5 GB statt 3 GB, `MemoryMax` 4 GB statt 3,5 GB. Der Typcheck von
+  plenivo/web braucht allein 2,4 GB Heap und hing mit 3 GB weich stundenlang im Reclaim.
+- Runner-Unit: `KillMode=control-group` statt `process`. Bisher beendete `systemctl restart` nur `run.sh`; der alte
+  Listener lief weiter und der neue hing in "A session for this runner already exists".
+
 ## Logikdateien heißen veitXyzLogic.ts, Prüfung auf Dateinamen nur in der Schreibweise verschieden
 
 Nicht brechend für Hosts (Exporte über `index.ts` unverändert); brechend nur für Tiefenimporte der umbenannten Dateien.

@@ -234,7 +234,7 @@ auf dem Pi laufen; ohne Repo-Variablen bleibt alles auf `ubuntu-latest`.
 
 1. Einrichten (einmalig, als root): `scripts/deploy/setup-gh-runner.sh <owner> <repo>...`. Je Repo ein Runner unter
    `/srv/gh-runner/<repo>`, User `gh-runner` (ohne sudo, Gruppe docker), Label `veit-pi`, systemd-Unit
-   `veit-gh-runner@<repo>` in der Slice `veit-ci.slice` (Standard: 3 GB, 3 Kerne, niedrige CPU-/IO-Gewichtung).
+   `veit-gh-runner@<repo>` in der Slice `veit-ci.slice` (Standard: 3,5 GB weich, 4 GB hart, 3 Kerne, niedrige CPU-/IO-Gewichtung).
    Registrierungstokens legt man vorher als Dateien ab (siehe Kopf des Skripts).
 2. Repo-Variablen: `CI_RUNNER=veit-pi` (die Reusable-Workflows und die Projekt-CI nutzen
    `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`) und für den Deploy `DEPLOY_SSH_CONNECT_HOST=127.0.0.1`.

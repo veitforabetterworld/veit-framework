@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
@@ -86,6 +87,7 @@ describe('registerFastifyOidc', () => {
   const idpLogouts: Array<Record<string, unknown>> = [];
   const hooks: string[] = [];
   const logins: OidcLoginRoles[] = [];
+  const deleted: string[] = [];
 
   before(async () => {
     idp = await fakeIdp();
@@ -103,6 +105,10 @@ describe('registerFastifyOidc', () => {
         return 1;
       },
       async logout() {},
+      async deleteAccountFromIdp(sub: string) {
+        deleted.push(sub);
+        return true;
+      },
     } as unknown as AuthService;
     app = Fastify({ logger: false });
     const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
@@ -116,6 +122,7 @@ describe('registerFastifyOidc', () => {
       postLogoutRedirectUri: 'http://app.test/',
       deniedPath: '/anmelden',
       allowInsecureIssuer: true,
+      accountWebhookKey: 'konto-key',
       onLogin: (user, _claims, _req, login) => {
         hooks.push(String(user.id));
         logins.push(login);
@@ -225,6 +232,28 @@ describe('registerFastifyOidc', () => {
       assert.equal(bad.statusCode, 400);
     }
     assert.equal(idpLogouts.length, 1);
+  });
+
+  it('Konto gelöscht: nur mit gültiger Signatur, unbekannte Ereignisse werden quittiert', async () => {
+    const send = (body: string, signature?: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/v1/auth/account-webhook',
+        headers: { 'content-type': 'application/json', ...(signature ? { 'x-veit-signature': signature } : {}) },
+        payload: body,
+      });
+    const sign = (body: string, key = 'konto-key') => `sha256=${createHmac('sha256', key).update(body).digest('hex')}`;
+    const body = JSON.stringify({ event: 'user.deleted', sub: 'sub-ada', at: '2026-12-16T12:00:00Z' });
+    assert.equal((await send(body)).statusCode, 401);
+    assert.equal((await send(body, sign(body, 'falsch'))).statusCode, 401);
+    assert.equal(deleted.length, 0);
+    assert.equal((await send(body, sign(body))).statusCode, 204);
+    assert.deepEqual(deleted, ['sub-ada']);
+    const other = JSON.stringify({ event: 'user.renamed', sub: 'sub-ada' });
+    assert.equal((await send(other, sign(other))).statusCode, 204);
+    const noSub = JSON.stringify({ event: 'user.deleted' });
+    assert.equal((await send(noSub, sign(noSub))).statusCode, 400);
+    assert.deepEqual(deleted, ['sub-ada']);
   });
 
   it('Logout beendet die lokale Sitzung und leitet zum IdP', async () => {

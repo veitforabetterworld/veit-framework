@@ -19,6 +19,7 @@ import type { FastifyAuth } from '@veit/auth-server/fastify';
  *   GET  /auth/callback                         back from there: session cookie, then to `next`
  *   GET  /auth/logout                           ends the local session and the one at the identity provider
  *   POST /auth/backchannel-logout               the identity provider ends sessions (logout token, `sid`)
+ *   POST /auth/account-webhook                  the central account was deleted (`user.deleted`, HMAC-signed)
  */
 export type FastifyOidcOptions = {
   /** What registerFastifyAuth returned. */
@@ -55,7 +56,23 @@ export type FastifyOidcOptions = {
   deviceName?: (req: FastifyRequest) => string | null;
   /** Only for development and tests: allows an `http://` issuer. */
   allowInsecureIssuer?: boolean;
+  /**
+   * Signaturschlüssel für Ereignisse des zentralen Kontos (`POST <prefix>/auth/account-webhook`, z. B. `user.deleted`).
+   * Standard `VEIT_ACCOUNT_WEBHOOK_KEY`, sonst `VEIT_GROUPS_API_KEY` aus der Env. Ohne Schlüssel gibt es die Route nicht
+   * (das Konto bekommt 404 und versucht es nicht erneut).
+   */
+  accountWebhookKey?: string;
 };
+
+/** `X-Veit-Signature: sha256=<hex HMAC-SHA256(rawBody, key)>` wie bei den Gruppen-Webhooks des Kontos. */
+export function verifyVeitAccountWebhook(rawBody: Buffer, header: string | string[] | undefined, key: string): boolean {
+  if (!key || typeof header !== 'string') return false;
+  const match = /^sha256=([0-9a-f]{64})$/i.exec(header.trim());
+  if (!match) return false;
+  const given = Buffer.from(match[1]!.toLowerCase(), 'hex');
+  const expected = createHmac('sha256', key).update(rawBody).digest();
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
 
 const ROLE_CLAIM = 'urn:zitadel:iam:org:project:roles';
 const BACKCHANNEL_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
@@ -311,6 +328,32 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
       return reply.header('cache-control', 'no-store').send({ ok: true });
     });
   });
+  // Das zentrale Konto meldet Ereignisse server-to-server, roh signiert (Datenschutz: Löschung des Kontos).
+  const accountKey = (options.accountWebhookKey ?? process.env.VEIT_ACCOUNT_WEBHOOK_KEY ?? process.env.VEIT_GROUPS_API_KEY ?? '').trim();
+  if (accountKey) {
+    void app.register(async (scope) => {
+      scope.removeContentTypeParser('application/json');
+      scope.addContentTypeParser('application/json', { parseAs: 'buffer', bodyLimit: 4 * 1024 }, (_req, body, done) => done(null, body));
+      scope.post(p('/auth/account-webhook'), async (req, reply) => {
+        const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        if (!verifyVeitAccountWebhook(raw, req.headers['x-veit-signature'], accountKey)) {
+          return reply.status(401).send({ error: 'invalid_signature' });
+        }
+        let body: { event?: unknown; sub?: unknown };
+        try {
+          body = JSON.parse(raw.toString('utf8')) as typeof body;
+        } catch {
+          return reply.status(400).send({ error: 'invalid_request' });
+        }
+        if (typeof body.sub !== 'string' || !body.sub || body.sub.length > 128) {
+          return reply.status(400).send({ error: 'invalid_request' });
+        }
+        // Unbekannte Ereignisse quittieren, damit künftige Konto-Ereignisse ältere Dienste nicht brechen.
+        if (body.event === 'user.deleted') await auth.service.deleteAccountFromIdp(body.sub);
+        return reply.header('cache-control', 'no-store').status(204).send();
+      });
+    });
+  }
 }
 
 /** What a host reads from its environment for `registerFastifyOidc`. */

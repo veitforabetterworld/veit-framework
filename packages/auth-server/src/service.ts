@@ -466,6 +466,20 @@ export class AuthService {
     return this.store.revokeSessionsByIdp(input);
   }
 
+  /**
+   * Das zentrale Konto ist gelöscht (Ereignis `user.deleted` vom Konto): die lokale Person zur IdP-`sub` samt Inhalten
+   * (`beforeDeleteUser`) löschen. Ohne Prüfung „letzter Admin“, weil Admin aus der IdP-Rolle kommt. Idempotent;
+   * `false`, wenn die Person hier unbekannt ist.
+   */
+  async deleteAccountFromIdp(subject: string): Promise<boolean> {
+    if (!subject) return false;
+    const user = await this.store.findUserByIdpSubject(subject);
+    if (!user) return false;
+    await this.o.beforeDeleteUser?.(user.id);
+    await this.store.deleteUser(user.id);
+    return true;
+  }
+
   async logout(token: string | null | undefined): Promise<void> {
     if (token) await this.store.revokeSessionByToken(token);
   }

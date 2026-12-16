@@ -1,5 +1,18 @@
 # Änderungen
 
+## Datenschutz: Kontolöschung erreicht die Dienste, Zugriffslogs ohne Tokens
+
+Nicht brechend.
+
+- `@veit/oidc-client`: Route `POST <prefix>/auth/account-webhook` für Ereignisse des zentralen Kontos (HMAC wie die
+  Gruppen-Webhooks, Header `X-Veit-Signature`). `user.deleted` löscht die lokale Person samt Inhalten über
+  `AuthService.deleteAccountFromIdp(sub)` (`beforeDeleteUser`, dann `deleteUser`). Schlüssel: Option
+  `accountWebhookKey`, sonst `VEIT_ACCOUNT_WEBHOOK_KEY`, sonst `VEIT_GROUPS_API_KEY`; ohne Schlüssel keine Route.
+  Dienste ohne Gruppen bekommen `VEIT_ACCOUNT_WEBHOOK_KEY` von `veit-konto/scripts/provision.ts`.
+- `scripts/ops/install-log-retention.sh` richtet zusätzlich `conf.d/veit-log-privacy.conf` ein: Zugriffslog ohne
+  Query-String und Referer, lange Token-Segmente im Pfad als `***` (`nginx -t`, sonst zurück).
+- `prune-retention.sh`: Datei-Sicherungen der Apps unter `STATE_DIR/storage/*-backups/` nach 30 Tagen (neueste bleibt).
+
 ## Datenschutz: einheitliche Löschfristen
 
 Nicht brechend.

@@ -8,11 +8,13 @@ Fehlersuche). Die Datenschutzerklärungen der Apps nennen dieselben Werte.
 | Protokolle in der Datenbank (Ablauf-, Job-, Webhook-, Versand-, Audit-, Fehlerprotokolle, Gesprächs-/Ablaufverläufe) | 30 Tage | `startVeitRetention` aus `@veit/db/retention` |
 | nginx-Zugriffslogs, pm2-Logs, journald | 30 Tage | `scripts/ops/install-log-retention.sh` (einmal je Host) |
 | Sicherungen vor Migrationen | 30 Tage, die neueste bleibt | `backup-before-migrate.sh --max-age-days`, täglich `veit-retention.timer` |
+| Datei-Sicherungen der Apps (`STATE_DIR/storage/<art>-backups/<zeit>/`) | 30 Tage, die neueste bleibt | täglich `veit-retention.timer` (Konvention: Ordnername endet auf `-backups`) |
 | Abgelaufene Sitzungen, Codes, Reset-Token | 1 Tag nach Ablauf | `@veit/auth-server` |
 | Inhalte der Nutzer:innen | bis zur Löschung (Konto oder Eintrag) | App |
 | Rechnungen, Buchungsbelege | 8 bzw. 10 Jahre (§ 147 AO, § 257 HGB) | nur Plenivo-Abrechnung |
 
-Logs enthalten keine Inhalte (erkannte Sprache, Nachrichten, E-Mails, Barcodes, PINs, Tokens), nur Metadaten.
+Das nginx-Zugriffslog enthält keinen Query-String und keinen Referer; lange Token-Segmente im Pfad stehen als `***`
+(`scripts/ops/nginx-log-privacy.conf`). Logs enthalten keine Inhalte (erkannte Sprache, Nachrichten, E-Mails, Barcodes, PINs, Tokens), nur Metadaten.
 
 ## In einer App
 
@@ -39,3 +41,9 @@ Gelöscht wird in Stapeln zu 5000 Zeilen; protokolliert werden nur Tabellen und 
 sudo bash veit-framework/scripts/ops/install-log-retention.sh --dry-run
 sudo bash veit-framework/scripts/ops/install-log-retention.sh
 ```
+
+## Konto gelöscht
+
+Löscht jemand das zentrale Konto, schickt das Konto jedem Dienst `user.deleted` an `<prefix>/auth/account-webhook`
+(`@veit/oidc-client`). Der Dienst löscht die Person mit `beforeDeleteUser` (seine Inhalte) und `deleteUser`. Jede App
+muss in `beforeDeleteUser` bzw. per `ON DELETE CASCADE` alle Inhalte der Person entfernen.

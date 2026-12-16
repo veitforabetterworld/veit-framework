@@ -7,10 +7,10 @@
 # `veit-translate` erst mit der ersten Anfrage; nach 15 Minuten ohne Anfrage hält er ihn wieder an. So belegen die
 # Modelle (bis 1,2 GB) nur Speicher, solange das Konto wirklich übersetzt. Der Container lädt nur die Sprachen der Apps
 # (VEIT_TRANSLATE_LANGS, Standard de,en,fr,es,it,pl,nl,cs) und hält die Modelle unter /srv/veit/translate/data.
-# Speicher und CPU sind begrenzt (2 Kerne mit niedrigem Gewicht, 1,2 GB). Während eines CI-Jobs (Sperre aus setup-gh-runner.sh) startet er
-# nicht, der Job-Hook hält ihn an (zusammen mit Builds hat er den Pi am 16.12. zum Hängen gebracht); Anfragen
-# scheitern dann sofort, das Konto versucht es später wieder. Dienste auf demselben Host (Konto)
-# rufen ihn direkt über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
+# Speicher und CPU sind begrenzt (2 Kerne mit niedrigem Gewicht, 1,2 GB). Während eines CI-Jobs (Sperre aus
+# setup-gh-runner.sh) startet er nicht, der Job-Hook hält ihn an (zusammen mit Builds hat er den Pi am 16.12. zum
+# Hängen gebracht); Anfragen scheitern dann sofort, das Konto versucht es später wieder. Dienste auf demselben Host
+# (Konto) rufen ihn direkt über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
 #   Authorization: Bearer <Schlüssel aus /etc/veit/translate.keys, eine Zeile je Nutzer>
 # (Hostname braucht einen DNS-Eintrag; ohne Argument nur lokal). API: POST /translate {q, source, target, format}
 # (https://libretranslate.com/docs), GET /languages.

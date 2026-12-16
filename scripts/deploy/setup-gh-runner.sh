@@ -150,12 +150,22 @@ until pgrep -P "$pid" -x sleep >/dev/null; do
   sleep 2; waited=$((waited + 2))
 done
 echo "CI-Sperre nach ${waited}s erhalten"
+# Übersetzungsdienst (setup-translate.sh) während des Jobs anhalten: Builds und Modelle zusammen sprengen den
+# Speicher des Pi. job-completed startet ihn wieder, sobald kein Job mehr die Sperre hält.
+if docker ps -q -f name=^veit-translate$ 2>/dev/null | grep -q .; then
+  docker stop -t 10 veit-translate >/dev/null 2>&1 && touch /srv/gh-runner/.translate-paused && echo "Übersetzungsdienst angehalten"
+fi
+exit 0
 EOF
 cat > "$HOOK_DIR/job-completed.sh" <<'EOF'
 #!/bin/bash
 PIDF="$HOME/.ci-job-lock.pid"
 if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; fi
 rm -f "$PIDF"
+# Übersetzungsdienst wieder starten, wenn kein anderer Job wartet bzw. läuft (Sperre frei).
+if [ -e /srv/gh-runner/.translate-paused ] && flock -n /srv/gh-runner/.ci-job.lock true; then
+  docker start veit-translate >/dev/null 2>&1 && rm -f /srv/gh-runner/.translate-paused
+fi
 exit 0
 EOF
 chmod 755 "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh"

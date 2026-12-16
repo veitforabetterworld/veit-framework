@@ -1,5 +1,14 @@
 # Änderungen
 
+## Karte: Worker als `.js`, keine nginx-Regel für `.mjs` nötig
+
+Nicht brechend.
+
+- `@veit/react-map` holt den MapLibre-Worker mit Vites `?worker&url` statt `?url`. Vite baut ihn als eigenes Bundle
+  `assets/maplibre-gl-worker-*.js`. Vorher blieb die Datei `.mjs`; Debians nginx liefert die als
+  `application/octet-stream`, der Browser verweigert den Modul-Worker, und der Standard-Hintergrund blieb leer
+  (Plenivo). Hosts brauchen keine eigene `types { text/javascript mjs; }`-Regel mehr.
+
 ## Karte: ein Hintergrund-Umschalter für alle Apps
 
 Nicht brechend.

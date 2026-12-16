@@ -1,6 +1,8 @@
 #!/bin/bash
 # Tägliche Löschfristen auf dem Host (Datenschutz, einheitlich mit @veit/db VEIT_RETENTION_DAYS):
 #   - Sicherungen unter /var/backups/veit/<name>/<name>-<zeit>/ älter als BACKUP_DAYS (30), die neueste je Name bleibt
+#   - einmalige Ordner unter /var/backups/veit (z. B. <name>-umzug, -umstellung, gruppen-rollout-<zeit>), in denen
+#     seit BACKUP_DAYS nichts mehr geändert wurde: ganz entfernen
 #   - Datei-Sicherungen der Apps unter /srv/veit/<instanz>/storage/*-backups/<zeit>/ (z. B. lampdesigner
 #     preview-backups) älter als BACKUP_DAYS, die neueste je Ordner bleibt
 #   - rotierte pm2-Logs älter als LOG_DAYS (30), falls logrotate sie nicht schon entfernt hat
@@ -23,7 +25,11 @@ if [ -d "$BACKUP_ROOT" ]; then
     [ -d "$dir" ] || continue
     name="$(basename "$dir")"
     newest="$(find "$dir" -mindepth 1 -maxdepth 1 -type d -name "$name-*" ! -name '*.partial' -printf '%f\n' | sort -r | head -n 1)"
-    [ -n "$newest" ] || continue
+    if [ -z "$newest" ]; then
+      # Einmaliger Ordner (Umzug, Umstellung, Rollout): weg, wenn darin seit BACKUP_DAYS nichts geändert wurde.
+      if [ -z "$(find "$dir" -newermt "-${BACKUP_DAYS} days" -print -quit)" ]; then remove "${dir%/}"; fi
+      continue
+    fi
     while IFS= read -r old; do
       [ -n "$old" ] && remove "$dir$old"
     done < <(find "$dir" -mindepth 1 -maxdepth 1 -type d -name "$name-*" ! -name "$newest" -mtime +"$((BACKUP_DAYS - 1))" -printf '%f\n')

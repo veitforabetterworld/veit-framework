@@ -8,6 +8,8 @@ Fehlersuche). Die Datenschutzerklärungen der Apps nennen dieselben Werte.
 | Protokolle in der Datenbank (Ablauf-, Job-, Webhook-, Versand-, Audit-, Fehlerprotokolle, Gesprächs-/Ablaufverläufe) | 30 Tage | `startVeitRetention` aus `@veit/db/retention` |
 | nginx-Zugriffslogs, pm2-Logs, journald | 30 Tage | `scripts/ops/install-log-retention.sh` (einmal je Host) |
 | Sicherungen vor Migrationen | 30 Tage, die neueste bleibt | `backup-before-migrate.sh --max-age-days`, täglich `veit-retention.timer` |
+| Einmalige Ordner unter `/var/backups/veit` (Umzug, Umstellung, Rollout) | 30 Tage nach der letzten Änderung | täglich `veit-retention.timer` |
+| restic-Sicherung des Hosts (`/etc/veit/backup-*.env`) | `KEEP_ARGS="--keep-within 30d"` | `veit-backup` |
 | Datei-Sicherungen der Apps (`STATE_DIR/storage/<art>-backups/<zeit>/`) | 30 Tage, die neueste bleibt | täglich `veit-retention.timer` (Konvention: Ordnername endet auf `-backups`) |
 | Abgelaufene Sitzungen, Codes, Reset-Token | 1 Tag nach Ablauf | `@veit/auth-server` |
 | Inhalte der Nutzer:innen | bis zur Löschung (Konto oder Eintrag) | App |

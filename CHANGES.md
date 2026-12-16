@@ -1,5 +1,19 @@
 # Änderungen
 
+## CI: Framework-Build im Cache, ein Job in reusable-ci
+
+Nicht brechend (Aufrufe ohne `deps-command` verhalten sich wie bisher, bis auf den zusammengelegten Job).
+
+- `.github/actions/build-framework`: baut die Framework-Pakete (`command`, z. B. `pnpm build:deps`) und legt
+  `packages/*/dist` im Actions-Cache ab; Schlüssel aus Framework-Commit, Befehl, `pnpm-lock.yaml`, Node, OS und
+  Architektur. Auf dem Pi kostete der Build je Job 30–50 s (lokal 350 MB Spitze seriell, 800 MB mit vier
+  parallelen `tsc`).
+- `reusable-ci.yml`: Check und Build laufen in einem Job (vorher zweiter Job mit eigenem Checkout, Install und
+  Framework-Build), neue Eingabe `deps-command`; der Job `ci / build` entfällt.
+- `reusable-deploy.yml`: neue Eingabe `deps-command`; Install und Build sind getrennte Schritte.
+- Framework-CI: Tests von react-controls, react-auth, react-dialog und react-dnd laufen mit (gut 270 Tests, liefen
+  bisher nirgends), ältere Läufe desselben Branches werden abgebrochen.
+
 ## Speicher auf dem Host: kleinere DB-Pools, Übersetzungsdienst bei Bedarf, engere CI-Grenzen
 
 Verhaltensänderung, nicht brechend.

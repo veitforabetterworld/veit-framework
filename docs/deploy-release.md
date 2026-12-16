@@ -124,6 +124,7 @@ Eingaben von `reusable-deploy.yml` für Projektschritte:
 | `post-deploy-command` | immer am Ende, `DEPLOY_OUTCOME` = `success`, `failure` oder `skipped` |
 | `force`, `dry-run` | `release.sh --force` bzw. `--dry-run`, z. B. aus `workflow_dispatch`-Eingaben |
 | `release-args` | weitere Argumente für `release.sh` |
+| `deps-command` | baut nur die Framework-Pakete (z. B. `pnpm build:deps`), `packages/*/dist` je Framework-Stand im Actions-Cache (`.github/actions/build-framework`); `build-command` baut dann nur die App |
 | `cache-path`, `cache-key` | Actions-Cache vor dem Build (Ordner je Zeile), z. B. für einen Cross-Compile im `build-command` |
 | `i18n-app`, `i18n-de`, `i18n-en` | nach erfolgreichem Deploy die Texte an das Konto melden, siehe unten |
 

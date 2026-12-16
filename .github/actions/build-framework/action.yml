@@ -1,0 +1,58 @@
+# Framework-Pakete (packages/*/dist) bauen oder aus dem Actions-Cache holen. Aufruf nach Checkout, pnpm und Install:
+#
+#   - uses: veitforabetterworld/veit-framework/.github/actions/build-framework@development
+#     with:
+#       command: pnpm build:deps
+#
+# `command` darf nur Framework-Pakete bauen (sonst fehlen bei einem Treffer die übrigen dist-Ordner). Schlüssel:
+# Framework-Commit, sauberer Arbeitsstand des Submoduls, Befehl, pnpm-lock.yaml, Node-Version, Betriebssystem und
+# Architektur; derselbe Stand wird also nur einmal gebaut, auf dem Pi wie auf ubuntu-latest.
+#
+# Wie viele Pakete pnpm gleichzeitig baut, legt der Runner fest (npm_config_workspace_concurrency, auf dem Pi
+# setup-gh-runner.sh); gemessen braucht build:deps seriell 350 MB Spitze, mit vier parallelen tsc 800 MB.
+name: Framework bauen (mit Cache)
+description: Baut die Framework-Pakete einmal je Stand und legt packages/*/dist im Actions-Cache ab.
+
+inputs:
+  command:
+    description: Build-Befehl, nur Framework-Pakete (z. B. pnpm build:deps)
+    required: true
+  framework-path:
+    description: Pfad zum Framework im Repo
+    default: veit-framework
+
+outputs:
+  cache-hit:
+    description: "'true', wenn dist aus dem Cache kam"
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Cache-Schlüssel
+      id: key
+      shell: bash
+      env:
+        FW: ${{ inputs.framework-path }}
+        CMD: ${{ inputs.command }}
+      run: |
+        set -euo pipefail
+        sha="$(git -C "$FW" rev-parse HEAD)"
+        # Lokale Änderungen im Submodul (sollte es in der CI nicht geben) machen den Schlüssel eindeutig statt falsch.
+        dirty="$(git -C "$FW" status --porcelain --untracked-files=no | sha256sum | cut -c1-8)"
+        cmd="$(printf '%s' "$CMD" | sha256sum | cut -c1-8)"
+        lock="$(cat pnpm-lock.yaml 2>/dev/null | sha256sum | cut -c1-12)"
+        echo "key=veit-framework-dist-v1-${RUNNER_OS}-${RUNNER_ARCH}-node$(node -v)-${sha}-${dirty}-${cmd}-${lock}" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      id: cache
+      with:
+        path: ${{ inputs.framework-path }}/packages/*/dist
+        key: ${{ steps.key.outputs.key }}
+    - name: Framework bauen
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: ${{ inputs.command }}
+    - name: Framework aus dem Cache
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo "packages/*/dist aus dem Cache (${{ steps.key.outputs.key }})"

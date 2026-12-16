@@ -6,6 +6,11 @@ on:
   push:
   pull_request:
 
+# Ein neuer Push auf denselben Branch bricht den älteren Lauf ab.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   packages:
     runs-on: ubuntu-latest
@@ -97,9 +102,9 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm --filter @veit/intl --filter @veit/password-policy --filter @veit/groups run build
       - name: Typecheck
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin --filter @veit/react-groups run typecheck
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin --filter @veit/react-groups run typecheck
       - name: Tests
-        run: pnpm --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin --filter @veit/react-groups run test
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin --filter @veit/react-groups run test
 
   scripts:
     runs-on: ubuntu-latest

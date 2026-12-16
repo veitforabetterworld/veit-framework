@@ -84,7 +84,7 @@ Layouts messen ihren Container, nicht den Viewport: Flächen über die Container
 
 ## Deploy und CI
 
-Alle Projekte deployen gleich: Instanz-Datei `/etc/veit/<instanz>/instance.env`, Zustand in `STATE_DIR`, Code in Release-Ordnern, pm2, `release.sh` mit Health-Check und Rollback ([docs/deploy-release.md](docs/deploy-release.md)). Ports und Hosts: [docs/hosts.md](docs/hosts.md). Wiederverwendbare GitHub-Workflows: `.github/workflows/reusable-ci.yml` (Toolchain, Check, Build) und `reusable-deploy.yml` (Bauen, Archiv per SSH, `release.sh`).
+Alle Projekte deployen gleich: Instanz-Datei `/etc/veit/<instanz>/instance.env`, Zustand in `STATE_DIR`, Code in Release-Ordnern, pm2, `release.sh` mit Health-Check und Rollback ([docs/deploy-release.md](docs/deploy-release.md)). Ports und Hosts: [docs/hosts.md](docs/hosts.md). Wiederverwendbare GitHub-Workflows: `.github/workflows/reusable-ci.yml` (Toolchain, Check, Build in einem Job) und `reusable-deploy.yml` (Bauen, Archiv per SSH, `release.sh`); die Aktion `.github/actions/build-framework` baut die Framework-Pakete einmal je Stand und hält `packages/*/dist` im Actions-Cache.
 
 Änderungen und brechende Umstellungen stehen in [CHANGES.md](CHANGES.md).
 

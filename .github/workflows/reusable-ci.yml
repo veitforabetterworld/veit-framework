@@ -5,8 +5,15 @@
 #       uses: veitforabetterworld/veit-framework/.github/workflows/reusable-ci.yml@development
 #       with:
 #         postgres: true
+#         deps-command: pnpm build:deps
 #         check-command: pnpm check
 #         build-command: pnpm build
+#
+# Ein Job: Install, Framework (deps-command, mit Cache), Check, Build, Audit. Früher baute ein zweiter Job nach dem
+# Check alles noch einmal mit eigenem Checkout und Install; auf dem Pi (ein Job gleichzeitig) kostete das je Lauf eine
+# weitere Wartezeit auf die Sperre, eine Installation und einen Framework-Build. deps-command baut nur
+# Framework-Pakete und liegt danach im Actions-Cache (.github/actions/build-framework); check- und build-command
+# sollten das Framework dann nicht noch einmal bauen.
 #
 # Mit `postgres: true` läuft ein PostgreSQL-17-Dienst; DATABASE_URL zeigt darauf. Geheimnisse braucht die CI keine.
 #
@@ -23,6 +30,10 @@ on:
       install-command:
         type: string
         default: pnpm install --frozen-lockfile
+      deps-command:
+        description: 'Baut nur die Framework-Pakete (z. B. pnpm build:deps); Ergebnis im Actions-Cache. Leer = kein eigener Schritt'
+        type: string
+        default: ''
       check-command:
         type: string
         default: pnpm check
@@ -86,26 +97,17 @@ jobs:
         run: node "${{ inputs.framework-path }}/scripts/check-toolchain.mjs" ${{ inputs.toolchain-warn-only && '--warn-only' || '' }}
       - name: Install
         run: ${{ inputs.install-command }}
+      - name: Framework
+        if: inputs.deps-command != ''
+        uses: veitforabetterworld/veit-framework/.github/actions/build-framework@development
+        with:
+          command: ${{ inputs.deps-command }}
+          framework-path: ${{ inputs.framework-path }}
       - name: Check
         run: ${{ inputs.check-command }}
+      - name: Build
+        if: inputs.build-command != ''
+        run: ${{ inputs.build-command }}
       - name: Audit
         if: inputs.audit
         run: pnpm audit --audit-level high --prod
-
-  build:
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    needs: check
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          submodules: recursive
-      - uses: pnpm/action-setup@v4
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v5
-        with:
-          node-version: ${{ inputs.node-version }}
-          cache: pnpm
-      - run: ${{ inputs.install-command }}
-      - name: Build
-        run: ${{ inputs.build-command }}

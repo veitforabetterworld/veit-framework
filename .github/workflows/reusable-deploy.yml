@@ -27,6 +27,8 @@
 # post-deploy-command immer am Ende mit DEPLOY_OUTCOME=success, failure oder skipped (Build gescheitert).
 # Per workflow_dispatch: with: { force: ${{ inputs.force }}, dry-run: ${{ inputs.dry-run }} } durchreichen.
 # cache-path/cache-key: ein Actions-Cache für Build-Zwischenstände (z. B. ein Rust-Cross-Compile im build-command).
+# deps-command: baut nur die Framework-Pakete (z. B. pnpm build:deps) und legt packages/*/dist im Actions-Cache ab
+# (.github/actions/build-framework); build-command baut dann nur noch die App.
 #
 # Texte an das Konto melden: mit `i18n-app: <key>` (key aus veit-konto/config/services.json) meldet der Workflow nach
 # erfolgreichem Deploy die Kataloge de/en an den Textdienst (scripts/i18n-sync.mjs; Standard apps/web/src/i18n/de.ts
@@ -59,6 +61,10 @@ on:
       install-command:
         type: string
         default: pnpm install --frozen-lockfile
+      deps-command:
+        description: 'Baut nur die Framework-Pakete (z. B. pnpm build:deps), mit Actions-Cache je Framework-Stand. Leer = Teil von build-command'
+        type: string
+        default: ''
       build-command:
         type: string
         default: pnpm build
@@ -178,10 +184,18 @@ jobs:
         if: inputs.pre-build-command != ''
         run: ${{ inputs.pre-build-command }}
 
+      - name: Installieren
+        run: ${{ inputs.install-command }}
+
+      - name: Framework
+        if: inputs.deps-command != ''
+        uses: veitforabetterworld/veit-framework/.github/actions/build-framework@development
+        with:
+          command: ${{ inputs.deps-command }}
+          framework-path: ${{ inputs.framework-path }}
+
       - name: Bauen
-        run: |
-          ${{ inputs.install-command }}
-          ${{ inputs.build-command }}
+        run: ${{ inputs.build-command }}
 
       - name: Nach dem Build (Projekt)
         if: inputs.post-build-command != ''

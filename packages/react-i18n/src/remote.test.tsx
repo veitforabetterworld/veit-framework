@@ -174,6 +174,36 @@ describe('Textdienst', () => {
     expect(screen.getByTestId('bye').textContent).toBe('Bye');
   });
 
+  it('Wechsel zur Laufzeit ohne Cache: App bleibt mit den bisherigen Texten stehen, bis die neuen da sind', async () => {
+    localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'de');
+    const { release } = mockFetch(
+      { [`${SERVICE}/demo/es`]: { status: 200, body: { version: '1', messages: { bye: 'Adiós' } } } },
+      { pending: true },
+    );
+    const i18n = make();
+    let setLocale: (locale: 'es') => void = () => undefined;
+    function Switcher() {
+      setLocale = i18n.useI18n().setLocale;
+      return null;
+    }
+    render(
+      <i18n.I18nProvider>
+        <Probe i18n={i18n} />
+        <Switcher />
+      </i18n.I18nProvider>,
+    );
+    release();
+    await flush();
+    act(() => setLocale('es'));
+    expect(screen.getByTestId('locale').textContent).toBe('es');
+    expect(screen.getByTestId('bye').textContent).toBe('Tschüss');
+    expect(screen.getByRole('status').textContent).toBe('Cargando…');
+    release();
+    await flush();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('bye').textContent).toBe('Adiós');
+  });
+
   it('Rückfallkette Sprache → en → de, nie der Schlüssel', async () => {
     localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'nl');
     localStorage.setItem(veitI18nCacheKey('demo', 'nl'), JSON.stringify({ version: '1', messages: { hello: 'Hallo {name}!', bye: '' } }));

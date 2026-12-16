@@ -1,6 +1,6 @@
 import { formatDecimalNumber, formatLocalizedDateTime } from '@veit/intl';
 import { VeitSpinner } from '@veit/react-controls';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { VEIT_LOCALES, fillPlaceholders, getActiveLocale, isVeitBundledLocale, matchVeitLocale, veitBaseLocale, type VeitLocale } from './core.js';
 import { veitErrorText } from './errors.js';
@@ -100,7 +100,6 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
     remote.prime(locale);
     const state = isVeitBundledLocale(locale) ? 'ready' : remote.state(locale);
     const [expired, setExpired] = useState<VeitLocale | null>(null);
-    const lastShown = useRef<VeitLocale | null>(null);
     const waiting = state === 'loading' && expired !== locale;
 
     useEffect(() => {
@@ -114,8 +113,8 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
     }, [locale, waiting]);
 
     // Texte: die gewählte Sprache, sobald sie da ist; beim Warten nach einem Wechsel die bisherige; sonst Englisch.
-    const textLocale: VeitLocale | null = state === 'ready' ? locale : waiting ? lastShown.current : 'en';
-    if (textLocale) lastShown.current = textLocale;
+    // Während des Renderns gesetzt (wie die aktive Sprache), damit tr() in derselben Runde dieselben Texte liefert.
+    const textLocale: VeitLocale | null = state === 'ready' ? locale : waiting ? shownLocale : 'en';
     shownLocale = textLocale;
 
     // `<html lang>` folgt den sichtbaren Texten (VeitLocaleProvider setzt die gewählte Sprache).

@@ -16,7 +16,7 @@
  * TS-Kataloge lädt Node selbst (Type-Stripping, Node ≥ 22.18); Importe ohne Endung (`./areas/frame.de`) werden zu
  * `.ts` aufgelöst. Geht das nicht (z. B. `enum`), wird `tsx` genommen, wenn das Projekt es hat.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -181,7 +181,8 @@ async function main() {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// realpath: das Framework ist in den Apps oft ein Symlink oder Submodul.
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   main().then(
     (code) => process.exit(code),
     (error) => {

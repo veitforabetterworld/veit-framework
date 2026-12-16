@@ -1,0 +1,22 @@
+#!/bin/sh
+# Vorlage pre-commit: check-i18n-central.mjs auf die zum Commit vorgemerkten Dateien (schnell, nur geänderte Dateien).
+# Einbinden im Projekt, je nach Hook-Verwaltung:
+#   .githooks/pre-commit (install-git-hooks.mjs):  sh veit-framework/scripts/git-hooks/pre-commit
+#   .husky/pre-commit:                             sh veit-framework/scripts/git-hooks/pre-commit
+# oder die Datei als .githooks/pre-commit kopieren. Läuft im Wurzelordner des Repos.
+#   VEIT_I18N_SRC   Wurzeln, durch Leerzeichen getrennt. Default: apps/web/src
+#   VEIT_FRAMEWORK  Pfad zum Framework. Default: veit-framework
+# Überspringen: git commit --no-verify
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+framework="${VEIT_FRAMEWORK:-veit-framework}"
+roots="${VEIT_I18N_SRC:-apps/web/src}"
+files="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(m?[jt]sx?)$' | paste -sd, - || true)"
+[ -n "$files" ] || exit 0
+args=""
+for root in $roots; do
+  [ -d "$root" ] && args="$args --src $root"
+done
+[ -n "$args" ] || exit 0
+# shellcheck disable=SC2086 # args sind Wort für Wort gewollt
+node "$framework/scripts/check-i18n-central.mjs" $args --files "$files"

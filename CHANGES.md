@@ -1,5 +1,17 @@
 # Änderungen
 
+## Sprache: Prüfskript, Texte beim Deploy melden, pre-commit-Vorlage
+
+Nicht brechend (das Prüfskript schlägt erst an, wenn eine App es einbindet).
+
+- `scripts/check-i18n-central.mjs --src <dir>`: verbietet `/locales`-Abrufe, eigene Sprach-Contexts/-Provider,
+  Katalog-Importe außerhalb von `src/i18n/`, `createVeitI18n` ohne `app`, Schlüssel als Text und die alte
+  Übersetzungspipeline; Ausnahme `// i18n-central-ignore: …`. Apps nehmen es in `typecheck` von `apps/web` auf.
+- `scripts/git-hooks/pre-commit`: Vorlage, prüft nur vorgemerkte Dateien; Einbinden mit
+  `sh veit-framework/scripts/git-hooks/pre-commit` in `.githooks/pre-commit` bzw. `.husky/pre-commit`.
+- `scripts/i18n-sync.mjs` und in `reusable-deploy.yml` die Eingaben `i18n-app`, `i18n-de`, `i18n-en` sowie das
+  optionale Secret `VEIT_I18N_SYNC_KEY` (Apps reichen es ausdrücklich durch). Siehe [docs/i18n.md](docs/i18n.md).
+
 ## Sprache: zentrale Texte für alle Apps, acht Sprachen
 
 Brechend.

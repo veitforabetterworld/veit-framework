@@ -110,8 +110,14 @@ jobs:
           node-version: 22
       - name: Skript-Tests (node:test)
         run: node --test scripts/test/*.test.mjs
+      - name: check-i18n-central gegen Fixtures
+        run: |
+          node scripts/check-i18n-central.mjs --src scripts/test/fixtures/i18n-central/good
+          if node scripts/check-i18n-central.mjs --src scripts/test/fixtures/i18n-central/bad; then
+            echo "check-i18n-central meldet die schlechten Fixtures nicht"; exit 1
+          fi
       - name: shellcheck
-        run: shellcheck -S error scripts/deploy/*.sh scripts/deploy/lib/*.sh scripts/deploy/test/*.sh scripts/ops/*.sh
+        run: shellcheck -S error scripts/deploy/*.sh scripts/deploy/lib/*.sh scripts/deploy/test/*.sh scripts/ops/*.sh scripts/git-hooks/*
       - name: Deploy-Self-Test (release.sh, check-ports.sh, render-nginx.sh, backup, ecosystem)
         run: bash scripts/deploy/release.sh --self-test
       - name: Host-Check-Test

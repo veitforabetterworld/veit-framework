@@ -10,10 +10,11 @@
 # Deshalb nur für private Repos, in die ausschließlich der Besitzer pusht, nie für öffentliche Repos (Fork-PRs).
 #
 # Last: Auf dem Host läuft immer nur ein Job gleichzeitig, über alle Runner (Job-Hooks mit einer gemeinsamen Sperre,
-# weitere Jobs warten). Vier parallele Jobs samt Postgres-Containern haben einen Raspberry Pi mit 8 GB zum Hängen
-# gebracht. Die Speichergrenze der Slice greift nur mit dem Speicher-Controller der cgroups; Raspberry Pi OS schaltet
-# ihn ab (cgroup_disable=memory). Das Skript ergänzt dann cgroup_enable=memory in der Kernel-Kommandozeile, wirksam
-# nach dem nächsten Neustart. Service-Container laufen unter docker.service, nicht in der Slice.
+# weitere Jobs warten), in der Slice mit 2,5 GB (weich) bzw. 3 GB (hart) Speicher. Vier parallele Jobs samt
+# Postgres-Containern haben einen Raspberry Pi mit 8 GB zum Hängen gebracht. Die Speichergrenze der Slice greift nur
+# mit dem Speicher-Controller der cgroups; Raspberry Pi OS schaltet ihn ab (cgroup_disable=memory). Das Skript
+# ergänzt dann cgroup_enable=memory in der Kernel-Kommandozeile, wirksam nach dem nächsten Neustart.
+# Service-Container laufen unter docker.service, nicht in der Slice.
 #
 # Registrierung: je Repo eine Token-Datei $TOKEN_DIR/<repo> (Standard: ~/.gh-runner-tokens des sudo-Users), erzeugt mit
 #   gh api -X POST repos/<owner>/<repo>/actions/runners/registration-token -q .token
@@ -75,8 +76,8 @@ for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungülti
 
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
-MEMORY_MAX="${RUNNER_MEMORY_MAX:-3584M}"
-MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-3G}"
+MEMORY_MAX="${RUNNER_MEMORY_MAX:-3G}"
+MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-2560M}"
 HOOK_DIR=/usr/local/lib/veit-gh-runner
 CPU_QUOTA="${RUNNER_CPU_QUOTA:-300%}"
 
@@ -151,9 +152,9 @@ until pgrep -P "$pid" -x sleep >/dev/null; do
 done
 echo "CI-Sperre nach ${waited}s erhalten"
 # Übersetzungsdienst (setup-translate.sh) während des Jobs anhalten: Builds und Modelle zusammen sprengen den
-# Speicher des Pi. job-completed startet ihn wieder, sobald kein Job mehr die Sperre hält.
+# Speicher des Pi. Er startet erst mit der nächsten Anfrage nach dem Job wieder (bei Bedarf, solange die Sperre frei ist).
 if docker ps -q -f name=^veit-translate$ 2>/dev/null | grep -q .; then
-  docker stop -t 10 veit-translate >/dev/null 2>&1 && touch /srv/gh-runner/.translate-paused && echo "Übersetzungsdienst angehalten"
+  docker stop -t 10 veit-translate >/dev/null 2>&1 && echo "Übersetzungsdienst angehalten"
 fi
 exit 0
 EOF
@@ -162,10 +163,6 @@ cat > "$HOOK_DIR/job-completed.sh" <<'EOF'
 PIDF="$HOME/.ci-job-lock.pid"
 if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; fi
 rm -f "$PIDF"
-# Übersetzungsdienst wieder starten, wenn kein anderer Job wartet bzw. läuft (Sperre frei).
-if [ -e /srv/gh-runner/.translate-paused ] && flock -n /srv/gh-runner/.ci-job.lock true; then
-  docker start veit-translate >/dev/null 2>&1 && rm -f /srv/gh-runner/.translate-paused
-fi
 exit 0
 EOF
 chmod 755 "$HOOK_DIR/job-started.sh" "$HOOK_DIR/job-completed.sh"
@@ -206,6 +203,9 @@ WorkingDirectory=$BASE/%i
 # Eigenes HOME je Runner: Actions wie pnpm/action-setup installieren nach ~/setup-pnpm. Bei einem gemeinsamen HOME
 # überschreiben parallele Jobs verschiedener Repos sich gegenseitig die Installation (MODULE_NOT_FOUND).
 Environment=HOME=$BASE/%i/.home
+# pnpm-Workspaces höchstens zwei Pakete gleichzeitig bauen lassen (parallele tsc über das Framework belegen je
+# 250-300 MB); Jobs können es mit eigenem npm_config_workspace_concurrency überschreiben.
+Environment=npm_config_workspace_concurrency=2
 # Eine liegengebliebene Job-Sperre dieses Runners freigeben (Absturz, Neustart mitten im Job).
 ExecStartPre=-$HOOK_DIR/job-completed.sh
 ExecStart=$BASE/%i/run.sh

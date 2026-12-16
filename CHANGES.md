@@ -1,5 +1,13 @@
 # Änderungen
 
+## Karte: Kartenknöpfe überall gleich, mit Kompass
+
+Brechend.
+
+- `VeitMap` ohne `navigationControl`: Zoom ± und Kompass stehen auf jeder Karte, nicht abschaltbar.
+  `VeitMapControls` ohne `navigation`. Hosts entfernen die Prop (`'zoom-only'` gab es in Plenivo und im
+  Hochwasserdienst).
+
 ## Karte: drehen und neigen um den Punkt unter dem Zeiger
 
 Verhaltensänderung, nicht brechend.

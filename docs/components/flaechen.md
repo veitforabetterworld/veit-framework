@@ -249,7 +249,7 @@ schon.
 
 | Neu | |
 |---|---|
-| `navigationControl` | wie bisher `'compass' \| 'zoom-only' \| false`, aber als Glas-Knöpfe oben rechts (Zoom ±, Kompass dreht mit der Karte, Tippen richtet nach Norden aus) statt MapLibre-Steuerelement |
+| Kartenknöpfe | immer gleich: Glas-Knöpfe oben rechts (Zoom ±, Kompass dreht mit der Karte, Tippen richtet nach Norden aus) statt MapLibre-Steuerelement; nicht abschaltbar |
 | `locate`, `onLocated` | Knopf „Mein Standort“ (Browser-Standort, fliegt hin) |
 | `onBasemapChange` | Knopf „Kartenhintergrund“ öffnet den `BasemapSwitcher` als Glas-Feld (ab zwei Hintergründen) |
 | `overlays` | weitere Plätze der Fläche (`topStart` … `bottomEnd`, `tools`); `topEnd` steht vor den Kartenknöpfen |

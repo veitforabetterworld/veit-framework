@@ -8,7 +8,6 @@ import type { VeitMapTexts } from './veitMapTexts.js';
 
 export type VeitMapControlsProps = {
   map: MapLibreMap | null;
-  navigation: 'compass' | 'zoom-only' | false;
   locate: boolean;
   onLocated?: (lngLat: [lng: number, lat: number]) => void;
   basemaps: readonly BasemapDefinition[];
@@ -58,20 +57,20 @@ const Layers = () => (
 );
 
 /** Eingebaute Kartenknöpfe als Glas-Overlays von `VeitStage` (statt der MapLibre-Steuerelemente). */
-export function VeitMapControls({ map, navigation, locate, onLocated, basemaps, basemap, onBasemapChange, texts }: VeitMapControlsProps) {
+export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onBasemapChange, texts }: VeitMapControlsProps) {
   const [bearing, setBearing] = useState(0);
   const [basemapOpen, setBasemapOpen] = useState(false);
   const basemapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (map == null || navigation !== 'compass') return;
+    if (map == null) return;
     const sync = () => setBearing(map.getBearing());
     sync();
     map.on('rotate', sync);
     return () => {
       map.off('rotate', sync);
     };
-  }, [map, navigation]);
+  }, [map]);
 
   useEffect(() => {
     if (!basemapOpen) return;
@@ -103,23 +102,19 @@ export function VeitMapControls({ map, navigation, locate, onLocated, basemaps, 
   };
 
   const showBasemap = onBasemapChange != null && basemaps.length > 1;
-  if (!navigation && !locate && !showBasemap) return null;
 
   return (
     <div role="group" aria-label={texts.controls} className="flex flex-col items-end gap-2">
-      {navigation ? (
-        <VeitStageGroup ariaLabel={texts.controls}>
-          <VeitStageButton label={texts.zoomIn} icon={<Plus />} onClick={() => map?.zoomIn()} />
-          <VeitStageButton label={texts.zoomOut} icon={<Minus />} onClick={() => map?.zoomOut()} />
-          {navigation === 'compass' ? (
-            <VeitStageButton
-              label={texts.north}
-              icon={<Compass bearing={bearing} />}
-              onClick={() => map?.easeTo({ bearing: 0, pitch: 0 })}
-            />
-          ) : null}
-        </VeitStageGroup>
-      ) : null}
+      {/* Überall gleich: Zoom und Kompass, nicht abschaltbar. */}
+      <VeitStageGroup ariaLabel={texts.controls}>
+        <VeitStageButton label={texts.zoomIn} icon={<Plus />} onClick={() => map?.zoomIn()} />
+        <VeitStageButton label={texts.zoomOut} icon={<Minus />} onClick={() => map?.zoomOut()} />
+        <VeitStageButton
+          label={texts.north}
+          icon={<Compass bearing={bearing} />}
+          onClick={() => map?.easeTo({ bearing: 0, pitch: 0 })}
+        />
+      </VeitStageGroup>
       {locate ? <VeitStageButton label={texts.locate} icon={<Locate />} onClick={locateMe} /> : null}
       {showBasemap ? (
         <div ref={basemapRef} className="relative">

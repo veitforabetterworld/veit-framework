@@ -73,8 +73,6 @@ export type VeitMapProps = {
   buildings3d?: boolean;
   /** Attached on style load and again when this value changes. */
   world3d?: VeitMapWorld3d | null;
-  /** Zoom-Knöpfe (mit Kompass bei `compass`, Standard) als Glas-Overlay oben rechts; `false` = keine. */
-  navigationControl?: 'compass' | 'zoom-only' | false;
   /** Knopf „Mein Standort“ (Browser-Standort, fliegt hin). */
   locate?: boolean;
   /** Nach „Mein Standort“, z. B. für einen eigenen Marker. */
@@ -236,7 +234,6 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     liveSun,
     world3d,
     config,
-    navigationControl = 'compass',
     locate = false,
     onLocated,
     onBasemapChange,
@@ -459,7 +456,6 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
   const controls = (
     <VeitMapControls
       map={map}
-      navigation={navigationControl}
       locate={locate}
       onLocated={onLocated}
       basemaps={allBasemaps}

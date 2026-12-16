@@ -6,7 +6,7 @@ import { useVeitFit } from './useVeitFit.js';
 import { useVeitKnownStage } from './useVeitKnownStage.js';
 import { veitStatTilePadding } from './veitCompact.js';
 import { veitFitLevels } from './veitFit.js';
-import { formatVeitStatValue, veitStatTileTextsFor, type VeitStatTileTexts } from './veitStatTile.js';
+import { formatVeitStatValue, veitStatTileTextsFor, type VeitStatTileTexts } from './veitStatTileLogic.js';
 
 export type VeitStatTileTone = 'default' | 'info' | 'success' | 'warning' | 'danger';
 

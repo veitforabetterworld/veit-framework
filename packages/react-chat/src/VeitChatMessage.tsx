@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { useVeitChatTexts } from './VeitChat.js';
-import { veitChatPositionShows, veitChatTimeLabel, type VeitChatPosition, type VeitChatTime } from './veitChat.js';
+import { veitChatPositionShows, veitChatTimeLabel, type VeitChatPosition, type VeitChatTime } from './veitChatLogic.js';
 import type { VeitChatTexts } from './veitChatTexts.js';
 
 /**

@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { useVeitIsomorphicLayoutEffect } from './useVeitFit.js';
-import { readVeitGridMetrics, veitGridColumns, veitGridSpan, type VeitGridItemKind, type VeitGridSpan } from './veitGrid.js';
+import { readVeitGridMetrics, veitGridColumns, veitGridSpan, type VeitGridItemKind, type VeitGridSpan } from './veitGridLogic.js';
 
 /** Spaltenvorlage je Art und Stufe (Tokens aus theme.css, siehe docs/components/fundament.md). */
 const GRID_CLASS: Record<VeitGridItemKind, string> = {

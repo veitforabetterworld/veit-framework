@@ -17,7 +17,7 @@ import {
   veitTimeScrubberTextsFor,
   type VeitTimeFrame,
   type VeitTimeScrubberTexts,
-} from './veitTimeScrubber.js';
+} from './veitTimeScrubberLogic.js';
 
 export type VeitTimeScrubberFormat = (time: VeitTimeFrame['time'], options: { compact: boolean }) => string;
 

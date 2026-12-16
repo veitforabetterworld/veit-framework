@@ -24,7 +24,7 @@ import {
   veitScrubberPercent,
   veitTimeScrubberTexts,
   veitTimeScrubberTextsFor,
-} from './veitTimeScrubber.ts';
+} from './veitTimeScrubberLogic.ts';
 
 test('Diagramm: kompakt innen beschriftet, jede zweite Marke, ohne zweite Achse, Ablesezeile, Chips', () => {
   assert.deepEqual(resolveVeitChartLayout('compact'), {

@@ -115,6 +115,8 @@ jobs:
           node-version: 22
       - name: Skript-Tests (node:test)
         run: node --test scripts/test/*.test.mjs
+      - name: Dateinamen nur in der Schreibweise verschieden
+        run: node scripts/check-file-name-casing.mjs
       - name: check-i18n-central gegen Fixtures
         run: |
           node scripts/check-i18n-central.mjs --src scripts/test/fixtures/i18n-central/good

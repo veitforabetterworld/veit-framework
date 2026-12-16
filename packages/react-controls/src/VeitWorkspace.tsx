@@ -36,7 +36,7 @@ import {
   type VeitWorkspaceStageCompact,
   type VeitWorkspaceSurfaceMode,
   type VeitWorkspaceTexts,
-} from './veitWorkspace.js';
+} from './veitWorkspaceLogic.js';
 
 /** Ein Panel des Arbeitsbereichs (`start` links, `end` rechts). Breiten und Rastpunkte sind fest. */
 export type VeitWorkspacePanel = {

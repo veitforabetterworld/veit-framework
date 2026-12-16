@@ -11,7 +11,7 @@ import {
   veitSectionGroups,
   veitSectionNeighbors,
   resolveVeitSectionStage,
-} from './veitSectionLayout.ts';
+} from './veitSectionLayoutLogic.ts';
 
 const sections = [
   { id: 'profil' },

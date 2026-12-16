@@ -25,7 +25,7 @@ import {
   veitBoardColumnsTextsFor,
   type VeitBoardColumnsMode,
   type VeitBoardColumnsTexts,
-} from './veitBoardColumns.js';
+} from './veitBoardColumnsLogic.js';
 
 export type VeitBoardColumn = {
   id: string;

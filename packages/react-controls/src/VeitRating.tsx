@@ -11,7 +11,7 @@ import {
   veitRatingToggle,
   type VeitRatingFill,
   type VeitRatingTexts,
-} from './veitRating.js';
+} from './veitRatingLogic.js';
 
 const STARS = Array.from({ length: VEIT_RATING_MAX }, (_, i) => i + 1);
 

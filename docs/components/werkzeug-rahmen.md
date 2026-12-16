@@ -169,7 +169,7 @@ Werkzeugansicht unverändert als Seite, als Widget und in der Einbettung laufen.
 Leiste mit 8 px unten folgt die nächste ohne eigenen Abstand oben; der Inhalt beginnt darunter 8 px statt 12 px tiefer
 (`veitToolShellBars`).
 
-## Reine Logik (getestet, `veitToolShell.test.ts`)
+## Reine Logik (getestet, `veitToolShellLogic.test.ts`)
 
 `resolveVeitToolShellNesting({ variant, outer })` (verschachtelt: ohne Kopf), `veitToolShellFabClearance({ content,
 floating })` (Freiraum für den schwebenden Knopf), `veitToolShellParts(variant)` (welche Teile eine Variante zeigt),

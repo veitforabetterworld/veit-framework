@@ -2,7 +2,7 @@
 
 Bausteine für Chats in `@veit/react-chat` (neues Paket): Sprachassistent (Chat mit Werkzeugaufrufen), Plenivo
 (Nachrichten, Kanban-Kommentare). Reine Logik (Kleben am Ende, Gruppierung, Eingabehöhe und -tasten, Tipp-Ansage,
-Werkzeug-Zusammenfassung, Lauf-Daten, Zeit) liegt in `veitChat.ts` mit Tests (`pnpm --filter @veit/react-chat test`).
+Werkzeug-Zusammenfassung, Lauf-Daten, Zeit) liegt in `veitChatLogic.ts` mit Tests (`pnpm --filter @veit/react-chat test`).
 Texte kommen über `texts` (de/en-Standard, `locale` wählt); `VeitChat` reicht beides an alle Teile weiter.
 
 Hosts binden das Paket ein und ergänzen in `tailwind.css`

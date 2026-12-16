@@ -1,6 +1,6 @@
 /**
  * Chat ohne React: Kleben am Ende des Verlaufs, Gruppierung, Eingabefeld-Höhe und -Tasten, Tipp-Ansage, Zeilen der
- * Werkzeugaufrufe und Zeitangaben. Feste Werte (Grundregel 6) stehen hier. Tests in `veitChat.test.ts`.
+ * Werkzeugaufrufe und Zeitangaben. Feste Werte (Grundregel 6) stehen hier. Tests in `veitChatLogic.test.ts`.
  */
 import { veitChatFormat, veitChatIntlLocale, type VeitChatTexts } from './veitChatTexts.js';
 

@@ -34,5 +34,5 @@ export {
   type VeitChatStickState,
   type VeitChatTime,
   type VeitChatToolStatus,
-} from './veitChat.js';
+} from './veitChatLogic.js';
 export { veitChatTexts, veitChatTextsFor, type VeitChatLocale, type VeitChatTexts } from './veitChatTexts.js';

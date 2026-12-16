@@ -1,6 +1,6 @@
 /**
  * Reine Logik von `VeitSectionLayout` (Abschnitte + Navigation, Komponentenplan Nr. 17), ohne React und ohne DOM;
- * geprüft in `veitSectionLayout.test.ts`.
+ * geprüft in `veitSectionLayoutLogic.test.ts`.
  */
 
 import type { VeitContainerStage } from './veitContainerStage.js';

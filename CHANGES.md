@@ -1,5 +1,18 @@
 # Änderungen
 
+## Logikdateien heißen veitXyzLogic.ts, Prüfung auf Dateinamen nur in der Schreibweise verschieden
+
+Nicht brechend für Hosts (Exporte über `index.ts` unverändert); brechend nur für Tiefenimporte der umbenannten Dateien.
+
+- Reine Logik neben einer gleichnamigen Komponente umbenannt: `veitChat.ts` → `veitChatLogic.ts` (react-chat),
+  `veitBoardColumns`, `veitCodeBlock`, `veitGrid`, `veitRating`, `veitSectionLayout`, `veitSplitView`, `veitStage`,
+  `veitStatTile`, `veitTimeScrubber`, `veitToolShell`, `veitWorkspace` → `…Logic.ts` (react-controls), Tests mit.
+  `VeitGrid.tsx` neben `veitGrid.ts` lösten unter Windows und macOS auf dieselbe Datei auf; Hosts bauten dort nicht
+  (tsc: „differs … only in casing“, fehlende Exporte).
+- `scripts/check-file-name-casing.mjs`: blockt Dateien im selben Ordner, die sich nur in der Groß-/Kleinschreibung
+  unterscheiden (auch mit anderer Endung). Läuft in der pre-commit-Vorlage `scripts/git-hooks/pre-commit` für Projekt
+  und Framework und in der Framework-CI.
+
 ## CI: Framework-Build im Cache, ein Job in reusable-ci
 
 Nicht brechend (Aufrufe ohne `deps-command` verhalten sich wie bisher, bis auf den zusammengelegten Job).

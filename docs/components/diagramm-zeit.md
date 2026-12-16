@@ -2,7 +2,7 @@
 
 Fachbausteine in `@veit/react-controls` für Diagramme, Karten-Legenden und Zeitregler (Komponenten 40–42 des
 Komponentenplans). Reine Logik (Darstellung je Stufe, Höhe, Marken, Tastatur, Abspielen, Zeigerposition) liegt in
-`veitChart.ts` und `veitTimeScrubber.ts` mit Tests (`veitChartTime.test.ts`, `pnpm --filter @veit/react-controls test`).
+`veitChart.ts` und `veitTimeScrubberLogic.ts` mit Tests (`veitChartTime.test.ts`, `pnpm --filter @veit/react-controls test`).
 Texte kommen über `texts` (de/en-Standard, `locale` wählt).
 
 Feste Werte (Grundregel 6, nicht per Prop änderbar):

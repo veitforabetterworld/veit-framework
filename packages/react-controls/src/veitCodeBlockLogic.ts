@@ -1,4 +1,4 @@
-/** Codeblock ohne React: Randschatten aus der Scroll-Position, Texte. Tests in `veitCodeBlock.test.ts`. */
+/** Codeblock ohne React: Randschatten aus der Scroll-Position, Texte. Tests in `veitCodeBlockLogic.test.ts`. */
 
 /** Wie lange „Kopiert“ stehen bleibt (ms, fest). */
 export const VEIT_CODE_BLOCK_COPIED_MS = 2000;

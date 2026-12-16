@@ -11,7 +11,7 @@ import {
   VEIT_SPLIT_TWO_COLUMN_PX,
   veitSplitEdgeSwipe,
   veitSplitListWidth,
-} from './veitSplitView.ts';
+} from './veitSplitViewLogic.ts';
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
 const themeVar = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim() ?? '';

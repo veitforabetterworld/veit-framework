@@ -45,7 +45,7 @@ import {
   type VeitToolShellTexts,
   type VeitToolShellVariant,
   type VeitToolShellWidgetSize,
-} from './veitToolShell.js';
+} from './veitToolShellLogic.js';
 
 /** Primäraktion („Neuer Termin“, „Passwort hinzufügen“): Knopf (`onClick`) oder Link (`<Link to="…" />`). */
 export type VeitToolShellAction = {

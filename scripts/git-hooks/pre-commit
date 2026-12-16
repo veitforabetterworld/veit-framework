@@ -1,5 +1,6 @@
 #!/bin/sh
-# Vorlage pre-commit: check-i18n-central.mjs auf die zum Commit vorgemerkten Dateien (schnell, nur geänderte Dateien).
+# Vorlage pre-commit: check-file-name-casing.mjs (Projekt und Framework) und check-i18n-central.mjs auf die zum Commit
+# vorgemerkten Dateien (schnell, nur geänderte Dateien).
 # Einbinden im Projekt, je nach Hook-Verwaltung:
 #   .githooks/pre-commit (install-git-hooks.mjs):  sh veit-framework/scripts/git-hooks/pre-commit
 #   .husky/pre-commit:                             sh veit-framework/scripts/git-hooks/pre-commit
@@ -11,6 +12,12 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 framework="${VEIT_FRAMEWORK:-veit-framework}"
 roots="${VEIT_I18N_SRC:-apps/web/src}"
+# Dateinamen, die sich nur in der Groß-/Kleinschreibung unterscheiden, brechen den Build unter Windows und macOS
+if [ -d "$framework/.git" ] || [ -f "$framework/.git" ]; then
+  node "$framework/scripts/check-file-name-casing.mjs" --repo . --repo "$framework"
+else
+  node "$framework/scripts/check-file-name-casing.mjs" --repo .
+fi
 files="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(m?[jt]sx?)$' | paste -sd, - || true)"
 [ -n "$files" ] || exit 0
 args=""

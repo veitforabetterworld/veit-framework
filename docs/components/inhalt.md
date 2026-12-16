@@ -1,7 +1,7 @@
 # Inhalt
 
 Kleine Fachbausteine in `@veit/react-controls` für Listen und Lesetexte. Reine Logik (Nachladen, Sternfüllung,
-Tastatur, Randschatten) liegt in `veitInfiniteScroll.ts`, `veitRating.ts` und `veitCodeBlock.ts` mit Tests
+Tastatur, Randschatten) liegt in `veitInfiniteScroll.ts`, `veitRatingLogic.ts` und `veitCodeBlockLogic.ts` mit Tests
 (`pnpm --filter @veit/react-controls test`). Texte kommen über `texts` (de/en-Standard, `locale` wählt).
 
 ## VeitLoadMore und useVeitInfiniteScroll

@@ -12,7 +12,7 @@ import {
   veitToolShellTexts,
   veitToolShellTextsFor,
   veitToolShellWorkspace,
-} from './veitToolShell.ts';
+} from './veitToolShellLogic.ts';
 
 test('Primäraktion: im Kopf, schwebend nur auf einer Seite ab Stufe 2 (nur Icons)', () => {
   const at = (variant: 'page' | 'widget' | 'embed', headerLevel: 0 | 1 | 2 | 3, hasPrimary = true) =>

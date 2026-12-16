@@ -1,6 +1,6 @@
 import type { VeitContainerStage } from './veitContainerStage.js';
 import type { VeitHeaderBarLevel } from './veitHeaderBarLayout.js';
-import type { VeitWorkspaceSurfaceMode } from './veitWorkspace.js';
+import type { VeitWorkspaceSurfaceMode } from './veitWorkspaceLogic.js';
 
 /**
  * Reine Logik von `VeitToolShell` (Seitenrahmen eines Werkzeugs): welche Teile eine Variante zeigt, wo die

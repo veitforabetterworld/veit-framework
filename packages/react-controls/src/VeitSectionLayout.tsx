@@ -39,7 +39,7 @@ import {
   type VeitSectionLike,
   type VeitSectionMode,
   type VeitSectionNarrow,
-} from './veitSectionLayout.js';
+} from './veitSectionLayoutLogic.js';
 
 export type VeitSection = VeitSectionLike & {
   label: string;

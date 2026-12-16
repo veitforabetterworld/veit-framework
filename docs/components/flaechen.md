@@ -17,7 +17,7 @@ Rastpunkten, Breiten und demselben Inset.
 seinen Inhalt über `VeitWorkspace`; seine Detailspalte ist `end`.
 
 Reine Logik mit Tests (`veitSurface.test.ts`, `pnpm --filter @veit/react-controls test`): `veitDock.ts`
-(Rastpunkte, Loslassen, Tasten, Inset), `veitStage.ts` (Zuklappen der Overlay-Plätze), `veitWorkspace.ts`
+(Rastpunkte, Loslassen, Tasten, Inset), `veitStageLogic.ts` (Zuklappen der Overlay-Plätze), `veitWorkspaceLogic.ts`
 (Anordnung je Stufe, Teiler). Texte kommen über `texts` (de/en-Standard, `locale` wählt).
 
 ## Feste Werte (Grundregel 6)

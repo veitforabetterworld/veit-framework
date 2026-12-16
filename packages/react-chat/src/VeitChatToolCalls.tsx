@@ -9,7 +9,7 @@ import {
   veitChatToolSummary,
   type VeitChatRunMeta,
   type VeitChatToolStatus,
-} from './veitChat.js';
+} from './veitChatLogic.js';
 import type { VeitChatTexts } from './veitChatTexts.js';
 
 export type VeitChatToolCall = {

@@ -169,7 +169,7 @@ Bereich `role="region"` mit `ariaLabel`, jede Spalte `section` mit ihrem Titel a
 ### Reine Logik
 
 `veitBoardColumnsMode` (Stufe → `pager|pair|row`), `veitBoardColumnCollapsed`, `veitBoardActiveIndex` (aktive Spalte
-beim Wischen) in `veitBoardColumns.ts`, Tests in `veitBoardColumns.test.ts`.
+beim Wischen) in `veitBoardColumnsLogic.ts`, Tests in `veitBoardColumnsLogic.test.ts`.
 
 ### Umstieg (Plenivo Kanban)
 

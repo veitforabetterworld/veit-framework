@@ -18,14 +18,14 @@ import {
   veitDockSnapHeights,
   veitDockSnapStep,
 } from './veitDock.ts';
-import { resolveVeitStageCollapsed } from './veitStage.ts';
+import { resolveVeitStageCollapsed } from './veitStageLogic.ts';
 import {
   clampVeitWorkspaceSplit,
   parseVeitWorkspaceSplit,
   resolveVeitWorkspaceLayout,
   VEIT_WORKSPACE_SPLIT_INITIAL,
   type VeitWorkspaceLayoutInput,
-} from './veitWorkspace.ts';
+} from './veitWorkspaceLogic.ts';
 
 const REM = 16;
 

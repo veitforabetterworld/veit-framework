@@ -13,7 +13,7 @@ import {
   VEIT_SPLIT_TWO_COLUMN_PX,
   veitSplitEdgeSwipe,
   type VeitSplitNarrowDetail,
-} from './veitSplitView.js';
+} from './veitSplitViewLogic.js';
 import { useVeitToolShellDetailFocus } from './veitToolShellDetail.js';
 
 export type VeitSplitViewHeader = {

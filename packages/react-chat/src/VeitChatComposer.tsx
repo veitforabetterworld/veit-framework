@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { useVeitChatFollow, useVeitChatTexts } from './VeitChat.js';
-import { veitChatCanSend, veitChatComposerHeight, veitChatComposerKeyAction } from './veitChat.js';
+import { veitChatCanSend, veitChatComposerHeight, veitChatComposerKeyAction } from './veitChatLogic.js';
 import type { VeitChatTexts } from './veitChatTexts.js';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;

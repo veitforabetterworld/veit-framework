@@ -10,4 +10,5 @@ Für Mitentwickler und KI-Agenten. Die README beschreibt das Framework, diese Da
 - **Branches:** Hosts pinnen `origin/development`. `deploy` ist ein älterer, in Produktion ausgerollter Stand von `development`, nicht der gemeinsame Framework-Tip.
 - Brechende Änderungen kommen in `CHANGES.md`.
 - **Commits ohne KI-Mitautoren:** keine `Co-Authored-By:`/`Co-authored-by:`- oder `Made-with:`-Zeilen für Claude, Cursor oder andere Agenten.
+- **Dateinamen nie nur in der Schreibweise verschieden:** Komponente `VeitXyz.tsx`, reine Logik `veitXyzLogic.ts`. `VeitXyz.tsx` neben `veitXyz.ts` löst unter Windows und macOS auf dieselbe Datei auf; `scripts/check-file-name-casing.mjs` (pre-commit-Vorlage, CI) blockt das.
 - **Wenig Überschreibbares:** Verhalten und Maße (Stufen, Haltezeiten, Abstände, Rastpunkte) legt das Framework fest; Props gibt es für Inhalt und Bedeutung, nicht für Feinabstimmung.

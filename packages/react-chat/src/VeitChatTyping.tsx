@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useVeitChatTexts } from './VeitChat.js';
-import { VEIT_CHAT_TYPING_STILL_MS, veitChatTypingPhrase } from './veitChat.js';
+import { VEIT_CHAT_TYPING_STILL_MS, veitChatTypingPhrase } from './veitChatLogic.js';
 import type { VeitChatTexts } from './veitChatTexts.js';
 
 export type VeitChatTypingProps = {

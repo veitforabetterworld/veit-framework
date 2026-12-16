@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { veitBoardActiveIndex, veitBoardColumnCollapsed, veitBoardColumnsMode, veitBoardColumnsTextsFor } from './veitBoardColumns.ts';
+import { veitBoardActiveIndex, veitBoardColumnCollapsed, veitBoardColumnsMode, veitBoardColumnsTextsFor } from './veitBoardColumnsLogic.ts';
 import { resolveVeitContainerStage } from './veitContainerStage.ts';
 
 test('Darstellung je Containerstufe', () => {

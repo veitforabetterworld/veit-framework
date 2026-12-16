@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Node lädt die Quelle direkt (Type Stripping), daher mit Endung .ts.
-import { veitCodeBlockTextsFor, veitScrollEdges } from './veitCodeBlock.ts';
+import { veitCodeBlockTextsFor, veitScrollEdges } from './veitCodeBlockLogic.ts';
 import {
   observeVeitSentinel,
   shouldVeitLoadMore,
@@ -18,7 +18,7 @@ import {
   veitRatingSummary,
   veitRatingTexts,
   veitRatingToggle,
-} from './veitRating.ts';
+} from './veitRatingLogic.ts';
 
 /** IntersectionObserver-Attrappe: merkt sich Instanzen, `intersect` meldet Sichtbarkeit wie der Browser. */
 class FakeObserver {

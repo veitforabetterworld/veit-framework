@@ -154,7 +154,7 @@ export {
   veitSplitEdgeSwipe,
   type VeitSplitNarrowDetail,
   type VeitSplitViewLayout,
-} from './veitSplitView.js';
+} from './veitSplitViewLogic.js';
 export { VeitSectionLayout, type VeitSection, type VeitSectionLayoutProps } from './VeitSectionLayout.js';
 export {
   VEIT_SECTION_MIN_SECTIONS,
@@ -172,7 +172,7 @@ export {
   type VeitSectionNarrow,
   type VeitSectionNav,
   type VeitSectionGroup,
-} from './veitSectionLayout.js';
+} from './veitSectionLayoutLogic.js';
 export { veitLayoutTexts, veitLayoutTextsFor, type VeitLayoutTexts, type VeitLayoutLocale } from './veitLayoutTexts.js';
 export { VeitRange, type VeitRangeProps } from './VeitRange.js';
 export { VeitScrollArea, type VeitScrollAreaProps } from './VeitScrollArea.js';
@@ -232,7 +232,7 @@ export {
   type VeitBoardColumnsLocale,
   type VeitBoardColumnsMode,
   type VeitBoardColumnsTexts,
-} from './veitBoardColumns.js';
+} from './veitBoardColumnsLogic.js';
 export { VeitPageWidthProvider, useVeitPageWidth, VEIT_PAGE_WIDTH_CLASS } from './veitPageWidth.js';
 export {
   VeitCountBadge,
@@ -427,7 +427,7 @@ export {
   type VeitGridItemKind,
   type VeitGridSpan,
   type VeitGridMetrics,
-} from './veitGrid.js';
+} from './veitGridLogic.js';
 export {
   VeitStatTile,
   type VeitStatTileProps,
@@ -441,7 +441,7 @@ export {
   veitStatTileTextsFor,
   type VeitStatTileTexts,
   type VeitStatTileLocale,
-} from './veitStatTile.js';
+} from './veitStatTileLogic.js';
 export {
   VeitList,
   VeitListGroup,
@@ -541,9 +541,9 @@ export {
 } from './useVeitInfiniteScroll.js';
 export { veitLoadMoreTexts, type VeitLoadMoreTexts } from './veitInfiniteScroll.js';
 export { VeitRating, VeitRatingInput, type VeitRatingProps, type VeitRatingInputProps } from './VeitRating.js';
-export { veitRatingTexts, type VeitRatingTexts } from './veitRating.js';
+export { veitRatingTexts, type VeitRatingTexts } from './veitRatingLogic.js';
 export { VeitCodeBlock, type VeitCodeBlockProps } from './VeitCodeBlock.js';
-export { veitCodeBlockTexts, type VeitCodeBlockTexts } from './veitCodeBlock.js';
+export { veitCodeBlockTexts, type VeitCodeBlockTexts } from './veitCodeBlockLogic.js';
 /** Diagramm und Zeit (Phase 5): Legende, Diagramm-Rahmen, Zeitregler. Siehe docs/components/diagramm-zeit.md. */
 export {
   VeitLegend,
@@ -590,7 +590,7 @@ export {
   type VeitScrubberKeyAction,
   type VeitTimeFrame,
   type VeitTimeScrubberTexts,
-} from './veitTimeScrubber.js';
+} from './veitTimeScrubberLogic.js';
 /** Leisten (Phase 2): Suchfeld, Filterleiste, Aktionsleiste. Siehe docs/components/leisten.md. */
 export { VeitSearchInput, type VeitSearchInputProps, type VeitSearchInputTexts } from './VeitSearchInput.js';
 export {
@@ -694,7 +694,7 @@ export {
   type VeitStageRowPart,
   type VeitStageSlot,
   type VeitStageTexts,
-} from './veitStage.js';
+} from './veitStageLogic.js';
 export {
   VeitWorkspace,
   useVeitWorkspaceStageState,
@@ -721,7 +721,7 @@ export {
   type VeitWorkspaceStageCompact,
   type VeitWorkspaceSurfaceMode,
   type VeitWorkspaceTexts,
-} from './veitWorkspace.js';
+} from './veitWorkspaceLogic.js';
 export {
   VeitToolShell,
   useVeitToolShellNested,
@@ -745,7 +745,7 @@ export {
   type VeitToolShellTexts,
   type VeitToolShellVariant,
   type VeitToolShellWidgetSize,
-} from './veitToolShell.js';
+} from './veitToolShellLogic.js';
 export {
   VEIT_FILTER_BAR_CHIPS_ROW_MIN_PX,
   VEIT_PAGE_ACTION_BAR_NOTICE_MIN_PX,

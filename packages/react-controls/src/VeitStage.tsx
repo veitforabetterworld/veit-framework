@@ -25,7 +25,7 @@ import {
   veitStageTextsFor,
   type VeitStageSlot,
   type VeitStageTexts,
-} from './veitStage.js';
+} from './veitStageLogic.js';
 
 /**
  * Inhalt eines Overlay-Platzes. Mit `label` darf der Platz zu einem Knopf zuklappen, wenn die Zeile nicht passt

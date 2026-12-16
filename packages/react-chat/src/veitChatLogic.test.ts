@@ -22,7 +22,7 @@ import {
   veitChatToolSummary,
   veitChatTypingPhrase,
   type VeitChatStickState,
-} from './veitChat.ts';
+} from './veitChatLogic.ts';
 import { veitChatFormat, veitChatTexts, veitChatTextsFor } from './veitChatTexts.ts';
 
 const de = veitChatTexts.de;

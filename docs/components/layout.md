@@ -48,8 +48,8 @@ Verhalten (gemessen mit `useVeitWidthAtLeast(VEIT_SPLIT_TWO_COLUMN_PX)`, 8 px Hy
 | < 716 px, Auswahl, `sheet` | Liste bleibt, Detail als `VeitOverlayDialog` (unten als Sheet); Schließen ruft `onBack`. |
 
 Die Detail-Mindestbreite ist 440 px statt 480 px aus dem Plan, damit ein Tablet (768 px, 24 px Seitenrand) wie im
-Zielbild des Sprachassistenten zwei Spalten zeigt. Reine Logik in `veitSplitView.ts`
-(`resolveVeitSplitViewLayout`, `veitSplitListWidth`, `veitSplitEdgeSwipe`; Tests in `veitSplitView.test.ts`, auch
+Zielbild des Sprachassistenten zwei Spalten zeigt. Reine Logik in `veitSplitViewLogic.ts`
+(`resolveVeitSplitViewLayout`, `veitSplitListWidth`, `veitSplitEdgeSwipe`; Tests in `veitSplitViewLogic.test.ts`, auch
 gegen die Tokens `--veit-split-*` in `theme.css`).
 
 Eine Rahmenebene: Liste und Detail sind die Karten; was darin steht, zeichnet keinen eigenen Rahmen. Das Detail hat
@@ -124,9 +124,9 @@ Verhalten je Containerstufe (`useVeitContainerStage`):
   sich selbst. Reine Logik: `resolveVeitSectionStage`.
 - Lesekante: 16 px unter der klebenden Leiste bzw. dem oberen Rand des scrollenden Vorfahren; am Ende der Seite ist
   der letzte Abschnitt aktiv. Ein Hash beim Laden (`#sicherheit`) springt dorthin (kompakt `hub`: öffnet ihn).
-- Reine Logik in `veitSectionLayout.ts` (`orderVeitSections`, `resolveVeitSectionNav`, `resolveVeitSectionSpy`,
+- Reine Logik in `veitSectionLayoutLogic.ts` (`orderVeitSections`, `resolveVeitSectionNav`, `resolveVeitSectionSpy`,
   `veitSectionGroups`, `veitSectionNeighbors`, `veitSectionFromHash`, `veitScrolledToEnd`; Tests in
-  `veitSectionLayout.test.ts`).
+  `veitSectionLayoutLogic.test.ts`).
 
 **Kompakt (schmale Breiten):** Im `hub` beginnt die Übersicht mit 16 px Abstand. In einem Abschnitt übernimmt der erste
 `VeitPanel` mit Titel (also auch `VeitSettingsSection`) „Zurück zur Übersicht“ als Pfeil-Knopf vor seinem Titel (36 px,

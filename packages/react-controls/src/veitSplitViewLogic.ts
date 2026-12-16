@@ -1,6 +1,6 @@
 /**
  * Reine Logik von `VeitSplitView` (Liste + Detail, Komponentenplan Nr. 16), ohne React und ohne DOM; geprüft in
- * `veitSplitView.test.ts`. Die Spalten folgen aus Mindestbreiten (Grundregel 1), nicht aus den Containerstufen.
+ * `veitSplitViewLogic.test.ts`. Die Spalten folgen aus Mindestbreiten (Grundregel 1), nicht aus den Containerstufen.
  * Alle Maße sind fest (Grundregel 6) und stehen gleich als Tokens `--veit-split-*` in `theme.css`.
  */
 

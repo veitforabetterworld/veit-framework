@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatVeitCompactNumber, formatVeitStatValue, veitStatTileTextsFor } from './veitStatTile.ts';
+import { formatVeitCompactNumber, formatVeitStatValue, veitStatTileTextsFor } from './veitStatTileLogic.ts';
 
 const eur: Intl.NumberFormatOptions = { style: 'currency', currency: 'EUR' };
 // Intl setzt geschützte Leerzeichen; für den Vergleich normalisieren.

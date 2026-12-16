@@ -10,7 +10,7 @@ import {
   veitGridSpan,
   veitGridStage,
   type VeitGridItemKind,
-} from './veitGrid.ts';
+} from './veitGridLogic.ts';
 
 // Werte direkt aus theme.css, damit Test und Doku-Tabelle nicht von den Tokens abweichen.
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');

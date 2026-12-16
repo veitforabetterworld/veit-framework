@@ -1,5 +1,5 @@
 /**
- * Sterne-Bewertung ohne React: Füllung je Stern, Tastatur der Eingabe, Texte. Tests in `veitRating.test.ts`.
+ * Sterne-Bewertung ohne React: Füllung je Stern, Tastatur der Eingabe, Texte. Tests in `veitRatingLogic.test.ts`.
  * Herkunft: Lampdesigner (`components/Stars.tsx`).
  */
 

@@ -7,7 +7,7 @@ import {
   veitCodeBlockTextsFor,
   veitScrollEdges,
   type VeitCodeBlockTexts,
-} from './veitCodeBlock.js';
+} from './veitCodeBlockLogic.js';
 
 export type VeitCodeBlockProps = {
   /** Überschrift über dem Code (z. B. „Anfrage mit curl“); auch Name der scrollbaren Fläche. */

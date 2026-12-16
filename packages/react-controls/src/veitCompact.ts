@@ -3,7 +3,7 @@
  * ihrer Passt-Messung einnehmen. Ohne React und ohne DOM, geprüft in `veitCompact.test.ts`. Alle Maße sind fest
  * (Grundregel 6); Lesbarkeit und Trefferflächen (≥ 44 px bei grobem Zeiger) bleiben.
  */
-import type { VeitBoardColumnsMode } from './veitBoardColumns.js';
+import type { VeitBoardColumnsMode } from './veitBoardColumnsLogic.js';
 import type { VeitContainerStage } from './veitContainerStage.js';
 import { veitFitNeed, type VeitFitMeasurement } from './veitFit.js';
 import type {
@@ -12,7 +12,7 @@ import type {
   VeitPageActionBarLayout,
   VeitPageActionBarPart,
 } from './veitFilterBarLayout.js';
-import type { VeitSplitViewLayout } from './veitSplitView.js';
+import type { VeitSplitViewLayout } from './veitSplitViewLogic.js';
 
 // --- VeitPage, VeitSectionLayout --------------------------------------------------------------------------------
 

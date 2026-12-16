@@ -3,7 +3,7 @@ import { ArrowDown } from 'lucide-react';
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useVeitChatRegisterFollow, useVeitChatTexts } from './VeitChat.js';
-import { VEIT_CHAT_STICK_INITIAL, veitChatStick, type VeitChatStickEvent } from './veitChat.js';
+import { VEIT_CHAT_STICK_INITIAL, veitChatStick, type VeitChatStickEvent } from './veitChatLogic.js';
 import type { VeitChatTexts } from './veitChatTexts.js';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;

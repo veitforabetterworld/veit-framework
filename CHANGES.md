@@ -27,7 +27,7 @@ Verhaltensänderung, nicht brechend.
 - Neu: `setup-idle-instance.sh` hält eine selten genutzte Instanz (z. B. plenivo-dev) nach `--minutes` ohne
   API-Anfrage an und weckt sie über einen backup-Server im nginx-upstream wieder auf (erste Anfrage 307, einige
   Sekunden).
-- `setup-gh-runner.sh`: Slice 2,5 GB weich / 3 GB hart, pnpm baut höchstens zwei Workspace-Pakete gleichzeitig.
+- `setup-gh-runner.sh`: pnpm baut höchstens zwei Workspace-Pakete gleichzeitig.
 
 ## Datenschutz: Kontolöschung erreicht die Dienste, Zugriffslogs ohne Tokens
 

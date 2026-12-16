@@ -10,7 +10,7 @@
 # Deshalb nur für private Repos, in die ausschließlich der Besitzer pusht, nie für öffentliche Repos (Fork-PRs).
 #
 # Last: Auf dem Host läuft immer nur ein Job gleichzeitig, über alle Runner (Job-Hooks mit einer gemeinsamen Sperre,
-# weitere Jobs warten), in der Slice mit 2,5 GB (weich) bzw. 3 GB (hart) Speicher. Vier parallele Jobs samt
+# weitere Jobs warten), in der Slice mit 3 GB (weich) bzw. 3,5 GB (hart) Speicher. Vier parallele Jobs samt
 # Postgres-Containern haben einen Raspberry Pi mit 8 GB zum Hängen gebracht. Die Speichergrenze der Slice greift nur
 # mit dem Speicher-Controller der cgroups; Raspberry Pi OS schaltet ihn ab (cgroup_disable=memory). Das Skript
 # ergänzt dann cgroup_enable=memory in der Kernel-Kommandozeile, wirksam nach dem nächsten Neustart.
@@ -76,8 +76,8 @@ for REPO in "$@"; do [[ "$REPO" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Repo ungülti
 
 TOKEN_DIR="${TOKEN_DIR:-/home/${SUDO_USER:-root}/.gh-runner-tokens}"
 LABEL="${RUNNER_LABEL:-veit-pi}"
-MEMORY_MAX="${RUNNER_MEMORY_MAX:-3G}"
-MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-2560M}"
+MEMORY_MAX="${RUNNER_MEMORY_MAX:-3584M}"
+MEMORY_HIGH="${RUNNER_MEMORY_HIGH:-3G}"
 HOOK_DIR=/usr/local/lib/veit-gh-runner
 CPU_QUOTA="${RUNNER_CPU_QUOTA:-300%}"
 

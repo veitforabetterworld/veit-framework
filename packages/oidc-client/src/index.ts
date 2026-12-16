@@ -213,8 +213,14 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
     const query = req.query as Record<string, string | undefined>;
     // Stille Prüfung ohne Anmeldung am Konto (oder sonst gescheitert): Gast bleibt Gast, ohne Fehlerseite.
     const refuse = (code: string) => (pending?.silent ? reply.redirect(pending.next) : denied(reply, code));
+    /**
+     * Derselbe Callback ein zweites Mal (die Android-App/TWA öffnet die Adresse nach der Anmeldung oft erneut, ein
+     * Zurück oder Neuladen ebenso): State und Code sind schon verbraucht, die Anmeldung hat aber geklappt. Mit gültiger
+     * Sitzung geht es darum weiter statt auf die Fehlerseite „Die Anmeldung ist abgelaufen“.
+     */
+    const alreadySignedIn = async () => Boolean(await auth.service.userForSession(auth.sessionToken(req)).catch(() => null));
     if (query.error) return refuse(query.error === 'login_required' ? 'login_required' : 'idp_error');
-    if (!pending) return denied(reply, 'state_missing');
+    if (!pending) return (await alreadySignedIn()) ? reply.redirect('/') : denied(reply, 'state_missing');
     let claims: Record<string, unknown>;
     try {
       const cfg = await configuration();
@@ -232,6 +238,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
         Object.assign(claims, await oidc.fetchUserInfo(cfg, tokens.access_token, String(claims.sub)));
       }
     } catch (error) {
+      if (await alreadySignedIn()) return reply.redirect(pending.next);
       req.log.warn({ err: error }, '[sso] callback refused');
       return refuse('callback_invalid');
     }

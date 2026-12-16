@@ -139,13 +139,23 @@ export function VeitSsoLoginPage({ loginUrl, t: tProp, frame }: { loginUrl: stri
   const t = tProp ?? documentT();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const error = params.get('sso_error');
-  const target = veitLoginPathWithNext(loginUrl, nextFromQuery(params));
+  const next = nextFromQuery(params);
+  const target = veitLoginPathWithNext(loginUrl, next);
+  const auth = useOptionalAuth<unknown>();
+  const navigate = useNavigate();
+  // Verbrauchter State/Code, aber angemeldet: derselbe Callback lief doppelt (Android-App, Zurück), der erste hat
+  // geklappt. Dann keine Fehlermeldung, sondern weiter in die App.
+  const staleCallback = error === 'state_missing' || error === 'callback_invalid';
+  const signedIn = staleCallback && Boolean(auth?.user);
 
   useEffect(() => {
     if (!error) window.location.replace(target);
-  }, [error, target]);
+    else if (signedIn) navigate(next, { replace: true });
+  }, [error, target, signedIn, next, navigate]);
 
-  if (!error) return <VeitSsoWaiting label={t('auth.sso_redirecting')} title={t('auth.login')} frame={frame} />;
+  if (!error || signedIn || (staleCallback && auth?.loading)) {
+    return <VeitSsoWaiting label={t('auth.sso_redirecting')} title={t('auth.login')} frame={frame} />;
+  }
   const key = `auth.sso_error.${SSO_ERRORS.has(error) ? error : 'internal'}`;
   return (
     <VeitAuthLayout {...frame} title={t('auth.login')} error={t(key)}>

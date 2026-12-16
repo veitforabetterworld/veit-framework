@@ -171,6 +171,28 @@ describe('registerFastifyOidc', () => {
     assert.equal(refused.headers.location, '/anmelden?sso_error=login_required');
   });
 
+  it('derselbe Callback ein zweites Mal (Android-App): mit Sitzung weiter statt „abgelaufen“', async () => {
+    const start = await app.inject({ url: '/v1/auth/login?next=/konto' });
+    const pending = String(start.headers['set-cookie']).split(';')[0];
+    const atIdp = await fetch(new URL(String(start.headers.location)), { redirect: 'manual' });
+    const callback = new URL(String(atIdp.headers.get('location')));
+    const url = `${callback.pathname}${callback.search}`;
+    const first = await app.inject({ url, headers: { cookie: pending } });
+    assert.equal(first.headers.location, '/konto');
+    const sid = String(first.headers['set-cookie']).match(/sid=[^;]+/)![0];
+
+    // State-Cookie schon gelöscht, Sitzung da: zur Startseite.
+    const again = await app.inject({ url, headers: { cookie: sid } });
+    assert.equal(again.statusCode, 302);
+    assert.equal(again.headers.location, '/');
+    // State-Cookie noch da (gleichzeitig abgeschickt), Code schon eingelöst, Sitzung da: nach next.
+    const replay = await app.inject({ url, headers: { cookie: `${pending}; ${sid}` } });
+    assert.equal(replay.headers.location, '/konto');
+    // Ohne Sitzung bleibt es bei der Fehlerseite.
+    assert.equal((await app.inject({ url })).headers.location, '/anmelden?sso_error=state_missing');
+    assert.equal((await app.inject({ url, headers: { cookie: pending } })).headers.location, '/anmelden?sso_error=callback_invalid');
+  });
+
   it('stille Prüfung (prompt=none): ohne Anmeldung am IdP zurück nach next, ohne Fehlerseite', async () => {
     const start = await app.inject({ url: '/v1/auth/login?prompt=none&next=/preise' });
     assert.equal(new URL(String(start.headers.location)).searchParams.get('prompt'), 'none');

@@ -6,6 +6,7 @@ import { veitLoginPathWithNext } from './ProtectedRoute.js';
 import { safeNextParam } from './postLoginPath.js';
 import { veitAuthT } from './messages.js';
 import { VeitApiError, veitFetchJson, type VeitWireUser } from './rest.js';
+import { veitMarkSilentLoginTried, veitShouldTrySilentLogin, veitSilentLoginEnv } from './silentLogin.js';
 import type { AuthClient } from './types.js';
 import { VeitAuthLayout, type VeitAuthFrame } from './VeitAuthLayout.js';
 
@@ -17,10 +18,14 @@ import { VeitAuthLayout, type VeitAuthFrame } from './VeitAuthLayout.js';
  *   export const AuthProvider = createAuthProvider(authClient);
  *   <ProtectedRoute loginPath="/v1/auth/login" external>…</ProtectedRoute>
  *   <Routes>… {veitSsoRoutes({ loginUrl: '/v1/auth/login', accountUrl })} …</Routes>
+ *
+ * Ohne Sitzung prüft der Client einmal je Browsersitzung still beim Konto (`prompt=none`, `silentLogin.ts`): wer dort
+ * angemeldet ist, ist es danach auch in der App. `silentLogin: false` schaltet das ab.
  */
 export function createOidcAuthClient<User = VeitWireUser>(
   baseUrl: string,
   mapUser: (wire: VeitWireUser) => User = (wire) => wire as unknown as User,
+  options: { silentLogin?: boolean } = {},
 ): AuthClient<User> & { loginUrl: (next?: string) => string; registerUrl: (next?: string) => string; logoutUrl: string } {
   const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
   const loginUrl = (next = '/') => veitLoginPathWithNext(url('/auth/login'), next);
@@ -37,13 +42,24 @@ export function createOidcAuthClient<User = VeitWireUser>(
     logoutUrl: url('/auth/logout'),
     getCurrentUser: async () => {
       const { user } = await veitFetchJson<{ user: VeitWireUser | null }>(url('/auth/session'));
-      if (!user) throw new VeitApiError(401, 'auth.unauthenticated');
+      if (!user) {
+        const env = options.silentLogin === false ? null : veitSilentLoginEnv();
+        if (env && veitShouldTrySilentLogin(env)) {
+          veitMarkSilentLoginTried();
+          return leave(veitLoginPathWithNext(`${url('/auth/login')}?prompt=none`, here()));
+        }
+        throw new VeitApiError(401, 'auth.unauthenticated');
+      }
       return mapUser(user);
     },
     login: () => leave(loginUrl(here())),
     completeMfaLogin: () => leave(loginUrl(here())),
     register: () => leave(registerUrl('/')),
-    logout: () => leave(url('/auth/logout')),
+    logout: () => {
+      // Nach dem Abmelden keine stille Anmeldung in dieser Browsersitzung (sonst wäre man gleich wieder drin).
+      if (veitSilentLoginEnv()) veitMarkSilentLoginTried();
+      return leave(url('/auth/logout'));
+    },
   };
 }
 

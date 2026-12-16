@@ -73,6 +73,24 @@ authClient.logout()  /  useAuth().logout()                          // zentraler
 
 `SSO_CLIENT_ID` und `SSO_CLIENT_SECRET` legt `veit-konto/scripts/provision.ts` in `STATE_DIR/env` der App ab, `SSO_ISSUER` steht in der Instanz-Datei. Alle drei gehören in `REQUIRED_VARS` von `deploy/release.conf`; `release.sh` prüft sie in der Instanz-Datei und in `STATE_DIR/env`. In ZITADEL hat jede App ein Projekt mit den Rollen `admin` und `user`, eine OIDC-App (Web, Basic-Auth, Rollen im ID-Token) mit Redirect-, Post-Logout- und Back-Channel-URI.
 
+## Stille Anmeldung beim ersten Besuch
+
+Wer im Konto angemeldet ist, soll in jeder App angemeldet ankommen, auch wenn er sie direkt aufruft (wie bei Google
+oder Microsoft: zentrale Anmeldung, je App eine eigene Sitzung).
+
+1. veit-konto setzt beim Anmelden einen Hinweis `veit_sso_hint=1` für die Elterndomain (`Domain=plenivo.de`,
+   `SSO_HINT_DOMAIN`), ohne Geheimnis; beim Abmelden ist er weg.
+2. Findet `createOidcAuthClient` keine Sitzung und sieht den Hinweis, geht die Seite einmal je Browsersitzung (Cookie
+   `veit_sso_checked`) zu `/auth/login?prompt=none&next=<diese Seite>`.
+3. Ist man im Konto angemeldet, kommt man angemeldet zurück; sonst führt `@veit/oidc-client` ohne Fehlerseite zurück
+   nach `next`.
+
+Nicht für Bots, automatisierte Browser (Tests), iFrames, die installierte App (`display-mode: standalone`, dort blockiert
+Chrome Weiterleitungen ohne Antippen) und nach `?sso_error=`. Nach dem Abmelden in der App nicht mehr in dieser
+Browsersitzung. Dienste auf anderen Domains sehen den Hinweis nicht und prüfen nicht still; dort führen die Kacheln des
+Kontos (`…/auth/login?next=/`) und „Anmelden“ ohne Eingabe hinein. `createOidcAuthClient(base, map, { silentLogin: false })`
+schaltet es ab.
+
 ## Gruppen
 
 Gruppen (Verein, Vorstand, Planungsteam …) verwaltet nur das Konto (`account.plenivo.de`, Bereich „Gruppen“). In

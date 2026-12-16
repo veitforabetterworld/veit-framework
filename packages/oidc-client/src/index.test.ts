@@ -171,6 +171,17 @@ describe('registerFastifyOidc', () => {
     assert.equal(refused.headers.location, '/anmelden?sso_error=login_required');
   });
 
+  it('stille Prüfung (prompt=none): ohne Anmeldung am IdP zurück nach next, ohne Fehlerseite', async () => {
+    const start = await app.inject({ url: '/v1/auth/login?prompt=none&next=/preise' });
+    assert.equal(new URL(String(start.headers.location)).searchParams.get('prompt'), 'none');
+    const pending = String(start.headers['set-cookie']).split(';')[0];
+    const state = new URL(String(start.headers.location)).searchParams.get('state')!;
+    const refused = await app.inject({ url: `/v1/auth/callback?error=login_required&state=${state}`, headers: { cookie: pending } });
+    assert.equal(refused.statusCode, 302);
+    assert.equal(refused.headers.location, '/preise');
+    assert.doesNotMatch(String(refused.headers['set-cookie']), /sid=tok-1/);
+  });
+
   it('Back-Channel-Logout beendet die Sitzungen des sid, nur mit gültigem Token', async () => {
     const ok = await app.inject({
       method: 'POST',

@@ -37,6 +37,7 @@ export {
   type VeitSsoRoutePaths,
   type VeitSsoRoutesOptions,
 } from './sso.js';
+export { VEIT_SSO_HINT_COOKIE, VEIT_SSO_SILENT_COOKIE, veitShouldTrySilentLogin, type VeitSilentLoginEnv } from './silentLogin.js';
 export {
   createRestAuthClient,
   isVeitNetworkError,

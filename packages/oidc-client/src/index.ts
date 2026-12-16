@@ -14,7 +14,8 @@ import type { FastifyAuth } from '@veit/auth-server/fastify';
  *     redirectUri: 'https://tracker.plenivo.de/v1/auth/callback', postLogoutRedirectUri: 'https://tracker.plenivo.de/' });
  *
  * Routes (under `prefix`):
- *   GET  /auth/login?next=/pfad[&prompt=none]   to the identity provider (code flow, PKCE, state, nonce)
+ *   GET  /auth/login?next=/pfad[&prompt=none]   to the identity provider (code flow, PKCE, state, nonce); with
+ *                                               prompt=none a refusal goes quietly back to `next` (silent check)
  *   GET  /auth/callback                         back from there: session cookie, then to `next`
  *   GET  /auth/logout                           ends the local session and the one at the identity provider
  *   POST /auth/backchannel-logout               the identity provider ends sessions (logout token, `sid`)
@@ -109,7 +110,8 @@ export function rolesByOrg(claims: Record<string, unknown>, claim = ROLE_CLAIM):
 /** Roles of a login, passed to `onLogin`. `roles` like `rolesOf`, `rolesByOrg` keeps the organisation. */
 export type OidcLoginRoles = { roles: string[]; rolesByOrg: Record<string, string[]> };
 
-type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number };
+/** `silent`: stille Prüfung (`prompt=none`); scheitert sie, geht es ohne Fehlerseite zurück nach `next`. */
+type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number; silent?: boolean };
 
 export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOptions): void {
   const { auth } = options;
@@ -187,6 +189,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
       verifier,
       next: safeNext(query.next),
       exp: Date.now() + PENDING_TTL_SEC * 1000,
+      ...(query.prompt === 'none' ? { silent: true } : {}),
     };
     const params: Record<string, string> = {
       redirect_uri: options.redirectUri,
@@ -208,7 +211,9 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
     const pending = decodePending(readCookie(req, pendingCookie));
     void reply.header('set-cookie', pendingHeader(req, '', 0));
     const query = req.query as Record<string, string | undefined>;
-    if (query.error) return denied(reply, query.error === 'login_required' ? 'login_required' : 'idp_error');
+    // Stille Prüfung ohne Anmeldung am Konto (oder sonst gescheitert): Gast bleibt Gast, ohne Fehlerseite.
+    const refuse = (code: string) => (pending?.silent ? reply.redirect(pending.next) : denied(reply, code));
+    if (query.error) return refuse(query.error === 'login_required' ? 'login_required' : 'idp_error');
     if (!pending) return denied(reply, 'state_missing');
     let claims: Record<string, unknown>;
     try {
@@ -228,7 +233,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
       }
     } catch (error) {
       req.log.warn({ err: error }, '[sso] callback refused');
-      return denied(reply, 'callback_invalid');
+      return refuse('callback_invalid');
     }
     const roles = rolesOf(claims, roleClaim);
     if (options.requiredRoles?.length && !roles.some((role) => options.requiredRoles!.includes(role))) {

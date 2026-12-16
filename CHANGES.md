@@ -1,5 +1,15 @@
 # Änderungen
 
+## Anmeldung: stille Prüfung beim ersten Besuch
+
+Nicht brechend.
+
+- `createOidcAuthClient`: ohne Sitzung, aber mit dem Hinweis-Cookie des Kontos (`veit_sso_hint`), einmal je
+  Browsersitzung still zu `/auth/login?prompt=none` (Ausnahmen und Ablauf in [docs/sso.md](docs/sso.md)). Abschalten
+  mit `{ silentLogin: false }`.
+- `@veit/oidc-client`: scheitert eine Anmeldung mit `prompt=none`, geht es ohne Fehlerseite zurück nach `next`.
+- Neu exportiert: `veitShouldTrySilentLogin`, `VEIT_SSO_HINT_COOKIE`, `VEIT_SSO_SILENT_COOKIE`.
+
 ## Karte: Worker als `.js`, keine nginx-Regel für `.mjs` nötig
 
 Nicht brechend.

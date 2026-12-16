@@ -140,10 +140,13 @@ cat > "$HOOK_DIR/job-started.sh" <<'EOF'
 set -u
 LOCK=/srv/gh-runner/.ci-job.lock
 PIDF="$HOME/.ci-job-lock.pid"
-if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; rm -f "$PIDF"; fi
+JOB="${GITHUB_RUN_ID:-}-${GITHUB_RUN_ATTEMPT:-}-${GITHUB_JOB:-}"
+# Reste eines Jobs dieses Runners, dessen job-completed nicht lief (Abbruch, Absturz): dessen Sperre freigeben.
+if [ -s "$PIDF" ]; then kill -- "-$(cut -d' ' -f1 "$PIDF")" 2>/dev/null || true; rm -f "$PIDF"; fi
 setsid flock "$LOCK" sleep infinity </dev/null >/dev/null 2>&1 &
 pid=$!
-echo "$pid" > "$PIDF"
+# PID und Job: job-completed eines abgebrochenen Vorgängers darf die Sperre dieses Jobs nicht freigeben.
+echo "$pid $JOB" > "$PIDF"
 echo "Warte auf die CI-Sperre des Hosts (nur ein Job gleichzeitig) ..."
 waited=0
 until pgrep -P "$pid" -x sleep >/dev/null; do
@@ -160,8 +163,15 @@ exit 0
 EOF
 cat > "$HOOK_DIR/job-completed.sh" <<'EOF'
 #!/bin/bash
+# Gibt nur die Sperre des eigenen Jobs frei. Läuft der Hook eines abgebrochenen Jobs verspätet, gehört die Datei
+# schon dem nächsten Job dieses Runners; dessen Sperre bleibt. Ohne Job-Kontext (systemd ExecStartPre/ExecStopPost
+# beim Start oder Stopp des Runners) wird freigegeben.
 PIDF="$HOME/.ci-job-lock.pid"
-if [ -s "$PIDF" ]; then kill -- "-$(cat "$PIDF")" 2>/dev/null || true; fi
+[ -s "$PIDF" ] || exit 0
+read -r pid owner < "$PIDF"
+JOB="${GITHUB_RUN_ID:-}-${GITHUB_RUN_ATTEMPT:-}-${GITHUB_JOB:-}"
+if [ "$JOB" != "--" ] && [ -n "${owner:-}" ] && [ "$owner" != "--" ] && [ "$owner" != "$JOB" ]; then exit 0; fi
+kill -- "-$pid" 2>/dev/null || true
 rm -f "$PIDF"
 exit 0
 EOF

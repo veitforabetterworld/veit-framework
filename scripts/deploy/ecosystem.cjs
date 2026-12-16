@@ -45,6 +45,21 @@ function parseEnvFile(file) {
   return out;
 }
 
+const DEFAULT_MEMORY_RESTART = '500M';
+
+/**
+ * Heap-Grenze für V8 aus max_memory_restart (drei Viertel davon, in MB). Ohne sie wächst der Heap bis weit über die
+ * pm2-Grenze, bevor V8 gründlich aufräumt; mit ihr räumt V8 früher auf, statt dass pm2 den Prozess hart neu startet.
+ * Eigenes --max-old-space-size in node_args hat Vorrang.
+ */
+function heapLimitMb(limit) {
+  const m = /^(\d+(?:\.\d+)?)\s*([KMG])B?$/i.exec(String(limit).trim());
+  if (!m) return null;
+  const mb = Number(m[1]) * { K: 1 / 1024, M: 1, G: 1024 }[m[2].toUpperCase()];
+  const heap = Math.floor(mb * 0.75);
+  return heap >= 64 ? heap : null;
+}
+
 function instanceFile(env) {
   if (env.VEIT_INSTANCE_FILE) return env.VEIT_INSTANCE_FILE;
   if (env.VEIT_INSTANCE) {
@@ -95,6 +110,9 @@ function instanceEcosystem(options) {
       appEnv[portEnv] = value;
     }
     const nodeArgs = envFiles.map((f) => `--env-file=${f}`);
+    const ownArgs = [].concat(rest.node_args || []);
+    const heap = heapLimitMb(rest.max_memory_restart || DEFAULT_MEMORY_RESTART);
+    if (heap && !ownArgs.some((a) => String(a).includes('--max-old-space-size'))) nodeArgs.push(`--max-old-space-size=${heap}`);
     const isNode = !rest.interpreter || /node$/.test(String(rest.interpreter));
     return {
       name: `${inst.INSTANCE}-${role}`,
@@ -102,15 +120,15 @@ function instanceEcosystem(options) {
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,
-      max_memory_restart: '500M',
+      max_memory_restart: DEFAULT_MEMORY_RESTART,
       // Neustartschleifen bremsen; der Host-Check meldet sie.
       exp_backoff_restart_delay: 200,
       ...rest,
-      ...(isNode ? { node_args: [...nodeArgs, ...[].concat(rest.node_args || [])] } : {}),
+      ...(isNode ? { node_args: [...nodeArgs, ...ownArgs] } : {}),
       env: { ...appEnv, ...extraEnv },
     };
   });
   return { apps };
 }
 
-module.exports = { instanceEcosystem, parseEnvFile };
+module.exports = { instanceEcosystem, parseEnvFile, heapLimitMb };

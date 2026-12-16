@@ -217,6 +217,7 @@ check "HOST=127.0.0.1, cwd unter current" grep -q "\"HOST\":\"127.0.0.1\".*" <<<
 check "cwd unter STATE_DIR/current" grep -q "\"cwd\":\"$STATE/current/apps/api\"" <<<"$eco"
 check "Geheimnisse nicht in der pm2-Env" bash -c "! grep -q 'geheim' <<<'$eco'"
 check "Env-Dateien per --env-file" grep -q -- "--env-file=$STATE/env" <<<"$eco"
+check "Heap-Grenze aus max_memory_restart (3/4 von 500M)" grep -q -- "--max-old-space-size=375" <<<"$eco"
 
 # ---------------------------------------------------------------------------------------------------------------------
 section "check-ports.sh"

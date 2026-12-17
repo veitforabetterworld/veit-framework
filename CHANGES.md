@@ -1,5 +1,19 @@
 # Änderungen
 
+## Neu: @veit/link-preview (Linkvorschau beim Teilen)
+
+Nicht brechend.
+
+- Manifest der Seiten zur Build-Zeit (`veitLinkPreview` aus `@veit/link-preview/vite`): `link-preview.json` neben
+  `index.html`, die Vorschau der Fallback-Seite steht schon in der statischen `index.html`.
+- Server (`createLinkPreviewServer`, `registerLinkPreviewRoute` aus `@veit/link-preview/server`): `index.html` mit
+  Open-Graph- und Twitter-Tags je URL, Muster wie `/lampe/:id` über Resolver der App (nur öffentliche Inhalte).
+- nginx: `packages/link-preview/nginx/veit-link-preview.conf` (Map `$veit_link_preview_bot`) nach
+  `/etc/nginx/conf.d/`; Location-Block für die Site in der README des Pakets. Ohne Map und neue Site bleibt alles wie
+  bisher.
+- Vorschaubilder 1200×630 im einheitlichen Aufbau (`renderLinkPreviewCards` aus `@veit/link-preview/cards`,
+  Chromium aus playwright-core der App, sonst Chrome oder Edge).
+
 ## CI-Runner: temporäre Dateien auf der Platte, Slice 3,5 GB weich
 
 Nicht brechend. `setup-gh-runner.sh` einmal erneut ausführen (startet die Runner neu, bricht laufende Jobs ab).

@@ -15,11 +15,17 @@ einen zufälligen Token (UUID) frei; fremde Seiten zeigen es im iframe unter `/e
   `X-Frame-Options`; unbekannte Tokens 404 mit `frame-ancestors 'none'`. Durchgesetzt wird das vom Browser, nicht
   über den Referer. nginx leitet `/embed/<token>` an die API und lässt dort `X-Frame-Options` und eigenes
   `frame-ancestors` weg.
+- **Seite je Anfrage** (optional `renderHtml(html, { token, found, req })`): verändert die ausgelieferte `index.html`,
+  etwa Open-Graph-Tags der Linkvorschau (`@veit/link-preview`, `applyLinkPreview`) für gültige Tokens, damit ein
+  geteilter Link `/embed/<token>` in Messengern Titel und Bild zeigt. CSP, Status und Cache-Header bleiben; wirft die
+  Funktion, geht die unveränderte Seite hinaus.
 
 ```ts
 await registerFastifyEmbedPage(app, {
   path: '/v1/embed-page',
   indexHtml: join(ROOT, 'apps/web/dist/index.html'),
   allowedOrigins: async (token) => (await findEmbed(token))?.allowedOrigins ?? null,
+  // optional: Linkvorschau des geteilten Links
+  renderHtml: async (html, { token, found }) => (found && token ? applyLinkPreview(html, await previewFor(token)) : html),
 });
 ```

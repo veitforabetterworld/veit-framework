@@ -1,5 +1,12 @@
 # Änderungen
 
+## Neu in @veit/embeds: `renderHtml` für die Einbettungsseite
+
+Nicht brechend. `registerFastifyEmbedPage` nimmt optional `renderHtml(html, { token, found, req })` und verändert damit
+die ausgelieferte Seite je Anfrage, etwa für Open-Graph-Tags (`@veit/link-preview`), damit ein geteilter Link
+`/embed/<token>` eine Vorschau mit Titel und Bild bekommt. CSP (`frame-ancestors`), Status und Cache-Header bleiben;
+wirft die Funktion, geht die unveränderte Seite hinaus. Erster Nutzer: Mapvesa (Vorschaubild der Karte).
+
 ## Neu in @veit/react-map: Suche, Standort, Zeichnen, Druckformular
 
 Nicht brechend. Die generischen Kartenbausteine aus Plenivo (Kartenwerkzeug), damit Mapvesa, tracker und

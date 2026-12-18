@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { frameAncestors, isEmbedToken } from './index.js';
 
 /**
@@ -13,11 +13,23 @@ import { frameAncestors, isEmbedToken } from './index.js';
  *   });
  *
  * Unbekannte Tokens bekommen dieselbe Seite mit 404 und `frame-ancestors 'none'`; die Web-App zeigt „nicht gefunden“.
+ *
+ * `renderHtml` (optional) verändert die Seite je Anfrage, z. B. Open-Graph-Tags der Linkvorschau für gültige Tokens.
+ * Wirft er, geht die unveränderte Seite hinaus; CSP und Status bleiben in jedem Fall wie oben.
  */
+export type FastifyEmbedPageRenderContext = {
+  /** Token in Kleinbuchstaben; `null`, wenn er keine UUID ist. */
+  token: string | null;
+  /** Ob der Token gültig ist (`allowedOrigins` lieferte eine Liste). */
+  found: boolean;
+  req: FastifyRequest;
+};
+
 export type FastifyEmbedPageOptions = {
   path: string;
   indexHtml: string;
   allowedOrigins: (token: string) => Promise<readonly string[] | null>;
+  renderHtml?: (html: string, context: FastifyEmbedPageRenderContext) => string | Promise<string>;
 };
 
 export async function registerFastifyEmbedPage(app: FastifyInstance, options: FastifyEmbedPageOptions): Promise<void> {
@@ -25,8 +37,17 @@ export async function registerFastifyEmbedPage(app: FastifyInstance, options: Fa
   const html = async () => (cached ??= await readFile(options.indexHtml, 'utf8'));
 
   app.get(`${options.path}/:token`, async (req, reply) => {
-    const token = (req.params as { token: string }).token;
-    const origins = isEmbedToken(token) ? await options.allowedOrigins(token.toLowerCase()) : null;
+    const raw = (req.params as { token: string }).token;
+    const token = isEmbedToken(raw) ? raw.toLowerCase() : null;
+    const origins = token ? await options.allowedOrigins(token) : null;
+    let page = await html();
+    if (options.renderHtml) {
+      try {
+        page = await options.renderHtml(page, { token, found: origins != null, req });
+      } catch (error) {
+        req.log.warn({ err: error }, 'embed page: renderHtml failed');
+      }
+    }
     reply.removeHeader('x-frame-options');
     void reply.header('Content-Security-Policy', frameAncestors(origins));
     void reply.header('Cache-Control', 'no-store');
@@ -34,6 +55,6 @@ export async function registerFastifyEmbedPage(app: FastifyInstance, options: Fa
     return reply
       .status(origins == null ? 404 : 200)
       .type('text/html; charset=utf-8')
-      .send(await html());
+      .send(page);
   });
 }

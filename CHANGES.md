@@ -1,5 +1,25 @@
 # Änderungen
 
+## Neu in @veit/react-map: Suche, Standort, Zeichnen, Druckformular
+
+Nicht brechend. Die generischen Kartenbausteine aus Plenivo (Kartenwerkzeug), damit Mapvesa, tracker und
+hochwasserdienst keine eigenen Kopien pflegen. Aufbauend auf `@veit/map/search`, `/geo` und `/print`.
+
+- Suche: `VeitMapSearch` (Glas-Knopf, der sich zum Feld öffnet, oder festes Feld in der Kopfzeile),
+  `useVeitMapSearch`, `VeitMapSearchPreview`; Standard OpenStreetMap, eigener Anbieter des Hosts über
+  `createPlaceSearch`, eigene Objekte als Gruppe (`veitLocalSearch`), Tastatur, Vorschau, Sprung über `frame`.
+  „Geocoding bleibt im Host“ gilt nicht mehr.
+- Standort: `useVeitGeolocation`, `requestVeitGeolocation`, `VeitLocationMarker` (Punkt oder Pfeil, Genauigkeitskreis).
+  Der Knopf „Mein Standort“ von `VeitMap` nutzt sie und zeigt den Standort; `onLocated` bekommt als zweites Argument
+  die Position mit Genauigkeit.
+- Zeichnen: `useVeitMapDraw` (Punkt, Linie, Polygon, Kreis, Rechteck in Metern, Fangen an Punkten des Hosts),
+  `VeitDrawPreview`, `VeitVertexHandles`, `VeitGeodesicPolyline`/`VeitGeodesicPolygon`, `VeitMaskPolygon`,
+  `VeitPixelDot`, `useVeitMapInteractionTick`; reine Logik in `veitMapDrawLogic`.
+- Druck: `VeitMapPrintForm`, `useVeitMapPrint` (`buildMapPdf` mit `legend`, `extraPages`), `VeitMapPrintRegion`.
+- `VeitMarker` folgt jetzt einer geänderten `position` und hat `onDragStart`/`onDrag`; Linien und Flächen
+  (`VeitPolyline`, `VeitPolygon`, `VeitCircle`) räumen ihre Ebenen beim Abbau weg. Overlays von `VeitMap` sehen den
+  Kartenkontext (`useVeitMapOptional`).
+
 ## Neu: Bausteine für die Startseite (`VeitLanding*`)
 
 Nicht brechend. Was Plenivo (`components/landing/*`) und Mapvesa (`LandingBlocks.tsx`) doppelt gebaut hatten, liegt

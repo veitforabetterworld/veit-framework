@@ -402,6 +402,35 @@ export {
   type VeitPageHeaderSize,
 } from './VeitPageHeader.js';
 export {
+  VeitLandingIconBadge,
+  VeitLandingPhoto,
+  VeitLandingPoints,
+  VeitLandingSection,
+  type VeitLandingPhotoProps,
+  type VeitLandingPhotoSource,
+  type VeitLandingPoint,
+  type VeitLandingSectionProps,
+} from './VeitLandingSection.js';
+export { VeitLandingHero, type VeitLandingHeroProps } from './VeitLandingHero.js';
+export {
+  VeitLandingFeatureSection,
+  VeitLandingSteps,
+  type VeitLandingFeature,
+  type VeitLandingFeatureSectionProps,
+  type VeitLandingStepsProps,
+} from './VeitLandingFeatureSection.js';
+export {
+  VeitLandingPhotoStories,
+  type VeitLandingPhotoStoriesProps,
+  type VeitLandingStory,
+} from './VeitLandingPhotoStories.js';
+export { VeitLandingCallToAction, type VeitLandingCallToActionProps } from './VeitLandingCallToAction.js';
+export {
+  veitLandingStoryPhotoPosition,
+  veitLandingTextOrderClass,
+  type VeitLandingPhotoPosition,
+} from './veitLandingLogic.js';
+export {
   VeitProgressBar,
   veitProgressBarTrackClass,
   veitProgressBarFillClass,

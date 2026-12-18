@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "File storage for services: local disk objects, upload/download routes with service-defined access.",
+  "description": "File storage for services: local disk or S3 objects, upload/download routes with service-defined access, image checks, cleanup.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -15,6 +15,14 @@
     "./fastify": {
       "types": "./dist/fastify.d.ts",
       "import": "./dist/fastify.js"
+    },
+    "./s3": {
+      "types": "./dist/s3.d.ts",
+      "import": "./dist/s3.js"
+    },
+    "./image": {
+      "types": "./dist/image.d.ts",
+      "import": "./dist/image.js"
     }
   },
   "scripts": {
@@ -26,16 +34,26 @@
     "@fastify/multipart": "9.4.0"
   },
   "peerDependencies": {
-    "fastify": ">=5"
+    "@aws-sdk/client-s3": "^3.1162.0",
+    "fastify": ">=5",
+    "sharp": "^0.35.5"
   },
   "peerDependenciesMeta": {
+    "@aws-sdk/client-s3": {
+      "optional": true
+    },
     "fastify": {
+      "optional": true
+    },
+    "sharp": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1162.0",
     "@types/node": "^22.10.5",
     "fastify": "^5.2.1",
+    "sharp": "0.35.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

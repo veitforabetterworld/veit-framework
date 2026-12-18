@@ -1,5 +1,22 @@
 # Änderungen
 
+## @veit/file-storage: S3, Bildprüfung, Vorschaubilder, Aufräumen
+
+Nicht brechend. Die Speicherbausteine aus Plenivo, Mapvesa und lampdesigner, damit die Apps keine eigenen Kopien
+pflegen; bestehende Aufrufe bleiben gleich.
+
+- `createFileStorageFromEnv(fallbackRoot)`: `STORAGE_DRIVER=local` (Standard) oder `s3`/`r2`/`minio` →
+  `S3FileStorage` aus `@veit/file-storage/s3` (`@aws-sdk/client-s3` als optionale Peer-Abhängigkeit, Env wie Plenivo).
+  `FileStorage` hat optional `list(prefix)` und `stat(key)` (lokal und S3).
+- `resolveStorageRoot(fallback, env, { legacyUploadsRoot: true })` legt eine alte Wurzel `…/uploads` eine Ebene höher.
+- `sniffImageMime`, `stripImageMetadata`, `metadataStrippingStorage` (aus Mapvesa), `compressImage` aus
+  `@veit/file-storage/image` (`sharp` als optionale Peer-Abhängigkeit, Verhalten wie Plenivo).
+- `registerFastifyFileRoutes`: neue Optionen `verifyMagic`, `transform`, `beforeStore` (Kontingent), `cacheControl`;
+  Abruf setzt zusätzlich `X-Content-Type-Options: nosniff`. Ohne die Optionen wie bisher.
+- `registerFastifyRawImageRoute` und `replaceSingleFile` für ein Bild je Datensatz (Vorschaubilder),
+  `sendStoredObject`, `deleteObjectsAfterCommit`, `collectGarbage` (mit echtem Probelauf), `storageHealth` und
+  `storageHealthCheck` für `registerHealthRoutes`, `backupFolder` (`<art>-backups/<zeit>/`).
+
 ## Native Apps: Sitzung per Bearer-Token
 
 Nicht brechend.

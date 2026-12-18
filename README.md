@@ -42,7 +42,7 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/map` | MapLibre ohne React: Hintergründe, Flurkarten der Länder, Sonnenstand, Gelände, Höhenprofil, 3D-Welt (`/world3d`), Geometrie (`/geo`), Export und Import von KML, KMZ, GPX und GeoJSON über ein neutrales Modell (`/export`, `/import`), Ortssuche mit austauschbaren Anbietern (`/search`), OSRM-Routen und Reihenfolge (`/routing`), PDF-Druck (`/print`) |
 | `@veit/address` | Adress-Typen, Formatierung, Nominatim-Suche |
 | `@veit/field-tags` | Tag-Baum ohne UI |
-| `@veit/file-storage` | Dateispeicher auf der Platte (`STATE_DIR/storage`), Objekt-Schlüssel ohne Originalnamen; `/fastify`: Upload und Abruf (`registerFastifyFileRoutes`), Rechte und Zeilen liefert der Dienst |
+| `@veit/file-storage` | Dateispeicher auf der Platte (`STATE_DIR/storage`) oder S3 (`/s3`), Objekt-Schlüssel ohne Originalnamen, Bildprüfung und Metadaten entfernen, Aufräumen, Platten-Health; `/fastify`: Upload und Abruf (`registerFastifyFileRoutes`), Vorschaubild je Datensatz (`registerFastifyRawImageRoute`); `/image`: Verkleinern mit sharp. Rechte und Zeilen liefert der Dienst |
 | `@veit/live-sync` | Live-Sync über Revisionen: Räume im Speicher (`createLiveRooms`), `/fastify`: WebSocket-Route mit Zugriffsprüfung des Dienstes (`registerFastifyLiveSync`) |
 | `@veit/embeds` | Öffentliche Einbettungen per Token: Token aus Header oder `?embed=`, erlaubte Herkünfte, `frame-ancestors`; `/fastify`: Einbettungsseite (`registerFastifyEmbedPage`) |
 | `@veit/tesseract-ocr` | Texterkennung mit Tesseract.js für Node |

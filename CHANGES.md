@@ -9,6 +9,9 @@ Nicht brechend.
 - `@veit/oidc-client`: Option `nativeClientIds` (Env `SSO_NATIVE_CLIENT_IDS`) mit `POST <prefix>/auth/native/session`:
   tauscht das ID-Token eines öffentlichen App-Clients (PKCE im System-Browser) gegen eine Sitzung. Siehe
   `docs/sso.md` → „Native Apps“. Zuerst genutzt von der Mapvesa-Android-App.
+- `@veit/web-push/fcm`: Push an native Apps über Firebase Cloud Messaging (HTTP v1) mit derselben Nutzlast wie Web
+  Push: `createFcmSender({ account: loadFcmServiceAccount() })` (Service-Account aus `FCM_SERVICE_ACCOUNT_FILE`),
+  `sendToTokens` meldet ungültige Tokens zum Löschen. Ohne Datei kein FCM, Web Push bleibt.
 
 ## Neue Pakete für ausgelagerte Werkzeuge: Dateien, Live-Sync, Einbettungen
 

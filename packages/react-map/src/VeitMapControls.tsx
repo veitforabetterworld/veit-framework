@@ -1,60 +1,23 @@
 import type { BasemapDefinition } from '@veit/map';
 import { VeitStageButton, VeitStageGroup } from '@veit/react-controls';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { BasemapSwitcher } from './BasemapSwitcher.js';
+import { CompassIcon, LayersIcon, LocateIcon, MinusIcon, PlusIcon } from './VeitMapIcons.js';
+import { VEIT_LOCATE_MIN_ZOOM, requestVeitGeolocation, type VeitGeoPosition } from './veitGeolocationLogic.js';
 import type { VeitMapTexts } from './veitMapTexts.js';
 
 export type VeitMapControlsProps = {
   map: MapLibreMap | null;
   locate: boolean;
-  onLocated?: (lngLat: [lng: number, lat: number]) => void;
+  /** Nach „Mein Standort“; `position` mit Genauigkeit und Richtung. */
+  onLocated?: (lngLat: [lng: number, lat: number], position: VeitGeoPosition) => void;
   basemaps: readonly BasemapDefinition[];
   basemap: string;
   onBasemapChange?: (id: string) => void;
   texts: VeitMapTexts;
 };
-
-// Kleine Strich-Icons (wie lucide, 24er Raster), damit react-map keine Icon-Bibliothek braucht.
-function Icon({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-4 motion-safe:transition-transform"
-      style={style}
-      aria-hidden
-    >
-      {children}
-    </svg>
-  );
-}
-const Plus = () => <Icon><path d="M5 12h14M12 5v14" /></Icon>;
-const Minus = () => <Icon><path d="M5 12h14" /></Icon>;
-const Compass = ({ bearing }: { bearing: number }) => (
-  <Icon style={{ transform: `rotate(${-bearing}deg)` }}>
-    <path d="M12 3 8 12h8z" fill="currentColor" />
-    <path d="M12 21 8 12h8z" opacity={0.45} />
-  </Icon>
-);
-const Locate = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="7" />
-    <circle cx="12" cy="12" r="3" fill="currentColor" />
-    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-  </Icon>
-);
-const Layers = () => (
-  <Icon>
-    <path d="m12 3 9 5-9 5-9-5z" />
-    <path d="m3 13 9 5 9-5" />
-  </Icon>
-);
 
 /** Eingebaute Kartenknöpfe als Glas-Overlays von `VeitStage` (statt der MapLibre-Steuerelemente). */
 export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onBasemapChange, texts }: VeitMapControlsProps) {
@@ -88,17 +51,20 @@ export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onB
     };
   }, [basemapOpen]);
 
-  const locateMe = () => {
-    if (map == null || typeof navigator === 'undefined' || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lngLat: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), 14) });
-        onLocated?.(lngLat);
-      },
-      () => undefined,
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
-    );
+  const [locating, setLocating] = useState(false);
+  // Standort über `requestVeitGeolocation` (erst schnell, dann genau); Hosts brauchen kein eigenes `navigator.geolocation`.
+  const locateMe = async () => {
+    if (map == null || locating) return;
+    setLocating(true);
+    try {
+      const pos = await requestVeitGeolocation('interactive');
+      if (pos == null) return;
+      const lngLat: [number, number] = [pos.lng, pos.lat];
+      map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), VEIT_LOCATE_MIN_ZOOM) });
+      onLocated?.(lngLat, pos);
+    } finally {
+      setLocating(false);
+    }
   };
 
   const showBasemap = onBasemapChange != null && basemaps.length > 1;
@@ -107,20 +73,28 @@ export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onB
     <div role="group" aria-label={texts.controls} className="flex flex-col items-end gap-2">
       {/* Überall gleich: Zoom und Kompass, nicht abschaltbar. */}
       <VeitStageGroup ariaLabel={texts.controls}>
-        <VeitStageButton label={texts.zoomIn} icon={<Plus />} onClick={() => map?.zoomIn()} />
-        <VeitStageButton label={texts.zoomOut} icon={<Minus />} onClick={() => map?.zoomOut()} />
+        <VeitStageButton label={texts.zoomIn} icon={<PlusIcon />} onClick={() => map?.zoomIn()} />
+        <VeitStageButton label={texts.zoomOut} icon={<MinusIcon />} onClick={() => map?.zoomOut()} />
         <VeitStageButton
           label={texts.north}
-          icon={<Compass bearing={bearing} />}
+          icon={<CompassIcon bearing={bearing} />}
           onClick={() => map?.easeTo({ bearing: 0, pitch: 0 })}
         />
       </VeitStageGroup>
-      {locate ? <VeitStageButton label={texts.locate} icon={<Locate />} onClick={locateMe} /> : null}
+      {locate ? (
+        <VeitStageButton
+          label={texts.locate}
+          icon={<LocateIcon />}
+          aria-busy={locating}
+          pressed={locating}
+          onClick={() => void locateMe()}
+        />
+      ) : null}
       {showBasemap ? (
         <div ref={basemapRef} className="relative">
           <VeitStageButton
             label={texts.basemap}
-            icon={<Layers />}
+            icon={<LayersIcon />}
             aria-expanded={basemapOpen}
             pressed={basemapOpen}
             onClick={() => setBasemapOpen((v) => !v)}

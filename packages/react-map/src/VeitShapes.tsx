@@ -185,6 +185,20 @@ function useVeitGeoFeature(
     sync(map);
   }, [map, featureKey, paintKey, kind, sourceId]);
 
+  // Beim Abbau Ebenen und Quelle entfernen (z. B. Zeichenvorschau), sonst bleibt die Form auf der Karte stehen.
+  useEffect(
+    () => () => {
+      try {
+        if (!map.getStyle()) return;
+        for (const id of [lineId, fillId]) if (map.getLayer(id)) map.removeLayer(id);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+      } catch {
+        /* Karte schon abgebaut */
+      }
+    },
+    [map, sourceId, lineId, fillId],
+  );
+
   useEffect(() => {
     const layerIds = kind === 'fill' ? [fillId, lineId] : [lineId];
     const onClick = (event: MapLayerMouseEvent) => {
@@ -342,11 +356,22 @@ export type VeitMarkerProps = {
   position: VeitLngLatInput;
   draggable?: boolean;
   onClick?: (lngLat: VeitLngLat) => void;
+  onDragStart?: () => void;
+  /** Während des Ziehens (je Bewegung), z. B. für eine Live-Vorschau. */
+  onDrag?: (lngLat: VeitLngLat) => void;
   onDragEnd?: (lngLat: VeitLngLat) => void;
   children?: ReactNode;
 };
 
-export function VeitMarker({ position, draggable = false, onClick, onDragEnd, children }: VeitMarkerProps) {
+export function VeitMarker({
+  position,
+  draggable = false,
+  onClick,
+  onDragStart,
+  onDrag,
+  onDragEnd,
+  children,
+}: VeitMarkerProps) {
   const map = useMap();
   const { body, popup, closeButton } = takePopup(children);
   const positionRef = useRef(position);
@@ -355,6 +380,8 @@ export function VeitMarker({ position, draggable = false, onClick, onDragEnd, ch
   const closeButtonRef = useRef(closeButton);
   const onClickRef = useRef(onClick);
   const onDragEndRef = useRef(onDragEnd);
+  const onDragStartRef = useRef(onDragStart);
+  const onDragRef = useRef(onDrag);
   const renderRef = useRef<(() => void) | null>(null);
   positionRef.current = position;
   bodyRef.current = body.length > 0 ? body : <span className="block size-3 rounded-full border border-white bg-primary" />;
@@ -362,6 +389,8 @@ export function VeitMarker({ position, draggable = false, onClick, onDragEnd, ch
   closeButtonRef.current = closeButton;
   onClickRef.current = onClick;
   onDragEndRef.current = onDragEnd;
+  onDragStartRef.current = onDragStart;
+  onDragRef.current = onDrag;
 
   useEffect(() => {
     const element = document.createElement('div');
@@ -373,16 +402,31 @@ export function VeitMarker({ position, draggable = false, onClick, onDragEnd, ch
     const marker = new maplibregl.Marker({ element, draggable })
       .setLngLat(veitLngLatPair(positionRef.current))
       .addTo(map);
+    let dragging = false;
     const onElementClick = (event: MouseEvent) => {
       event.stopPropagation();
       onClickRef.current?.(veitLngLat(marker.getLngLat()));
     };
     const onMarkerDragEnd = () => {
+      dragging = false;
       onDragEndRef.current?.(veitLngLat(marker.getLngLat()));
     };
+    const onMarkerDragStart = () => {
+      dragging = true;
+      onDragStartRef.current?.();
+    };
+    const onMarkerDrag = () => onDragRef.current?.(veitLngLat(marker.getLngLat()));
     element.addEventListener('click', onElementClick);
+    marker.on('dragstart', onMarkerDragStart);
+    marker.on('drag', onMarkerDrag);
     marker.on('dragend', onMarkerDragEnd);
     const render = () => {
+      // Neue Position übernehmen (z. B. Live-Standort), nicht während des Ziehens.
+      if (!dragging) {
+        const [lng, lat] = veitLngLatPair(positionRef.current);
+        const current = marker.getLngLat();
+        if (current.lng !== lng || current.lat !== lat) marker.setLngLat([lng, lat]);
+      }
       contentRoot.render(bodyRef.current);
       const popupNode = popupRef.current;
       if (popupNode == null) {
@@ -401,6 +445,8 @@ export function VeitMarker({ position, draggable = false, onClick, onDragEnd, ch
     return () => {
       renderRef.current = null;
       element.removeEventListener('click', onElementClick);
+      marker.off('dragstart', onMarkerDragStart);
+      marker.off('drag', onMarkerDrag);
       marker.off('dragend', onMarkerDragEnd);
       marker.remove();
       unmountRoot(contentRoot);

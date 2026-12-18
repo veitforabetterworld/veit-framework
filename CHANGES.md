@@ -1,5 +1,14 @@
 # Änderungen
 
+## Neu: Bausteine für die Startseite (`VeitLanding*`)
+
+Nicht brechend. Was Plenivo (`components/landing/*`) und Mapvesa (`LandingBlocks.tsx`) doppelt gebaut hatten, liegt
+jetzt in `@veit/react-controls` ([startseite](docs/components/startseite.md)): `VeitLandingHero` (Titel mit Akzent,
+Stichpunkte, Knöpfe, Foto, Farbschein), `VeitLandingSection` (Kopf mit Rubrik, optional Foto, beliebiger Inhalt),
+`VeitLandingFeatureSection` und `VeitLandingSteps` (Karten mit Symbol), `VeitLandingPhotoStories`,
+`VeitLandingCallToAction`, dazu `VeitLandingPhoto`, `VeitLandingPoints`, `VeitLandingIconBadge`. Texte nur über
+Props, Symbole als Elemente.
+
 ## Neu in @veit/map: geo, import, search, routing, print
 
 Nicht brechend. Generische Kartenlogik aus Plenivo, damit Mapvesa, tracker und hochwasserdienst sie nicht

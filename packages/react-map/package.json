@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "React map component on MapLibre: basemap switching (vector first), globe, terrain and host layers that survive style changes.",
+  "description": "React map component on MapLibre: basemap switching (vector first), globe, terrain, host layers that survive style changes, place search, location, drawing and print form.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -13,7 +13,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test src/*.test.ts"
+    "test": "node --import ./test/resolveTs.mjs --test src/*.test.ts"
   },
   "peerDependencies": {
     "@veit/map": "workspace:*",

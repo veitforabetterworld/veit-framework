@@ -26,3 +26,8 @@ export function useVeitMap(): VeitMapContextValue {
 export function useMap(): MapLibreMap {
   return useVeitMap().map;
 }
+
+/** Wie `useVeitMap`, aber `null` außerhalb von `<VeitMap>` und solange die Karte noch nicht steht (z. B. in Overlays). */
+export function useVeitMapOptional(): VeitMapContextValue | null {
+  return useContext(VeitMapContext);
+}

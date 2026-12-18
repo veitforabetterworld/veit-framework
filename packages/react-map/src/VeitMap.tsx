@@ -32,7 +32,9 @@ import {
   type VeitMapBounds,
   type VeitMapPadding,
 } from './veitMapFrame.js';
+import { VeitLocationMarker } from './VeitLocationMarker.js';
 import { VeitMapControls } from './VeitMapControls.js';
+import type { VeitGeoPosition } from './veitGeolocationLogic.js';
 import { veitLocalizedBasemaps } from './veitBasemapTexts.js';
 import { veitMapPadding, veitMapTextsFor, type VeitMapTexts } from './veitMapTexts.js';
 
@@ -73,10 +75,11 @@ export type VeitMapProps = {
   buildings3d?: boolean;
   /** Attached on style load and again when this value changes. */
   world3d?: VeitMapWorld3d | null;
-  /** Knopf „Mein Standort“ (Browser-Standort, fliegt hin). */
+  /** Knopf „Mein Standort“ (Browser-Standort über `requestVeitGeolocation`, fliegt hin und zeigt den Standort). */
   locate?: boolean;
   /** Nach „Mein Standort“, z. B. für einen eigenen Marker. */
-  onLocated?: (lngLat: [lng: number, lat: number]) => void;
+  /** Nach „Mein Standort“ (die Karte zeigt dann selbst `VeitLocationMarker`), z. B. für eigene Logik. */
+  onLocated?: (lngLat: [lng: number, lat: number], position: VeitGeoPosition) => void;
   /**
    * Mit diesem Rückruf zeigt die Karte einen Knopf für den Hintergrund: `BasemapSwitcher` im Glas-Feld mit Vorschau,
    * Name und Beschreibung, Flurkarten-Vorschau für die Kartenmitte. Speichern ist Sache des Hosts.
@@ -254,6 +257,7 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
   const propsRef = useRef(props);
   propsRef.current = props;
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [located, setLocated] = useState<VeitGeoPosition | null>(null);
 
   // Eingebaute Hintergründe heißen in der Sprache der Karte; eigene Namen des Hosts bleiben.
   const allBasemaps = useMemo(
@@ -457,7 +461,10 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     <VeitMapControls
       map={map}
       locate={locate}
-      onLocated={onLocated}
+      onLocated={(lngLat, position) => {
+        setLocated(position);
+        onLocated?.(lngLat, position);
+      }}
       basemaps={allBasemaps}
       basemap={basemap}
       onBasemapChange={onBasemapChange}
@@ -465,26 +472,34 @@ export const VeitMap = forwardRef<VeitMapHandle, VeitMapProps>(function VeitMap(
     />
   );
 
+  // Overlays (Suche, Werkzeuge) lesen die Karte mit `useVeitMapOptional`; Kinder erst, wenn die Karte steht.
   return (
-    <VeitStage
-      surface="map"
-      className={className}
-      locale={locale}
-      topStart={overlays?.topStart}
-      topCenter={overlays?.topCenter}
-      topEnd={
-        <>
-          {overlays?.topEnd}
-          {controls}
-        </>
-      }
-      bottomStart={overlays?.bottomStart}
-      bottomCenter={overlays?.bottomCenter}
-      bottomEnd={overlays?.bottomEnd}
-      tools={overlays?.tools}
-    >
-      <div ref={containerRef} className="h-full w-full" />
-      {context ? <VeitMapContext.Provider value={context}>{children}</VeitMapContext.Provider> : null}
-    </VeitStage>
+    <VeitMapContext.Provider value={context}>
+      <VeitStage
+        surface="map"
+        className={className}
+        locale={locale}
+        topStart={overlays?.topStart}
+        topCenter={overlays?.topCenter}
+        topEnd={
+          <>
+            {overlays?.topEnd}
+            {controls}
+          </>
+        }
+        bottomStart={overlays?.bottomStart}
+        bottomCenter={overlays?.bottomCenter}
+        bottomEnd={overlays?.bottomEnd}
+        tools={overlays?.tools}
+      >
+        <div ref={containerRef} className="h-full w-full" />
+        {context ? (
+          <>
+            {children}
+            {locate ? <VeitLocationMarker position={located} locale={locale} /> : null}
+          </>
+        ) : null}
+      </VeitStage>
+    </VeitMapContext.Provider>
   );
 });

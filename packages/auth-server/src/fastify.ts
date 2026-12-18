@@ -72,7 +72,7 @@ export type FastifyAuth = {
   setSession: (req: FastifyRequest, reply: FastifyReply, session: { token: string }) => void;
   /** Löscht das Session-Cookie. */
   clearSession: (req: FastifyRequest, reply: FastifyReply) => void;
-  /** Das Session-Cookie der Anfrage. */
+  /** Das Session-Token der Anfrage: Cookie, sonst `Authorization: Bearer` (native Apps). */
   sessionToken: (req: FastifyRequest) => string | null;
   /** Der Dienst, an dem die Routen hängen. */
   service: AuthService;
@@ -118,6 +118,18 @@ export function readCookie(req: FastifyRequest, name: string): string | null {
   return null;
 }
 
+/**
+ * Session token of a native app (`Authorization: Bearer <token>`). Apps cannot keep the HttpOnly cookie, so they get
+ * the token once (e.g. `POST <prefix>/auth/native/session` in @veit/oidc-client) and send it with every request.
+ * A header is never attached by the browser on its own, so this adds no CSRF risk.
+ */
+export function readBearer(req: FastifyRequest): string | null {
+  const header = req.headers.authorization;
+  const value = Array.isArray(header) ? header[0] : header;
+  const match = /^Bearer\s+([A-Za-z0-9._~+/=-]{16,512})$/.exec(value?.trim() ?? '');
+  return match ? match[1] : null;
+}
+
 function firstHeader(req: FastifyRequest, name: string): string {
   const v = req.headers[name];
   return String(Array.isArray(v) ? v[0] : (v ?? '')).split(',')[0].trim();
@@ -153,6 +165,8 @@ const body = (req: FastifyRequest): Body => (req.body && typeof req.body === 'ob
 /** Registriert `/auth/*` und `/me/*` und liefert die Hooks für eigene Routen. */
 export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOptions): FastifyAuth {
   const { service, cookieName } = options;
+  /** Browser: the cookie; native apps: the bearer header. */
+  const sessionToken = (req: FastifyRequest) => readCookie(req, cookieName) ?? readBearer(req);
   const origin = options.origin ?? defaultOrigin;
   const prefix = (options.prefix ?? '').replace(/\/$/, '');
 
@@ -185,7 +199,7 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
 
   const attachUser: preHandlerAsyncHookHandler = async (req) => {
     if (users.has(req)) return;
-    users.set(req, await service.userForSession(readCookie(req, cookieName)));
+    users.set(req, await service.userForSession(sessionToken(req)));
   };
 
   const deny = (reply: FastifyReply, status: number, code: string) => reply.status(status).send({ error: code, code });
@@ -317,7 +331,7 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
   }));
 
   app.post(p('/auth/logout'), open, handle(async (req, reply) => {
-    await service.logout(readCookie(req, cookieName));
+    await service.logout(sessionToken(req));
     clearSession(req, reply);
     return { ok: true };
   }));
@@ -373,7 +387,7 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
   }));
 
   app.get(p('/me/sessions'), auth, handle(async (req) => {
-    const sessions = await service.listSessions(me(req).id, readCookie(req, cookieName));
+    const sessions = await service.listSessions(me(req).id, sessionToken(req));
     return {
       sessions: sessions.map((s) => {
         const client = sessionClientFromUserAgent(s.userAgent, { deviceName: s.deviceName, appDeviceNames: options.appDeviceNames });
@@ -433,5 +447,5 @@ export function registerFastifyAuth(app: FastifyInstance, options: FastifyAuthOp
     return { ok: true };
   }));
 
-  return { attachUser, requireUser, requireAdmin, setSession, clearSession, sessionToken: (req) => readCookie(req, cookieName), service };
+  return { attachUser, requireUser, requireAdmin, setSession, clearSession, sessionToken, service };
 }

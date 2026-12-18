@@ -5,12 +5,13 @@ import { after, before, describe, it } from 'node:test';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { AuthService } from '@veit/auth-server';
-import { registerFastifyAuth } from '@veit/auth-server/fastify';
+import { getAuthUser, registerFastifyAuth } from '@veit/auth-server/fastify';
 import { oidcOptionsFromEnv, registerFastifyOidc, rolesByOrg, rolesOf, safeNext, type OidcLoginRoles } from './index.js';
 
 const CLIENT = 'client-1';
 const SECRET = 'secret-1';
 const REDIRECT = 'http://app.test/v1/auth/callback';
+const NATIVE_CLIENT = 'native-android';
 
 /** A minimal identity provider: discovery, authorize (signs everyone in), token with PKCE check, JWKS, logout. */
 async function fakeIdp() {
@@ -77,7 +78,17 @@ async function fakeIdp() {
       .setIssuedAt()
       .setJti(randomUUID())
       .sign(key);
-  return { idp, issuer: url, profile, logoutToken };
+  /** An ID token like the one a native app gets with its own client (PKCE in the system browser). */
+  const nativeIdToken = (claims: Record<string, unknown>, opts: { audience?: string | string[]; key?: CryptoKey; iat?: number } = {}) =>
+    new SignJWT({ email: 'ada@example.org', email_verified: true, 'urn:zitadel:iam:org:project:roles': profile.roles, ...claims })
+      .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+      .setIssuer(issuer)
+      .setAudience(opts.audience ?? NATIVE_CLIENT)
+      .setSubject('sub-ada')
+      .setIssuedAt(opts.iat)
+      .setExpirationTime('1h')
+      .sign(opts.key ?? privateKey);
+  return { idp, issuer: url, profile, logoutToken, nativeIdToken };
 }
 
 describe('registerFastifyOidc', () => {
@@ -123,6 +134,7 @@ describe('registerFastifyOidc', () => {
       deniedPath: '/anmelden',
       allowInsecureIssuer: true,
       accountWebhookKey: 'konto-key',
+      nativeClientIds: [NATIVE_CLIENT],
       onLogin: (user, _claims, _req, login) => {
         hooks.push(String(user.id));
         logins.push(login);
@@ -292,6 +304,88 @@ describe('registerFastifyOidc', () => {
   });
 });
 
+describe('native Apps', () => {
+  let idp: Awaited<ReturnType<typeof fakeIdp>>;
+  let app: FastifyInstance;
+  let plain: FastifyInstance;
+  const signedIn: Array<Record<string, unknown>> = [];
+
+  before(async () => {
+    idp = await fakeIdp();
+    const service = {
+      sessionLifetimeSec: 3600,
+      async userForSession(token: string | null) {
+        return token === 'native-session-token-1' ? { id: '7', email: 'ada@example.org' } : null;
+      },
+      async signInWithIdp(identity: Record<string, unknown>) {
+        signedIn.push(identity);
+        return { user: { id: '7', email: identity.email }, session: { token: 'native-session-token-1', expiresAt: new Date('2030-01-01T00:00:00Z') }, created: false };
+      },
+      async logout() {},
+    } as unknown as AuthService;
+    const make = (nativeClientIds?: string[]) => {
+      const fastify = Fastify({ logger: false });
+      const auth = registerFastifyAuth(fastify, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+      registerFastifyOidc(fastify, {
+        auth,
+        prefix: '/v1',
+        issuer: idp.issuer,
+        clientId: CLIENT,
+        clientSecret: SECRET,
+        redirectUri: REDIRECT,
+        postLogoutRedirectUri: 'http://app.test/',
+        allowInsecureIssuer: true,
+        requiredRoles: ['admin', 'member'],
+        nativeClientIds,
+      });
+      fastify.get('/v1/wer', { preHandler: auth.requireUser }, async (req) => ({ id: String(getAuthUser(req)?.id) }));
+      return fastify;
+    };
+    app = make([NATIVE_CLIENT]);
+    plain = make();
+    await Promise.all([app.ready(), plain.ready()]);
+  });
+  after(async () => {
+    await Promise.all([app.close(), plain.close()]);
+    await idp.idp.close();
+  });
+
+  const trade = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/v1/auth/native/session', payload });
+
+  it('tauscht ein frisches ID-Token der App gegen eine Sitzung, die als Bearer gilt', async () => {
+    const res = await trade({ id_token: await idp.nativeIdToken({ nonce: 'n-1' }), nonce: 'n-1' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['cache-control'], 'no-store');
+    assert.equal(res.headers['set-cookie'], undefined);
+    assert.deepEqual(res.json(), { token: 'native-session-token-1', expires_at: '2030-01-01T00:00:00.000Z', user: { id: '7', email: 'ada@example.org' } });
+    assert.deepEqual(signedIn.at(-1)?.roles, ['admin']);
+    const me = await app.inject({ url: '/v1/wer', headers: { authorization: 'Bearer native-session-token-1' } });
+    assert.deepEqual(me.json(), { id: '7' });
+    assert.equal((await app.inject({ url: '/v1/wer' })).statusCode, 401);
+  });
+
+  it('lehnt fremde Clients, falsche Nonce, alte oder fremd signierte Tokens und fehlende Rollen ab', async () => {
+    const { privateKey: other } = await generateKeyPair('RS256');
+    const count = signedIn.length;
+    const cases = [
+      { id_token: await idp.nativeIdToken({ nonce: 'n' }, { audience: CLIENT }), nonce: 'n' },
+      { id_token: await idp.nativeIdToken({ nonce: 'n', azp: 'other-app' }, { audience: [NATIVE_CLIENT, 'project'] }), nonce: 'n' },
+      { id_token: await idp.nativeIdToken({ nonce: 'n' }), nonce: 'm' },
+      { id_token: await idp.nativeIdToken({ nonce: 'n' }, { iat: Math.floor(Date.now() / 1000) - 3600 }), nonce: 'n' },
+      { id_token: await idp.nativeIdToken({ nonce: 'n' }, { key: other }), nonce: 'n' },
+      { id_token: await idp.nativeIdToken({ nonce: 'n', 'urn:zitadel:iam:org:project:roles': {} }), nonce: 'n' },
+    ];
+    for (const payload of cases) assert.equal((await trade(payload)).statusCode, 401);
+    assert.equal((await trade({ id_token: 'x' })).statusCode, 400);
+    assert.equal(signedIn.length, count, 'abgelehnte Tokens melden niemanden an');
+  });
+
+  it('ohne nativeClientIds gibt es die Route nicht', async () => {
+    const res = await plain.inject({ method: 'POST', url: '/v1/auth/native/session', payload: { id_token: 'x', nonce: 'n' } });
+    assert.equal(res.statusCode, 404);
+  });
+});
+
 describe('Hilfen', () => {
   it('safeNext lässt nur eigene Pfade durch', () => {
     assert.equal(safeNext('/a?b=1'), '/a?b=1');
@@ -318,6 +412,7 @@ describe('Hilfen', () => {
   it('oidcOptionsFromEnv: Werte der Instanz, ohne sie null außer in Produktion', () => {
     const env = { SSO_ISSUER: 'https://account.plenivo.de', SSO_CLIENT_ID: 'id', SSO_CLIENT_SECRET: ' geheim ' };
     assert.deepEqual(oidcOptionsFromEnv(env), { issuer: env.SSO_ISSUER, clientId: 'id', clientSecret: 'geheim', allowInsecureIssuer: false });
+    assert.deepEqual(oidcOptionsFromEnv({ ...env, SSO_NATIVE_CLIENT_IDS: ' a, ,b ' })?.nativeClientIds, ['a', 'b']);
     assert.equal(oidcOptionsFromEnv({}), null);
     assert.throws(() => oidcOptionsFromEnv({ NODE_ENV: 'production' }), /required/);
     assert.equal(oidcOptionsFromEnv({ ...env, SSO_ISSUER: 'http://localhost:8088' })?.allowInsecureIssuer, true);

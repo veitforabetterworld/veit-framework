@@ -12,6 +12,7 @@ import { AuthService } from './service.js';
 import type { AuthMailer, AuthUserRecord } from './types.js';
 
 const databaseUrl = process.env.DATABASE_URL;
+const NATIVE_TOKEN = 'native-app-token-0123456789';
 
 const ada: AuthUserRecord = {
   id: '1',
@@ -29,7 +30,7 @@ function fakeService(): AuthService {
   return {
     sessionLifetimeSec: 3600,
     async userForSession(token: string | null) {
-      return token === 'gut' ? ada : null;
+      return token === 'gut' || token === NATIVE_TOKEN ? ada : null;
     },
     async login(email: string) {
       if (email !== ada.email) throw new AuthError('auth.invalid_credentials', 401);
@@ -96,6 +97,14 @@ describe('registerFastifyAuth ohne Datenbank', () => {
     assert.deepEqual((await app.inject({ url: '/v1/eigen', headers: { cookie: 'sid=gut' } })).json(), { id: '1' });
     assert.deepEqual((await app.inject({ url: '/offen', headers: { cookie: 'sid=gut' } })).json(), { user: 'ada@example.org' });
     assert.deepEqual((await app.inject({ url: '/v1/auth/session' })).json(), { user: null });
+  });
+
+  it('nimmt das Token nativer Apps als Bearer-Header an, aber nur in gültiger Form', async () => {
+    const bearer = (value: string) => ({ authorization: value });
+    assert.deepEqual((await app.inject({ url: '/v1/eigen', headers: bearer(`Bearer ${NATIVE_TOKEN}`) })).json(), { id: '1' });
+    assert.equal((await app.inject({ url: '/v1/eigen', headers: bearer(`Basic ${NATIVE_TOKEN}`) })).statusCode, 401);
+    assert.equal((await app.inject({ url: '/v1/eigen', headers: bearer('Bearer gut') })).statusCode, 401);
+    assert.equal((await app.inject({ url: '/v1/eigen', headers: bearer(`Bearer ${NATIVE_TOKEN} x`) })).statusCode, 401);
   });
 });
 

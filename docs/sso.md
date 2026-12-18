@@ -91,6 +91,24 @@ Browsersitzung. Dienste auf anderen Domains sehen den Hinweis nicht und prüfen 
 Kontos (`…/auth/login?next=/`) und „Anmelden“ ohne Eingabe hinein. `createOidcAuthClient(base, map, { silentLogin: false })`
 schaltet es ab.
 
+## Native Apps (Android, iOS)
+
+Eine native App ist kein BFF-Client: Sie meldet sich mit einem **eigenen öffentlichen Client** im selben
+ZITADEL-Projekt an (Typ *Native*, Auth-Methode *None*, PKCE im System-Browser nach RFC 8252, Redirect auf ein eigenes
+Schema wie `de.plenivo.mapvesa:/oauth2redirect`, Post-Logout `de.plenivo.mapvesa:/signed-out`, „User roles inside ID
+Token“ an). Danach tauscht sie das frische ID-Token gegen eine Sitzung des Dienstes:
+
+1. `registerFastifyOidc(app, { …, nativeClientIds: ['<client-id der App>'] })`, aus der Env `SSO_NATIVE_CLIENT_IDS`
+   (kommagetrennt; `oidcOptionsFromEnv` liest sie mit).
+2. Die App ruft `POST <prefix>/auth/native/session` mit `{ id_token, nonce, access_token? }`. Geprüft werden
+   Signatur (JWKS des Issuers), Issuer, Zielgruppe (eine der App-Clients, `azp` ebenso), Nonce und Alter (≤ 10 min);
+   Rollen, `requiredRoles` und `onLogin` gelten wie im Browser. Antwort `{ token, expires_at, user }`, kein Cookie.
+3. Jede Anfrage der App trägt `Authorization: Bearer <token>`; `registerFastifyAuth` liest den Header wie das Cookie
+   (auch für WebSockets). Abmelden über `POST <prefix>/auth/logout` mit demselben Header.
+
+Die Sitzung steht wie jede andere in `user_sessions` (Liste „Sitzungen“, Back-Channel-Logout des Kontos beendet sie über
+`sid`). Den Client legt `veit-konto/config/services.json` an (`nativeClients` des Dienstes).
+
 ## Gruppen
 
 Gruppen (Verein, Vorstand, Planungsteam …) verwaltet nur das Konto (`account.plenivo.de`, Bereich „Gruppen“). In

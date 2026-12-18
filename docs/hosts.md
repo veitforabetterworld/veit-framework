@@ -36,10 +36,12 @@ Host-Check: `veit-health.timer` (alle 5 Min.), Konfiguration `/etc/veit/health.e
 | 3040 | 127.0.0.1 | hochwasserdienst-api | hochwasserdienst | |
 | 3050, 3051 | 127.0.0.1 | scangut-api, scangut-browser | scangut | |
 | 3060 | 127.0.0.1 | lampdesigner-api | lampdesigner | |
+| 3080, 3081 | 127.0.0.1 | brasslab-api, brasslab-web (Health) | brasslab | `brasslab.veitgoetz.de` |
+| 3090 | 127.0.0.1 | mapvesa-api | mapvesa | `mapvesa.plenivo.de` |
 | 3070 | 127.0.0.1 | veit-konto | account | geplant |
 | 3072 | 127.0.0.1 | ZITADEL | account | geplant |
 | 3100, 3110 | 127.0.0.1 | plenivo-api, plenivo-worker | plenivo-dev | |
-| 5432 | 127.0.0.1 | PostgreSQL 17 | `hochwasserdienst`, `plenivo_prod`, `plenivo_dev`, `sprachassistent`, `tracker`, `scangut`, `lampdesigner`, geplant `account` | |
+| 5432 | 127.0.0.1 | PostgreSQL 17 | `hochwasserdienst`, `plenivo_prod`, `plenivo_dev`, `sprachassistent`, `tracker`, `scangut`, `lampdesigner`, `brasslab`, `mapvesa`, geplant `account` | |
 | 8123 | 0.0.0.0 | Home Assistant | – | |
 | 18554 / 18555 | 127.0.0.1 / * | vermutlich go2rtc (Home Assistant Kameras) | – | |
 | 5910, 8888, 9222 | 127.0.0.1 | vermutlich cloud-browser (VNC, Web, Chrome DevTools) | – | `/home/plenivo/cloud-browser` |
@@ -55,4 +57,6 @@ Host-Check: `veit-health.timer` (alle 5 Min.), Konfiguration `/etc/veit/health.e
 | 3050–3059 | scangut |
 | 3060–3069 | lampdesigner |
 | 3070–3079 | account (zentrales Konto: veit-konto 3070, ZITADEL 3072) |
+| 3080–3089 | brasslab |
+| 3090–3099 | mapvesa (Karten, aus Plenivo ausgelagert) |
 | 3100–3199 | Entwicklungs-Instanzen (gleiche Reihenfolge +100) |

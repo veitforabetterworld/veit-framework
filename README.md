@@ -42,6 +42,9 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/map` | MapLibre ohne React: Hintergründe, Flurkarten der Länder, Sonnenstand, Gelände, Höhenprofil, 3D-Welt (`/world3d`), Export nach KML, GPX und GeoJSON aus einem neutralen Modell (`/export`) |
 | `@veit/address` | Adress-Typen, Formatierung, Nominatim-Suche |
 | `@veit/field-tags` | Tag-Baum ohne UI |
+| `@veit/file-storage` | Dateispeicher auf der Platte (`STATE_DIR/storage`), Objekt-Schlüssel ohne Originalnamen; `/fastify`: Upload und Abruf (`registerFastifyFileRoutes`), Rechte und Zeilen liefert der Dienst |
+| `@veit/live-sync` | Live-Sync über Revisionen: Räume im Speicher (`createLiveRooms`), `/fastify`: WebSocket-Route mit Zugriffsprüfung des Dienstes (`registerFastifyLiveSync`) |
+| `@veit/embeds` | Öffentliche Einbettungen per Token: Token aus Header oder `?embed=`, erlaubte Herkünfte, `frame-ancestors`; `/fastify`: Einbettungsseite (`registerFastifyEmbedPage`) |
 | `@veit/tesseract-ocr` | Texterkennung mit Tesseract.js für Node |
 
 Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/address` ist für den Server gedacht, im Browser über `@veit/react-address`.
@@ -51,7 +54,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/a
 1. Als Git-Submodul ins Host-Projekt holen, z. B. nach `veit-framework/`.
 2. `veit-framework/packages/*` in die `pnpm-workspace.yaml` des Hosts aufnehmen.
 3. Pakete in der `package.json` als `"@veit/react-dialog": "workspace:*"` usw. eintragen.
-4. Die Node-Pakete bauen: `pnpm --filter "@veit/db" --filter "@veit/auth-server" … run build` (gebaut werden address, api-keys, app-settings, auth-server, db, field-tags, intl, node-server, password-policy, secret-box, tesseract-ocr, web-push). Die React-Pakete werden als Quelltext eingebunden: Vite- und TS-Aliase auf `veit-framework/packages/<paket>/src/index.ts`.
+4. Die Node-Pakete bauen: `pnpm --filter "@veit/db" --filter "@veit/auth-server" … run build` (gebaut werden address, api-keys, app-settings, auth-server, db, embeds, field-tags, file-storage, intl, live-sync, node-server, password-policy, secret-box, tesseract-ocr, web-push). Die React-Pakete werden als Quelltext eingebunden: Vite- und TS-Aliase auf `veit-framework/packages/<paket>/src/index.ts`.
 5. React nur einmal laden: `pnpm.overrides` für `react`, `react-dom`, `react-router` und `react-router-dom`, dazu Vite `resolve.dedupe`. Sonst gibt es doppelte Router-Kontexte (`useLocation` außerhalb von `<Router>`); `scripts/check-react-singleton.mjs` prüft das im Bundle. Den Paket-Root nicht auf `index.ts` aliasen, sonst brechen Unterpfade wie `theme.css`.
 
 ## Styling

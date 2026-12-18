@@ -47,9 +47,12 @@ jobs:
             - packages/app-settings
             - packages/auth-server
             - packages/db
+            - packages/embeds
             - packages/field-tags
+            - packages/file-storage
             - packages/groups
             - packages/intl
+            - packages/live-sync
             - packages/node-server
             - packages/password-policy
             - packages/secret-box

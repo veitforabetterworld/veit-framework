@@ -1,5 +1,17 @@
 # Änderungen
 
+## Neue Pakete für ausgelagerte Werkzeuge: Dateien, Live-Sync, Einbettungen
+
+Nicht brechend. Was Plenivo je Werkzeug selbst baut (Karten, Kanban, Kalender, Protokolle) und jeder ausgelagerte
+Dienst wieder bräuchte, liegt jetzt im Framework; zuerst genutzt von Mapvesa.
+
+- `@veit/file-storage`: Dateien auf der Platte (`STATE_DIR/storage`), `storeFile` räumt bei Fehlern auf;
+  `/fastify` `registerFastifyFileRoutes` für Upload und Abruf mit Rechteprüfung des Dienstes (fremde IDs 404, SVG
+  ohne Skripte).
+- `@veit/live-sync`: Revisions-Pings über WebSocket (`createLiveRooms`, `/fastify` `registerFastifyLiveSync`).
+- `@veit/embeds`: Einbettungs-Token (`x-veit-embed-token` bzw. `?embed=`), erlaubte Herkünfte, `frame-ancestors`;
+  `/fastify` `registerFastifyEmbedPage`.
+- `docs/hosts.md`: Ports von brasslab (3080/3081) und mapvesa (3090).
 ## Neu: @veit/link-preview (Linkvorschau beim Teilen)
 
 Nicht brechend.

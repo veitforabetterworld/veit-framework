@@ -48,6 +48,12 @@ export type VeitGroupDetail = {
 /** `GET /service/users/:sub` (für Anzeige). */
 export type VeitGroupsUser = { sub: string; name: string; email: string | null };
 
+/**
+ * `POST /service/users/:sub/grant`: Standardrolle des aufrufenden Dienstes (`null` = der Dienst hat keine) und ob der
+ * User-Grant dafür eben angelegt oder ergänzt wurde.
+ */
+export type VeitServiceGrant = { role: string | null; changed: boolean };
+
 export const VEIT_GROUPS_WEBHOOK_EVENTS = [
   'group.created',
   'group.updated',

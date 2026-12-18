@@ -1,5 +1,13 @@
 # Änderungen
 
+## @veit/groups: Nutzung offener Dienste ans Konto melden
+
+Nicht brechend. `createVeitGroupsClient(…).ensureUserGrant(sub)` (`POST /api/v1/service/users/:sub/grant`): das Konto
+gibt der Person die Standardrolle des Dienstes (`defaultRole` in veit-konto/config/services.json) in dessen Projekt,
+damit offene Dienste ohne `requiredRoles` (Mapvesa, Lampdesigner, Hochwasserdienst) im Konto nicht mehr als „Noch nicht
+genutzt“ erscheinen. Für `onLogin`: `ensureVeitUserGrantOnLogin(client, sub)`, wirft nie und meldet Fehler einmal.
+Braucht veit-konto mit der neuen Route; ein älteres Konto antwortet 404, das ergibt `null`.
+
 ## @veit/file-storage: S3, Bildprüfung, Vorschaubilder, Aufräumen
 
 Nicht brechend. Die Speicherbausteine aus Plenivo, Mapvesa und lampdesigner, damit die Apps keine eigenen Kopien

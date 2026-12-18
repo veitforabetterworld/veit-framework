@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   createVeitGroupsClient,
+  ensureVeitUserGrantOnLogin,
   VeitGroupsAuthError,
   VeitGroupsError,
   VeitGroupsHttpError,
@@ -112,5 +113,29 @@ describe('createVeitGroupsClient', () => {
   it('prüft die Optionen', () => {
     assert.throws(() => createVeitGroupsClient({ baseUrl: 'account.example', apiKey: 'k' }), TypeError);
     assert.throws(() => createVeitGroupsClient({ baseUrl: 'https://a', apiKey: ' ' }), TypeError);
+  });
+  it('ensureUserGrant: POST, Ergebnis, 404 = null', async () => {
+    const { fn, calls } = fakeFetch((url) => (url.includes('/niemand/') ? { status: 404, body: { code: 'not_found' } } : { body: { role: 'user', changed: true } }));
+    assert.deepEqual(await client(fn).ensureUserGrant('u1'), { role: 'user', changed: true });
+    assert.equal(calls[0]!.url, 'https://account.example/api/v1/service/users/u1/grant');
+    assert.equal(calls[0]!.init.method, 'POST');
+    assert.equal(await client(fn).ensureUserGrant('niemand'), null);
+    const none = fakeFetch(() => ({ body: { role: null, changed: false } }));
+    assert.deepEqual(await client(none.fn).ensureUserGrant('u1'), { role: null, changed: false });
+  });
+
+  it('ensureVeitUserGrantOnLogin: Fehler blockieren nicht und werden einmal gemeldet', async () => {
+    const warnings: string[] = [];
+    const log = { warn: (m: string) => warnings.push(m), info: (m: string) => warnings.push(`info ${m}`) };
+    const down = fakeFetch(() => ({ status: 502, body: {} }));
+    assert.equal(await ensureVeitUserGrantOnLogin(client(down.fn), 'u1', log), null);
+    assert.equal(await ensureVeitUserGrantOnLogin(client(down.fn), 'u2', log), null);
+    assert.equal(warnings.length, 1);
+    const up = fakeFetch(() => ({ body: { role: 'user', changed: false } }));
+    assert.deepEqual(await ensureVeitUserGrantOnLogin(client(up.fn), 'u1', log), { role: 'user', changed: false });
+    assert.equal(warnings.length, 2);
+    assert.equal(await ensureVeitUserGrantOnLogin(null, 'u1', log), null);
+    assert.equal(await ensureVeitUserGrantOnLogin(client(up.fn), '', log), null);
+    assert.equal(up.calls.length, 1);
   });
 });

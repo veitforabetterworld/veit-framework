@@ -9,6 +9,7 @@ import { registerFastifyVeitGroupsWebhook } from '@veit/groups/fastify';
 
 const groups = createVeitGroupsClient({ baseUrl: env.SSO_ISSUER, apiKey: env.VEIT_GROUPS_API_KEY });
 // Login (onLogin von registerFastifyOidc):  await veitSyncUserGroups(groups, store, claims.sub)
+// Offener Dienst (ohne requiredRoles), im Konto als verbunden zeigen:  await ensureVeitUserGrantOnLogin(groups, claims.sub)
 await registerFastifyVeitGroupsWebhook(app, { apiKey: env.VEIT_GROUPS_API_KEY, onEvent: (e) => veitApplyGroupsWebhook(groups, store, e) });
 ```
 
@@ -17,6 +18,11 @@ await registerFastifyVeitGroupsWebhook(app, { apiKey: env.VEIT_GROUPS_API_KEY, o
   `null` bzw. `[]`. Zeitlimit 10 s (`VEIT_GROUPS_TIMEOUT_MS`). Fehler: `VeitGroupsError` mit `VeitGroupsHttpError`
   (`status`, `code`), `VeitGroupsAuthError` (401/403), `VeitGroupsTimeoutError`, `VeitGroupsResponseError` (Netz,
   unpassende Antwort). Antworten werden geprüft und auf die Typen reduziert.
+- **Nutzung melden** (offene Dienste ohne `requiredRoles`): `ensureUserGrant(sub)` (`POST /service/users/:sub/grant`)
+  lässt das Konto die Standardrolle des Dienstes (`defaultRole` in veit-konto/config/services.json) im Projekt genau
+  dieses Dienstes sicherstellen; daraus zeigt das Konto „Verbundene Dienste“. Idempotent, `null` für unbekannte
+  Personen, `{ role: null }` ohne Standardrolle. Im `onLogin`: `ensureVeitUserGrantOnLogin(client, sub, log?)`, das nie
+  wirft (Konto nicht erreichbar → Login geht weiter, Meldung einmal je Prozess, bis es wieder klappt).
 - **Webhook** `verifyVeitGroupsWebhook(rawBody, signatureHeader, apiKey)`: `X-Veit-Signature: sha256=<hex HMAC>` über
   die rohen Bytes, Vergleich in konstanter Zeit. `parseVeitGroupsWebhook`, `readVeitGroupsWebhook` (beides),
   `signVeitGroupsWebhook` (für das Konto und Tests). `@veit/groups/fastify`: `registerFastifyVeitGroupsWebhook` mit

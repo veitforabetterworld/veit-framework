@@ -1,4 +1,4 @@
-import type { VeitGroup, VeitGroupDetail, VeitGroupMember, VeitGroupsUser, VeitUserGroup } from './types.js';
+import type { VeitGroup, VeitGroupDetail, VeitGroupMember, VeitGroupsUser, VeitServiceGrant, VeitUserGroup } from './types.js';
 
 /** Zeitlimit je Anfrage an das Konto (ms). */
 export const VEIT_GROUPS_TIMEOUT_MS = 10_000;
@@ -25,6 +25,14 @@ export type VeitGroupsClient = {
   groups(ids: readonly string[]): Promise<VeitGroup[]>;
   /** Name und E-Mail einer Person (Anzeige); `null`, wenn unbekannt. */
   user(sub: string): Promise<VeitGroupsUser | null>;
+  /**
+   * Die Person nutzt diesen Dienst: das Konto stellt die Standardrolle des Dienstes (`defaultRole` in
+   * veit-konto/config/services.json) in seinem Projekt sicher, damit er im Konto als verbunden gilt. Idempotent; `null`,
+   * wenn es die Person nicht gibt; `{ role: null }` bei Diensten ohne Standardrolle. Beim Login:
+   * `ensureVeitUserGrantOnLogin`. Optional nur, damit eigene Fakes des Typs in Tests der Dienste nicht brechen;
+   * `createVeitGroupsClient` liefert es immer.
+   */
+  ensureUserGrant?(sub: string): Promise<VeitServiceGrant | null>;
 };
 
 /** Basisklasse aller Fehler des Clients. */
@@ -137,7 +145,7 @@ function parseUser(value: unknown): VeitGroupsUser {
  *   const groups = createVeitGroupsClient({ baseUrl: env.SSO_ISSUER, apiKey: env.VEIT_GROUPS_API_KEY });
  *   const mine = await groups.userGroups(user.idpSubject);
  */
-export function createVeitGroupsClient(options: VeitGroupsClientOptions): VeitGroupsClient {
+export function createVeitGroupsClient(options: VeitGroupsClientOptions): Required<VeitGroupsClient> {
   const base = options.baseUrl.trim().replace(/\/+$/, '');
   if (!/^https?:\/\//.test(base)) throw new TypeError('[veit-groups] baseUrl must be an http(s) URL');
   const apiKey = options.apiKey.trim();
@@ -145,14 +153,14 @@ export function createVeitGroupsClient(options: VeitGroupsClientOptions): VeitGr
   const doFetch = options.fetch ?? globalThis.fetch;
   const timeoutMs = options.timeoutMs ?? VEIT_GROUPS_TIMEOUT_MS;
 
-  /** GET auf `/api/v1/service{path}`; 404 → `null`. */
-  async function get(path: string): Promise<unknown | null> {
+  /** GET (oder POST ohne Body) auf `/api/v1/service{path}`; 404 → `null`. */
+  async function get(path: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
     try {
       response = await doFetch(`${base}/api/v1/service${path}`, {
-        method: 'GET',
+        method,
         headers: { authorization: `Bearer ${apiKey}`, accept: 'application/json' },
         signal: controller.signal,
       });
@@ -225,5 +233,41 @@ export function createVeitGroupsClient(options: VeitGroupsClientOptions): VeitGr
       const body = await get(`/users/${seg(sub)}`);
       return body == null ? null : parseUser(body);
     },
+    async ensureUserGrant(sub) {
+      const body = await get(`/users/${seg(sub)}/grant`, 'POST');
+      if (body == null) return null;
+      if (!isRecord(body)) throw new VeitGroupsResponseError('grant: not an object');
+      return { role: strOrNull(body.role, 'grant.role'), changed: body.changed === true };
+    },
   };
+}
+
+/** Protokoll für `ensureVeitUserGrantOnLogin`; Standard `console`. */
+export type VeitGrantLogger = { warn: (message: string) => void; info?: (message: string) => void };
+
+let grantFailureLogged = false;
+
+/**
+ * Für `onLogin` offener Dienste: `ensureUserGrant` ohne den Login je aufzuhalten. Fehler (Konto nicht erreichbar,
+ * Schlüssel falsch, Zeitlimit) werden geschluckt und nur einmal je Prozess gemeldet, bis es wieder klappt. Ohne Client
+ * (kein `VEIT_GROUPS_API_KEY`) oder ohne `sub` passiert nichts. Gibt das Ergebnis oder `null` zurück.
+ *
+ *   onLogin: async (_user, claims) => { await ensureVeitUserGrantOnLogin(groupsClient(), String(claims.sub ?? '')); }
+ */
+export async function ensureVeitUserGrantOnLogin(
+  client: Pick<VeitGroupsClient, 'ensureUserGrant'> | null | undefined,
+  sub: string,
+  log: VeitGrantLogger = console,
+): Promise<VeitServiceGrant | null> {
+  if (!client?.ensureUserGrant || !sub) return null;
+  try {
+    const result = await client.ensureUserGrant(sub);
+    if (grantFailureLogged) log.info?.('[veit-groups] ensureUserGrant: account reachable again');
+    grantFailureLogged = false;
+    return result;
+  } catch (error) {
+    if (!grantFailureLogged) log.warn(`[veit-groups] ensureUserGrant failed, login continues: ${error instanceof Error ? error.message : String(error)}`);
+    grantFailureLogged = true;
+    return null;
+  }
 }

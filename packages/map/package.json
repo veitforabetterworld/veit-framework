@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Framework-agnostic MapLibre toolkit: basemaps (vector first), official cadastral maps of the German states, live sun light, terrain, elevation profile and an optional three.js 3D world.",
+  "description": "Framework-agnostic MapLibre toolkit: basemaps (vector first), official cadastral maps of the German states, live sun light, terrain, elevation profile, an optional three.js 3D world, geometry, import/export (KML, KMZ, GPX, GeoJSON), place search, routing and PDF print.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,6 +17,26 @@
     "./export": {
       "types": "./src/export/index.ts",
       "default": "./src/export/index.ts"
+    },
+    "./geo": {
+      "types": "./src/geo/index.ts",
+      "default": "./src/geo/index.ts"
+    },
+    "./import": {
+      "types": "./src/import/index.ts",
+      "default": "./src/import/index.ts"
+    },
+    "./search": {
+      "types": "./src/search/index.ts",
+      "default": "./src/search/index.ts"
+    },
+    "./routing": {
+      "types": "./src/routing/index.ts",
+      "default": "./src/routing/index.ts"
+    },
+    "./print": {
+      "types": "./src/print/index.ts",
+      "default": "./src/print/index.ts"
     }
   },
   "scripts": {
@@ -25,14 +45,24 @@
   },
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "jszip": "^3.10.2",
     "pbf": "^5.1.2"
   },
   "peerDependencies": {
     "maplibre-gl": "^6.4.1",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1"
   },
   "peerDependenciesMeta": {
     "three": {
+      "optional": true
+    },
+    "html2canvas": {
+      "optional": true
+    },
+    "jspdf": {
       "optional": true
     }
   },
@@ -41,6 +71,8 @@
     "@types/node": "^22.10.5",
     "@types/pbf": "^3.0.5",
     "@types/three": "^0.186.0",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "maplibre-gl": "^6.4.1",
     "three": "^0.186.1",
     "tsx": "^4.19.2",

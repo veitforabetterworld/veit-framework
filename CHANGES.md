@@ -1,5 +1,22 @@
 # Änderungen
 
+## Neu in @veit/map: geo, import, search, routing, print
+
+Nicht brechend. Generische Kartenlogik aus Plenivo, damit Mapvesa, tracker und hochwasserdienst sie nicht
+duplizieren. Alles ohne UI-Texte (Fehler als Codes, Beschriftungen als Parameter mit de/en-Vorgaben).
+
+- `@veit/map/geo`: Haversine, Peilung, Großkreise, geodätische Kreise und Rechtecke, Längen und Flächen, Fangen an
+  Punkten, Ringe (`ringAreaM2`, `pointInRing`, `ringBbox` aus `world3d`), Kachelrahmen in Grad und Web-Mercator-Metern.
+  Tupel `[lng, lat]`; Plenivo `mapGeodesic` nutzte `[lat, lng]`.
+- `@veit/map/import`: GeoJSON, GPX, KML, KMZ in das Exportmodell (`VeitImportDocument`), Host-Metadaten je Merkmal in
+  `raw`. Neue Abhängigkeiten `jszip`, `@xmldom/xmldom` (nur ohne `DOMParser`).
+- `@veit/map/search`: Photon, Nominatim, eigene Anbieter des Hosts (`VeitPlaceSearchProvider`), POIs über Overpass,
+  Kartennavigation zum Treffer.
+- `@veit/map/routing`: OSRM-Client mit Zeitlimit, TSP-Reihenfolge, Rundtour aus Teilstrecken.
+- `@veit/map/print`: PDF-Kartendruck (Seitenformate, Aufnahme, Maßstab, Nordpfeil, Titel- und Legendenkasten,
+  Fußzeilen), Anhänge des Hosts über `extraPages`. `jspdf` und `html2canvas` sind optionale Peer-Abhängigkeiten.
+- `world3d/lngLat.ts` reicht die Ring-Helfer aus `world3d/ringMath.ts` weiter (ohne three.js nutzbar).
+
 ## Neue Pakete für ausgelagerte Werkzeuge: Dateien, Live-Sync, Einbettungen
 
 Nicht brechend. Was Plenivo je Werkzeug selbst baut (Karten, Kanban, Kalender, Protokolle) und jeder ausgelagerte

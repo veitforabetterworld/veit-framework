@@ -62,6 +62,18 @@ export type FastifyOidcOptions = {
    * (das Konto bekommt 404 und versucht es nicht erneut).
    */
   accountWebhookKey?: string;
+  /**
+   * Public clients of native apps at the same identity provider (Android, iOS; RFC 8252: PKCE in the system browser).
+   * The app signs in with its own client and trades the fresh ID token for a session of this host:
+   *
+   *   POST <prefix>/auth/native/session  { id_token, nonce, access_token? }  →  { token, expires_at, user }
+   *
+   * The ID token must be signed by the issuer, name one of these clients as audience, carry the nonce of the app and
+   * be at most `NATIVE_TOKEN_MAX_AGE` old. The app then sends `Authorization: Bearer <token>` (registerFastifyAuth
+   * reads it like the cookie) and ends the session with `POST <prefix>/auth/logout`. Roles, `requiredRoles` and
+   * `onLogin` apply as for the browser. Empty or missing: no such route.
+   */
+  nativeClientIds?: readonly string[];
 };
 
 /** `X-Veit-Signature: sha256=<hex HMAC-SHA256(rawBody, key)>` wie bei den Gruppen-Webhooks des Kontos. */
@@ -77,6 +89,8 @@ export function verifyVeitAccountWebhook(rawBody: Buffer, header: string | strin
 const ROLE_CLAIM = 'urn:zitadel:iam:org:project:roles';
 const BACKCHANNEL_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
 const PENDING_TTL_SEC = 600;
+/** How old the ID token of a native app may be when it is traded for a session. */
+const NATIVE_TOKEN_MAX_AGE = '10m';
 
 function firstHeader(req: FastifyRequest, name: string): string {
   const v = req.headers[name];
@@ -190,6 +204,40 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
   const denied = (reply: FastifyReply, code: string) =>
     reply.redirect(`${deniedPath}${deniedPath.includes('?') ? '&' : '?'}sso_error=${encodeURIComponent(code)}`);
 
+  /** Profile, roles and session from the claims of a login (browser callback and native apps alike). */
+  const signIn = async (
+    req: FastifyRequest,
+    claims: Record<string, unknown>,
+  ): Promise<{ ok: true; user: AuthUserRecord; session: { token: string; expiresAt: Date } } | { ok: false; code: string }> => {
+    const roles = rolesOf(claims, roleClaim);
+    if (options.requiredRoles?.length && !roles.some((role) => options.requiredRoles!.includes(role))) {
+      return { ok: false, code: 'no_access' };
+    }
+    try {
+      const { user, session } = await auth.service.signInWithIdp(
+        {
+          subject: String(claims.sub ?? ''),
+          email: String(claims.email ?? ''),
+          emailVerified: claims.email_verified === true,
+          firstName: String(claims.given_name ?? claims.name ?? ''),
+          lastName: String(claims.family_name ?? ''),
+          pictureUrl: typeof claims.picture === 'string' ? claims.picture : null,
+          locale: typeof claims.locale === 'string' ? claims.locale : null,
+          isAdmin: roles.includes(adminRole),
+          roles,
+          sid: typeof claims.sid === 'string' ? claims.sid : null,
+        },
+        info(req),
+      );
+      await options.onLogin?.(user, claims, req, { roles, rolesByOrg: rolesByOrg(claims, roleClaim) });
+      return { ok: true, user, session };
+    } catch (error) {
+      if (isAuthError(error)) return { ok: false, code: error.code.replace(/^auth\./, '') };
+      req.log.error({ err: error }, '[sso] login failed');
+      return { ok: false, code: 'internal' };
+    }
+  };
+
   app.get(p('/auth/login'), async (req, reply) => {
     const query = req.query as Record<string, string | undefined>;
     let cfg: oidc.Configuration;
@@ -259,35 +307,60 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
       req.log.warn({ err: error }, '[sso] callback refused');
       return refuse('callback_invalid');
     }
-    const roles = rolesOf(claims, roleClaim);
-    if (options.requiredRoles?.length && !roles.some((role) => options.requiredRoles!.includes(role))) {
-      return denied(reply, 'no_access');
-    }
-    try {
-      const { user, session } = await auth.service.signInWithIdp(
-        {
-          subject: String(claims.sub ?? ''),
-          email: String(claims.email ?? ''),
-          emailVerified: claims.email_verified === true,
-          firstName: String(claims.given_name ?? claims.name ?? ''),
-          lastName: String(claims.family_name ?? ''),
-          pictureUrl: typeof claims.picture === 'string' ? claims.picture : null,
-          locale: typeof claims.locale === 'string' ? claims.locale : null,
-          isAdmin: roles.includes(adminRole),
-          roles,
-          sid: typeof claims.sid === 'string' ? claims.sid : null,
-        },
-        info(req),
-      );
-      await options.onLogin?.(user, claims, req, { roles, rolesByOrg: rolesByOrg(claims, roleClaim) });
-      auth.setSession(req, reply, session);
-    } catch (error) {
-      if (isAuthError(error)) return denied(reply, error.code.replace(/^auth\./, ''));
-      req.log.error({ err: error }, '[sso] login failed');
-      return denied(reply, 'internal');
-    }
+    const result = await signIn(req, claims);
+    if (!result.ok) return denied(reply, result.code);
+    auth.setSession(req, reply, result.session);
     return reply.redirect(pending.next);
   });
+
+
+  const nativeClientIds = [...new Set((options.nativeClientIds ?? []).map((id) => id.trim()).filter(Boolean))];
+  if (nativeClientIds.length) {
+    app.post(p('/auth/native/session'), async (req, reply) => {
+      const input = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const idToken = typeof input.id_token === 'string' ? input.id_token : '';
+      const nonce = typeof input.nonce === 'string' ? input.nonce : '';
+      const accessToken = typeof input.access_token === 'string' ? input.access_token : '';
+      const refuse = (code: string) => reply.status(401).header('cache-control', 'no-store').send({ error: `auth.${code}`, code: `auth.${code}` });
+      if (!idToken || idToken.length > 16_384 || !nonce || nonce.length > 256 || accessToken.length > 16_384) {
+        return reply.status(400).send({ error: 'invalid_request', code: 'invalid_request' });
+      }
+      let claims: Record<string, unknown>;
+      let cfg: oidc.Configuration;
+      try {
+        cfg = await configuration();
+      } catch (error) {
+        req.log.error({ err: error }, '[sso] discovery failed');
+        return reply.status(503).send({ error: 'auth.sso_unavailable', code: 'auth.sso_unavailable' });
+      }
+      try {
+        const meta = cfg.serverMetadata();
+        jwks ??= createRemoteJWKSet(new URL(String(meta.jwks_uri)));
+        const { payload } = await jwtVerify(idToken, jwks, { issuer: meta.issuer, audience: nativeClientIds, maxTokenAge: NATIVE_TOKEN_MAX_AGE });
+        // Mehrere Zielgruppen (ZITADEL: Client und Projekt): der autorisierte Client muss eine der Apps sein.
+        if (typeof payload.azp === 'string' && !nativeClientIds.includes(payload.azp)) throw new Error('azp');
+        if (payload.nonce !== nonce || typeof payload.sub !== 'string' || !payload.sub) throw new Error('nonce');
+        claims = { ...payload };
+      } catch (error) {
+        req.log.warn({ err: error }, '[sso] native token refused');
+        return refuse('callback_invalid');
+      }
+      if (!claims.email && accessToken) {
+        try {
+          Object.assign(claims, await oidc.fetchUserInfo(cfg, accessToken, String(claims.sub)), { sub: claims.sub });
+        } catch (error) {
+          req.log.warn({ err: error }, '[sso] native userinfo failed');
+        }
+      }
+      const result = await signIn(req, claims);
+      if (!result.ok) return refuse(result.code);
+      return reply.header('cache-control', 'no-store').send({
+        token: result.session.token,
+        expires_at: result.session.expiresAt.toISOString(),
+        user: { id: String(result.user.id), email: result.user.email },
+      });
+    });
+  }
 
   app.get(p('/auth/logout'), async (req, reply) => {
     await auth.service.logout(auth.sessionToken(req));
@@ -357,7 +430,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
 }
 
 /** What a host reads from its environment for `registerFastifyOidc`. */
-export type OidcEnvOptions = Pick<FastifyOidcOptions, 'issuer' | 'clientId' | 'clientSecret' | 'allowInsecureIssuer'>;
+export type OidcEnvOptions = Pick<FastifyOidcOptions, 'issuer' | 'clientId' | 'clientSecret' | 'allowInsecureIssuer' | 'nativeClientIds'>;
 
 /**
  * `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` of the instance (`veit-konto/scripts/provision.ts` writes the
@@ -377,5 +450,6 @@ export function oidcOptionsFromEnv(env: NodeJS.ProcessEnv = process.env): OidcEn
     return null;
   }
   if (issuer.startsWith('http://') && production) throw new Error('SSO_ISSUER must be https in production');
-  return { issuer, clientId, clientSecret, allowInsecureIssuer: issuer.startsWith('http://') };
+  const nativeClientIds = (env.SSO_NATIVE_CLIENT_IDS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+  return { issuer, clientId, clientSecret, allowInsecureIssuer: issuer.startsWith('http://'), ...(nativeClientIds.length ? { nativeClientIds } : {}) };
 }

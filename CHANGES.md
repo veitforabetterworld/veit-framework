@@ -1,5 +1,14 @@
 # Änderungen
 
+## Native Apps: Sitzung per Bearer-Token
+
+Nicht brechend.
+
+- `@veit/auth-server/fastify`: Die Sitzung gilt auch als `Authorization: Bearer <token>` (Cookie hat Vorrang);
+  `sessionToken(req)` liefert beides, `readBearer` ist exportiert.
+- `@veit/oidc-client`: Option `nativeClientIds` (Env `SSO_NATIVE_CLIENT_IDS`) mit `POST <prefix>/auth/native/session`:
+  tauscht das ID-Token eines öffentlichen App-Clients (PKCE im System-Browser) gegen eine Sitzung. Siehe
+  `docs/sso.md` → „Native Apps“. Zuerst genutzt von der Mapvesa-Android-App.
 ## Neu in @veit/embeds: `renderHtml` für die Einbettungsseite
 
 Nicht brechend. `registerFastifyEmbedPage` nimmt optional `renderHtml(html, { token, found, req })` und verändert damit

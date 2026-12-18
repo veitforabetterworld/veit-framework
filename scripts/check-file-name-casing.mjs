@@ -31,6 +31,8 @@ export function casingCollisions(files) {
   return [...groups.values()].filter((list) => new Set(list.map(stem)).size > 1).map((list) => list.sort());
 }
 
+const GIT_REPO_ENV = new Set(['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_PREFIX', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR']);
+
 function main(argv) {
   const repos = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -45,7 +47,9 @@ function main(argv) {
   if (repos.length === 0) repos.push('.');
   let failed = false;
   for (const repo of repos) {
-    const lines = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    // Im Hook setzt git GIT_INDEX_FILE, GIT_DIR … des Host-Repos (relativ); für ein anderes Repo (Submodul) weglassen.
+    const env = repo === '.' ? process.env : Object.fromEntries(Object.entries(process.env).filter(([k]) => !GIT_REPO_ENV.has(k)));
+    const lines = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', env }).split('\n').filter(Boolean);
     const deleted = new Set(lines('diff', '--cached', '--name-only', '--diff-filter=D'));
     const files = new Set([...lines('ls-files'), ...lines('diff', '--cached', '--name-only', '--diff-filter=ACR')]);
     for (const group of casingCollisions([...files].filter((file) => !deleted.has(file)))) {

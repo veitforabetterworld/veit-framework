@@ -124,7 +124,7 @@
    und feste Maße statt Arbitrary Values in den älteren Bausteinen (Dialoge, Auswahllisten, Bildansicht, Zähler). */
 @theme {
   --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* VeitDialog: höchstens knapp unter der sichtbaren Höhe; Sheet oben gerundet; leichter Blur hinter dem Dialog. */
+  /* Popups: höchstens knapp unter der sichtbaren Höhe; Sheet oben gerundet; leichter Blur hinter dem Dialog. */
   --max-height-dialog: min(96dvh, calc(100svh - 2rem));
   --radius-sheet: 1.25rem;
   --blur-dialog: 2px;

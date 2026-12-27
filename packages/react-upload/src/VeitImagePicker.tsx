@@ -8,8 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ImageUp, Loader2, Trash2, X } from 'lucide-react';
-import { VeitConfirmDialog } from '@veit/react-dialog';
-import { useVeitOverlayLayer } from '../../react-dialog/src/overlayLayerStack.js';
+import { useVeitOverlayLayer, useVeitPopupHistory, VeitConfirm } from '@veit/react-dialog';
 
 const Z_PICK_MENU = 12100;
 
@@ -111,6 +110,8 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
   const fileCameraRef = useRef<HTMLInputElement>(null);
   const pickWrapRef = useRef<HTMLDivElement>(null);
   const previewLayerZ = useVeitOverlayLayer(previewOpen);
+  const { isTop: previewIsTop } = useVeitPopupHistory(previewOpen, () => setPreviewOpen(false));
+  useVeitPopupHistory(pickMenuOpen, () => setPickMenuOpen(false));
 
   useEffect(() => {
     if (!previewOpen) {
@@ -118,11 +119,11 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
       return;
     }
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setPreviewOpen(false);
+      if (e.key === 'Escape' && previewIsTop()) setPreviewOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [previewOpen]);
+  }, [previewOpen, previewIsTop]);
 
   useEffect(() => {
     if (!pickMenuOpen) return;
@@ -403,19 +404,15 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
         : null}
 
       {editable && overlayDeleteConfirm && deleteConfirmOpen ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={deleteConfirmOpen}
           onClose={() => setDeleteConfirmOpen(false)}
           title={overlayDeleteConfirm.title}
           message={overlayDeleteConfirm.message}
           confirmLabel={overlayDeleteConfirm.confirmLabel}
-          cancelLabel={overlayDeleteConfirm.cancelLabel}
           destructive
-          closeAriaLabel={overlayDeleteConfirm.closeAriaLabel}
-          backdropDismissLabel={overlayDeleteConfirm.backdropDismissLabel}
-          disabled={disabled || overlayDeleteConfirm.disabled}
-          blockBackdropClose={overlayDeleteConfirm.blockBackdropClose}
           onConfirm={() => void runRemove()}
+          busy={disabled || overlayDeleteConfirm.disabled}
         />
       ) : null}
     </div>

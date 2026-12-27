@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 import { veitSelectClass } from './VeitFormPrimitives.js';
 
 export type VeitSelectOption = {
@@ -36,8 +37,10 @@ export function VeitSelect({
   className = '',
   'aria-label': ariaLabel,
 }: VeitSelectProps) {
+  const [open, setOpen] = useState(false);
+  useVeitPopupHistory(open, () => setOpen(false));
   return (
-    <Select.Root value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} name={name}>
+    <Select.Root open={open} onOpenChange={setOpen} value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} name={name}>
       <Select.Trigger
         id={id}
         aria-label={ariaLabel}

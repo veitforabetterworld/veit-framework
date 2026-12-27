@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 
 import { useVeitFit } from './useVeitFit.js';
 import { useVeitDockInset } from './VeitDockInset.js';
@@ -145,6 +146,7 @@ export function VeitStagePanel({ children, className = '' }: { children: ReactNo
 function CollapsedSlot({ slot, config, texts }: { slot: VeitStageSlot; config: SlotConfig; texts: VeitStageTexts }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  useVeitPopupHistory(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const onDown = (e: Event) => {

@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { useVeitDialogDismiss, VeitEntityDialog } from '@veit/react-dialog';
+import { useVeitPopupDismiss, VeitPopup } from '@veit/react-dialog';
 
 import { VeitMeasureHost } from './VeitMeasureHost.js';
 import { useVeitContainerStage, useVeitContainerStageContext } from './useVeitContainerStage.js';
@@ -453,15 +453,8 @@ function ToolbarMore({
         </div>
       ) : null}
       {asSheet ? (
-        <VeitEntityDialog
+        <VeitPopup
           open={open}
-          historyMode="overlay"
-          variant="responsive"
-          size="sm"
-          title={texts.moreTitle}
-          closeAriaLabel={texts.close}
-          unsavedChangesConfirm={null}
-          bodyScrollable
           onClose={() => {
             setOpen(false);
             // Erst nach dem Schließen (History-Eintrag des Sheets ist weg) auslösen, sonst stört eine Navigation.
@@ -469,9 +462,11 @@ function ToolbarMore({
             pending.current = null;
             chosen?.onClick();
           }}
+          title={texts.moreTitle}
+          size="sm"
         >
           <ToolbarSheetList hidden={hidden} breaks={breaks} onChoose={(item) => (pending.current = item)} />
-        </VeitEntityDialog>
+        </VeitPopup>
       ) : null}
     </div>
   );
@@ -486,7 +481,7 @@ function ToolbarSheetList({
   breaks: readonly boolean[];
   onChoose: (item: VeitToolbarItem) => void;
 }) {
-  const dismiss = useVeitDialogDismiss();
+  const dismiss = useVeitPopupDismiss();
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
       {hidden.map((item, i) => (

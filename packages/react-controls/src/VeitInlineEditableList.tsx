@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { VeitRemoveConfirm } from '@veit/react-dialog';
 import {
   closestCenter,
   defaultDropAnimationSideEffects,
@@ -23,7 +24,6 @@ import { VeitSortableActivatorRow, VeitSortableRegion } from '@veit/react-dnd';
 import { VeitDndContext } from '../../react-dnd/src/VeitDndContext.js';
 import { useVeitDndSensors } from '../../react-dnd/src/useVeitDndSensors.js';
 import { GripVertical, Plus } from 'lucide-react';
-import type { VeitDeleteConfirmConfig } from '@veit/react-dialog';
 import { VeitDeleteIconButton } from './VeitDeleteIconButton.js';
 import { VeitSwitch } from './VeitSwitch.js';
 
@@ -72,7 +72,7 @@ type BaseCommon<T extends { id: string | number }> = {
 
 type WithDelete<T extends { id: string | number }> = BaseCommon<T> & {
   strings: VeitInlineEditableListStrings;
-  deleteConfirm: VeitDeleteConfirmConfig | ((item: T) => VeitDeleteConfirmConfig);
+  deleteConfirm: VeitRemoveConfirm | ((item: T) => VeitRemoveConfirm);
   onDeleteRow: (item: T) => void | Promise<void>;
   toggle?: {
     checked: (item: T) => boolean;

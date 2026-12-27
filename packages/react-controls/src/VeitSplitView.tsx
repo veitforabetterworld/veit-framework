@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useVeitSwipe } from '@veit/react-dnd';
-import { useManagedOverlayDialogBinding, VeitOverlayDialog } from '@veit/react-dialog';
+import { VeitPopup } from '@veit/react-dialog';
 
 import { VeitBackButton } from './VeitBackButton.js';
 import { veitSplitDetailFrame } from './veitCompact.js';
@@ -189,9 +189,6 @@ export function VeitSplitView({
     previousKind.current = layout.kind;
   }, [layout.kind]);
 
-  // Schmal mit `sheet`: Detail als Dialog über der Liste (unten als Sheet). Schließen = `onBack`.
-  const sheetBinding = useManagedOverlayDialogBinding(layout.kind === 'sheet', onBack);
-
   const scrollBody = fill ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : '';
 
   const listColumn = (
@@ -260,13 +257,11 @@ export function VeitSplitView({
     <div ref={rootRef} className={root}>
       {listColumn}
       {narrowDetail === 'sheet' ? (
-        <VeitOverlayDialog
-          binding={sheetBinding}
+        <VeitPopup
+          open={layout.kind === 'sheet'}
+          onClose={onBack}
           title={detailHeader?.title ?? texts.detail}
           description={detailHeader ? headerDescription(detailHeader) : undefined}
-          closeAriaLabel={texts.back}
-          variant="responsive"
-          unsavedChangesConfirm={null}
         >
           {detailHeader?.badge != null || detailHeader?.actions != null ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -275,7 +270,7 @@ export function VeitSplitView({
             </div>
           ) : null}
           {detail}
-        </VeitOverlayDialog>
+        </VeitPopup>
       ) : null}
     </div>
   );

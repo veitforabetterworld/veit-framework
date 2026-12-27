@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 
 import { useVeitFit } from './useVeitFit.js';
@@ -772,6 +773,7 @@ export function VeitDataTable<T>({
     [columnFiltersProp, isFiltersControlled, onColumnFiltersChange],
   );
   const [filterOpenFor, setFilterOpenFor] = useState<string | null>(null);
+  useVeitPopupHistory(filterOpenFor != null, () => setFilterOpenFor(null));
   const [clientPageIndex, setClientPageIndex] = useState(0);
 
   const serverPag = isServerPagination(pagination) ? pagination : null;

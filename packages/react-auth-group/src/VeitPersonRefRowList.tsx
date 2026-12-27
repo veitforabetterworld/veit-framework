@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { VeitDeleteIconButton, VeitPersonListRowProfile, type VeitDeleteConfirmConfig } from '@veit/react-controls';
+import { VeitDeleteIconButton, VeitPersonListRowProfile, type VeitRemoveConfirm } from '@veit/react-controls';
 
 import type { VeitPersonRef } from './types.js';
 
@@ -16,7 +16,7 @@ export type VeitPersonRefRowListProps = {
   onRemove?: (id: number) => void;
   removePersonAria?: string;
   /** Einheitlicher Bestätigungsdialog vor dem Entfernen (z. B. aus {@link VeitAuthGroupEditorLabels}). */
-  removeConfirm?: VeitDeleteConfirmConfig;
+  removeConfirm?: VeitRemoveConfirm;
   /** Wenn `true`, kein Entfernen-Button für diese Person (z. B. aktueller Nutzer). */
   removeHidden?: (id: number) => boolean;
   disabled?: boolean;

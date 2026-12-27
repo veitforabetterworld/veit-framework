@@ -39,6 +39,20 @@ export function isEntityDeepLinkPushInFlight(opts: {
   return openedFromUrlRef.current === entityDeepLinkKey(toolId, entityId);
 }
 
+/**
+ * Direkt über den Link geöffnet, liegt im Verlauf nichts unter dem Popup: Schließen und Zurück verließen die App. Die
+ * Seite ohne Popup kommt deshalb darunter. `idx` zählt React Router je Eintrag.
+ */
+function putPageBelow(param: string): void {
+  const state = window.history.state as { idx?: number } | null;
+  if (state?.idx !== 0) return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete(param);
+  const withPopup = window.location.href;
+  window.history.replaceState(state, '', url);
+  window.history.pushState({ ...state, idx: 1 }, '', withPopup);
+}
+
 export function useEntityDeepLinkUrlSync(opts: {
   ready: boolean;
   toolId: number;
@@ -113,6 +127,7 @@ export function useEntityDeepLinkUrlSync(opts: {
       return;
     }
     openedFromUrlRef.current = key;
+    putPageBelow(param);
     openFromUrl(eid);
   }, [
     ready,

@@ -19,8 +19,8 @@ import { verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { VeitDroppableZone, VeitSortableActivatorRow, VeitSortableRegion } from '@veit/react-dnd';
 import { VeitDndContext } from '../../react-dnd/src/VeitDndContext.js';
 import { useVeitDndSensors } from '../../react-dnd/src/useVeitDndSensors.js';
-import type { VeitDeleteConfirmConfig } from '@veit/react-dialog';
 
+import type { VeitRemoveConfirm } from '@veit/react-dialog';
 import { allocNestedTempTagId, type NestedTagDraft, type VeitFieldTagListStrings } from './types.js';
 
 /** Gleiche Optik wie „Hinzufügen“-Zeile in `VeitInlineEditableList` (variant text-color, footer). */
@@ -34,7 +34,7 @@ type NestedTreeProps = {
   disabled?: boolean;
   defaultHex?: string;
   strings: VeitFieldTagListStrings;
-  deleteConfirm: (item: NestedTagDraft) => VeitDeleteConfirmConfig;
+  deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
 };
 
 function applySiblingOrder(
@@ -70,7 +70,7 @@ function NestedTagRow({
   colorIndex: number;
   sortDisabled: boolean;
   strings: VeitFieldTagListStrings;
-  deleteConfirm: (item: NestedTagDraft) => VeitDeleteConfirmConfig;
+  deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
   onRename: (tagId: number, name: string) => void;
   onColorChange: (tagId: number, hexColor: string) => void;
   onDelete: (tagId: number) => void;
@@ -179,7 +179,7 @@ function TagSiblingList({
   activeDragId: number | null;
   dragOverZoneId: string | null;
   strings: VeitFieldTagListStrings;
-  deleteConfirm: (item: NestedTagDraft) => VeitDeleteConfirmConfig;
+  deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
 }) {
   const nodes = byParent.get(parentId) ?? [];
   const colorIndexById = useMemo(() => buildTagColorIndexMap(rows), [rows]);

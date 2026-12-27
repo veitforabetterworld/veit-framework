@@ -111,8 +111,6 @@ export function VeitFieldTagFieldsEditor({
                       title: strings.fieldDeleteConfirmTitle,
                       message: strings.fieldDeleteConfirmMessage,
                       confirmLabel: strings.delete,
-                      cancelLabel: strings.cancel,
-                      destructive: true,
                     }}
                     onClick={() => void onDeleteField(field.id)}
                   />

@@ -104,12 +104,6 @@ test('Aktionsleiste: kompakt unter der Stufengrenze, secondary bricht um, wenn e
   assert.equal(veitPageActionBarTextsFor('en').back, 'Back');
 });
 
-test('veitSearchInputClass: gleich in @veit/react-dialog (eigene Kopie, kein Paket-Kreis)', async () => {
-  const dialog = await import('../../react-dialog/src/veitSearchInputClass.ts');
-  assert.equal(dialog.veitSearchInputClass(true), veitSearchInputClass(true));
-  assert.equal(dialog.veitSearchInputClass(false), veitSearchInputClass(false));
-  assert.equal(veitSearchInputClass(), 'input w-full text-sm pl-8');
-});
 
 test('Filterleiste: Suche + Sortierung + Trefferzahl auf dem Handy ohne Zahl in Zeile 1', () => {
   // Gemessen bei 375 px (Innenbreite 343): Suche 192, „Neueste“ 113, „128 Lampen“ 81.

@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { Slot } from '@radix-ui/react-slot';
-import { VeitSheetDialog } from '@veit/react-dialog';
+import { VeitPopup } from '@veit/react-dialog';
 
 import { VeitCountBadge } from './VeitCountBadge.js';
 import { VeitInlineActionLayoutProvider, useVeitInlineActionLayout } from './VeitInlineActionLayoutContext.js';
@@ -123,7 +123,7 @@ export function VeitHeaderAccountMeasure({ account }: { account: VeitHeaderBarAc
 
 /**
  * Konto-Knopf mit Menü: Popover an der Kopfzeile, auf kompaktem Container (`presentation="sheet"`) als
- * `VeitSheetDialog`. Auswahl schließt das Menü; im Sheet läuft die Aktion erst, wenn das Sheet seinen Verlaufseintrag
+ * `VeitPopup`. Auswahl schließt das Menü; im Sheet läuft die Aktion erst, wenn das Sheet seinen Verlaufseintrag
  * abgebaut hat, damit Navigation und Zurück nicht kollidieren.
  */
 export function VeitHeaderAccountMenu({
@@ -234,19 +234,17 @@ export function VeitHeaderAccountMenu({
         </div>
       ) : null}
       {/* Bleibt eingehängt (Verlaufseintrag des Sheets wird beim Schließen sauber abgebaut). */}
-      <VeitSheetDialog
+      <VeitPopup
         open={sheetOpen}
         onClose={onSheetClose}
-        dismissRef={sheetDismiss}
         title={account.label}
         description={account.description}
-        closeAriaLabel={texts.close}
-        unsavedChangesConfirm={null}
+        dismissRef={sheetDismiss}
       >
         <div ref={sheetOpen ? panelRef : undefined} className="flex flex-col gap-1">
           {content}
         </div>
-      </VeitSheetDialog>
+      </VeitPopup>
     </div>
   );
 }

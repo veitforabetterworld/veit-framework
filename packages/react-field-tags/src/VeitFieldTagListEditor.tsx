@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import type { VeitDeleteConfirmConfig } from '@veit/react-dialog';
 import { tagColorHexForIndex } from '@veit/field-tags';
 import { useVeitInlineEditableListPrimaryIdPrefix, VeitInlineEditableList } from '@veit/react-controls';
 
@@ -8,6 +7,7 @@ import {
   type NestedTagDraft,
   type VeitFieldTagListStrings,
 } from './types.js';
+import type { VeitRemoveConfirm } from '@veit/react-dialog';
 import { VeitFieldTagNestedListEditor } from './VeitFieldTagNestedListEditor.js';
 
 export type VeitFieldTagListEditorProps =
@@ -22,7 +22,7 @@ export type VeitFieldTagListEditorProps =
       strings: VeitFieldTagListStrings;
       focusRowId?: string | number | null;
       onFocusRowIdConsumed?: () => void;
-      deleteConfirm: (item: FlatTagDraft) => VeitDeleteConfirmConfig;
+      deleteConfirm: (item: FlatTagDraft) => VeitRemoveConfirm;
       listClassName?: string;
     }
   | {
@@ -33,7 +33,7 @@ export type VeitFieldTagListEditorProps =
       disabled?: boolean;
       defaultHex?: string;
       strings: VeitFieldTagListStrings;
-      deleteConfirm: (item: NestedTagDraft) => VeitDeleteConfirmConfig;
+      deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
     };
 
 export function VeitFieldTagListEditor(props: VeitFieldTagListEditorProps) {

@@ -1,7 +1,7 @@
 import { CalendarCheck, ChevronLeft, ChevronRight, ListFilter, X } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useVeitSwipe } from '@veit/react-dnd';
-import { useVeitDialogDismiss, VeitEntityDialog } from '@veit/react-dialog';
+import { useVeitPopupDismiss, VeitPopup } from '@veit/react-dialog';
 
 import { useVeitFit } from './useVeitFit.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
@@ -272,16 +272,11 @@ function Bar({
       {countPlace === 'hidden' && countNode ? <span className="sr-only" aria-live="polite">{count}</span> : null}
 
       {hasSheet ? (
-        <VeitEntityDialog
+        <VeitPopup
           open={sheetOpen}
-          historyMode="overlay"
-          variant="responsive"
-          size="sm"
-          title={t.filters}
-          closeAriaLabel={t.close}
-          unsavedChangesConfirm={null}
-          bodyScrollable
           onClose={() => setSheetOpen(false)}
+          title={t.filters}
+          size="sm"
         >
           <div className="flex flex-col gap-4">
             {sortInSheet && has.sort ? <SheetField label={t.sort}>{(id) => sortControl(id)}</SheetField> : null}
@@ -289,7 +284,7 @@ function Bar({
             {hasActive ? <ActiveFilterChips filters={activeFilters!} t={t} /> : null}
             <SheetFooter t={t} onReset={canReset ? onReset : undefined} />
           </div>
-        </VeitEntityDialog>
+        </VeitPopup>
       ) : null}
     </div>
   );
@@ -396,7 +391,7 @@ function SheetField({ label, children }: { label: string; children: (id: string)
 }
 
 function SheetFooter({ t, onReset }: { t: VeitFilterBarTexts; onReset?: () => void }) {
-  const dismiss = useVeitDialogDismiss();
+  const dismiss = useVeitPopupDismiss();
   return (
     <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
       {onReset ? (

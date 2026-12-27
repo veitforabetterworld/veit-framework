@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AppWindow, Globe, HelpCircle, LogOut, Monitor, MonitorSmartphone, Smartphone, TabletSmartphone } from 'lucide-react';
 import { VeitAlert, VeitButton, VeitStatusBadge, VeitSettingsSection } from '@veit/react-controls';
-import { VeitConfirmDialog, type VeitDeleteConfirmConfig } from '@veit/react-dialog';
+import { VeitConfirm, type VeitRemoveConfirm } from '@veit/react-dialog';
 import { formatLocalizedDateTime, formatRelativeTime, type VeitBrowserKind, type VeitClientKind } from '@veit/intl';
 import { veitAccountSessionLine } from './accountLogic.js';
 import { VEIT_BROWSER_BRAND_ICONS } from './browserBrandIcons.js';
@@ -88,10 +88,10 @@ export type VeitAccountSessionsSectionProps = {
   onRevoke: (id: string | number) => void | Promise<void>;
   busyId?: string | number | null;
   /**
-   * Asks in a VeitConfirmDialog before onRevoke (e.g. "„Firefox · Windows“ abmelden?"); `true` uses the texts
+   * Asks before onRevoke (e.g. "„Firefox · Windows“ abmelden?"); `true` uses the texts
    * `sessionRevokeTitle`/`sessionRevokeMessage`.
    */
-  confirmRemove?: true | VeitDeleteConfirmConfig | ((session: AccountSession) => VeitDeleteConfirmConfig);
+  confirmRemove?: true | VeitRemoveConfirm | ((session: AccountSession) => VeitRemoveConfirm);
   /**
    * "Alle anderen abmelden" in the section head, with a confirmation; shown while another session is listed. The
    * handler may run on the client (sign out each other session), see `createRestAccountClient`.
@@ -148,12 +148,10 @@ export function VeitAccountSessionsSection({
   const [confirmOthers, setConfirmOthers] = useState(false);
   // The dialog closes before it calls onConfirm; the ref keeps the session for it.
   const pending = useRef<AccountSession | null>(null);
-  const defaultConfirm = (session: AccountSession): VeitDeleteConfirmConfig => ({
+  const defaultConfirm = (session: AccountSession): VeitRemoveConfirm => ({
     title: t.sessionRevokeTitle,
     message: veitAccountFormat(t.sessionRevokeMessage, { name: session.summary }),
     confirmLabel: revokeLabel,
-    cancelLabel: t.cancel,
-    destructive: true,
   });
   const confirmConfig =
     confirming && confirmRemove
@@ -247,18 +245,13 @@ export function VeitAccountSessionsSection({
         </ul>
       ) : null}
       {confirmRemove ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={confirmConfig !== null}
           onClose={() => setConfirming(null)}
           title={confirmConfig?.title ?? ''}
           message={confirmConfig?.message ?? ''}
           confirmLabel={confirmConfig?.confirmLabel ?? revokeLabel}
-          cancelLabel={confirmConfig?.cancelLabel || t.cancel}
-          destructive={confirmConfig?.destructive ?? true}
-          closeAriaLabel={confirmConfig?.closeAriaLabel}
-          backdropDismissLabel={confirmConfig?.backdropDismissLabel}
-          disabled={confirmConfig?.disabled}
-          blockBackdropClose={confirmConfig?.blockBackdropClose}
+          destructive
           onConfirm={async () => {
             const session = pending.current;
             pending.current = null;
@@ -267,13 +260,12 @@ export function VeitAccountSessionsSection({
         />
       ) : null}
       {onRevokeOthers ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={confirmOthers}
           onClose={() => setConfirmOthers(false)}
           title={t.sessionsRevokeOthersTitle}
           message={t.sessionsRevokeOthersMessage}
           confirmLabel={t.sessionsRevokeOthers}
-          cancelLabel={t.cancel}
           destructive
           onConfirm={async () => {
             await onRevokeOthers();

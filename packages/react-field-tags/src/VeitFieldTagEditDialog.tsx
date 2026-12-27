@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { FieldTag } from '@veit/field-tags';
-import {
-  VeitEditDialog,
-  bindDialogFormBaseline,
-  type VeitDeleteConfirmConfig,
-  type VeitDialogUnsavedConfirmOverride,
-  useResolvedVeitDialogUnsavedConfirm,
-} from '@veit/react-dialog';
+import { VeitPopup, type VeitRemoveConfirm } from '@veit/react-dialog';
 
 import { VeitFieldTagListEditor, flatDraftRowsEqual, nestedDraftRowsEqual } from './VeitFieldTagListEditor.js';
 import {
@@ -31,8 +25,7 @@ export type VeitFieldTagEditDialogProps =
       disabled?: boolean;
       defaultHex: string;
       strings: VeitFieldTagListStrings & VeitFieldTagEditDialogStrings;
-      deleteConfirm: (item: FlatTagDraft) => VeitDeleteConfirmConfig;
-      unsavedChangesConfirm?: VeitDialogUnsavedConfirmOverride;
+      deleteConfirm: (item: FlatTagDraft) => VeitRemoveConfirm;
       dialogTitle?: never;
     }
   | {
@@ -46,8 +39,7 @@ export type VeitFieldTagEditDialogProps =
       disabled?: boolean;
       defaultHex?: string;
       strings: VeitFieldTagListStrings & VeitFieldTagEditDialogStrings;
-      deleteConfirm: (item: NestedTagDraft) => VeitDeleteConfirmConfig;
-      unsavedChangesConfirm?: VeitDialogUnsavedConfirmOverride;
+      deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
     };
 
 export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
@@ -120,18 +112,6 @@ export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
     return !flatDraftRowsEqual(flatRows, flatBaseline, props.defaultHex);
   }, [flatBaseline, flatRows, isNested, nestedBaseline, nestedRows, props]);
 
-  const formBaseline = useMemo(
-    () =>
-      bindDialogFormBaseline(
-        () => (isNested ? nestedRows : flatRows),
-        (next) => {
-          if (isNested) setNestedBaseline(cloneNestedDraftRows(next as NestedTagDraft[]));
-          else setFlatBaseline(cloneFlatDraftRows(next as FlatTagDraft[]));
-        },
-      ),
-    [flatRows, isNested, nestedRows, props.defaultHex],
-  );
-
   const flushSave = useCallback(async () => {
     if (props.disabled || busy) return;
     setBusy(true);
@@ -159,32 +139,17 @@ export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
 
   const showEditor = !loading && !loadError;
   const canWrite = isNested ? !props.disabled : props.canWrite !== false;
-  const unsavedChangesConfirm = useResolvedVeitDialogUnsavedConfirm(props.unsavedChangesConfirm, 'edit');
 
   return (
-    <VeitEditDialog
-      historyMode="overlay"
+    <VeitPopup
       open={open}
       onClose={onClose}
       title={title}
-      closeAriaLabel={strings.close}
-      unsavedChangesConfirm={unsavedChangesConfirm}
-      variant="responsive"
       size="sm"
-      disabled={busy}
-      blockBackdropClose={busy}
-      footerProps={
-        showEditor && canWrite
-          ? {
-              onSave: flushSave,
-              busy,
-              dirty,
-              formBaseline,
-              cancelLabel: strings.cancel,
-              saveLabel: strings.save,
-            }
-          : { dismissOnly: true, busy: false, cancelLabel: strings.close }
-      }
+      dirty={dirty}
+      save={showEditor && canWrite ? { onSave: flushSave } : undefined}
+      error={localError}
+      busy={busy}
     >
       {loading ? (
         <div className="flex min-h-30 items-center justify-center gap-2 text-muted-foreground">
@@ -196,11 +161,6 @@ export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
         </p>
       ) : (
         <div className="space-y-3 text-sm">
-          {localError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {localError}
-            </p>
-          ) : null}
           {isNested ? (
             <VeitFieldTagListEditor
               mode="nested"
@@ -231,6 +191,6 @@ export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
           )}
         </div>
       )}
-    </VeitEditDialog>
+    </VeitPopup>
   );
 }

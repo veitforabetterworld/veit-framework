@@ -2,12 +2,10 @@ import { useCallback, useRef } from 'react';
 import type { RefObject } from 'react';
 import { isEntityDeepLinkId, type EntityDeepLinkId, type EntityDeepLinkIdMode } from './useEntityDeepLinkUrlSync.js';
 
-export { EntityDialogDismissBridge } from '../../react-dialog/src/VeitDialogPresets.js';
-
 /**
  * Einheitliches Schließen für Deep-Link-Entity-Dialoge:
  * - `onClose` (Browser-Zurück, X, Swipe): nur UI aufräumen, URL nicht anfassen
- * - `dismissEntity` (Speichern/Löschen): `history.back()` → popstate → `onClose`
+ * - `dismissEntity` (nach Speichern/Löschen): geht im Verlauf zurück, ohne Nachfrage → `onClose`
  */
 export function useEntityDialogClose(opts: {
   clearUi: () => void;

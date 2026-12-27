@@ -1,5 +1,12 @@
 # Änderungen
 
+## setup-translate.sh: Sprachmodell statt LibreTranslate
+
+**Brechend für direkte Aufrufer:** An 127.0.0.1:5005 antwortet jetzt Gemma 4 (llama.cpp, `POST /v1/chat/completions`) statt
+LibreTranslate (`POST /translate`). Texte übersetzt nur veit-konto, Apps rufen den Dienst nicht direkt auf. Braucht rund
+3 GB Arbeitsspeicher (meist Dateicache), solange übersetzt wird; `VEIT_TRANSLATE_LANGS` entfällt. Auf dem Host erneut ausführen, zusammen
+mit dem passenden veit-konto.
+
 ## Texte: keine doppelten, nur fertige Sprachen
 
 **Brechend für `typecheck` und pre-commit:** `check-i18n-texts.mjs` lehnt doppelte, unbenutzte und fehlende Texte ab. Die

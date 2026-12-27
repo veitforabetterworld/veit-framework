@@ -1,76 +1,104 @@
 #!/usr/bin/env bash
-# Eigener Übersetzungsdienst (LibreTranslate) auf dem Host einrichten (einmalig, idempotent, als root).
+# Eigener Übersetzungsdienst auf dem Host einrichten (einmalig, idempotent, als root): das Sprachmodell Gemma 4 E4B in
+# llama.cpp, nur auf der CPU. Es versteht Zusammenhang und Anrede deutlich besser als LibreTranslate, braucht dafür mehr
+# Speicher und Zeit (Pi 5: gut 10 Sekunden je Text).
 #
 #   sudo bash setup-translate.sh [<öffentlicher-hostname>]
 #
 # Läuft bei Bedarf: systemd lauscht an 127.0.0.1:5005 (veit-translate-proxy.socket) und startet den Docker-Container
-# `veit-translate` erst mit der ersten Anfrage; nach 15 Minuten ohne Anfrage hält er ihn wieder an. So belegen die
-# Modelle (bis 1,2 GB) nur Speicher, solange das Konto wirklich übersetzt. Der Container lädt nur die Sprachen der Apps
-# (VEIT_TRANSLATE_LANGS, Standard de,en,fr,es,it,pl,nl,cs) und hält die Modelle unter /srv/veit/translate/data.
-# Speicher und CPU sind begrenzt (2 Kerne mit niedrigem Gewicht, 1,2 GB). Während eines CI-Jobs (Sperre aus
+# `veit-translate` erst mit der ersten Anfrage; nach 15 Minuten ohne Anfrage hält er ihn wieder an. So belegt das Modell
+# (rund 3 GB, meist Dateicache) nur Speicher, solange das Konto wirklich übersetzt. Es liegt unter /srv/veit/translate/model.
+# Speicher und CPU sind begrenzt, und er startet erst, wenn genug Speicher frei ist. Während eines CI-Jobs (Sperre aus
 # setup-gh-runner.sh) startet er nicht, der Job-Hook hält ihn an (zusammen mit Builds hat er den Pi am 16.12. zum
 # Hängen gebracht); Anfragen warten dann auf das Ende des Jobs. Hält der Container aus irgendeinem Grund an, beendet sich
 # auch die Weiterleitung, und die nächste Anfrage startet beide neu. Dienste auf demselben Host (Konto) rufen ihn direkt
 # über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
 #   Authorization: Bearer <Schlüssel aus /etc/veit/translate.keys, eine Zeile je Nutzer>
-# (Hostname braucht einen DNS-Eintrag; ohne Argument nur lokal). API: POST /translate {q, source, target, format}
-# (https://libretranslate.com/docs), GET /languages.
+# (Hostname braucht einen DNS-Eintrag; ohne Argument nur lokal). API wie OpenAI: POST /v1/chat/completions, GET /health.
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "als root ausführen (sudo)" >&2; exit 1; }
 
-IMAGE=${VEIT_TRANSLATE_IMAGE:-libretranslate/libretranslate:v1.7.3}
-LANGS=${VEIT_TRANSLATE_LANGS:-de,en,fr,es,it,pl,nl,cs}
+IMAGE=${VEIT_TRANSLATE_IMAGE:-ghcr.io/ggml-org/llama.cpp@sha256:997afcc08f53e946733e60c3677171103c47cd0d588b68375f30eca3978a5647}
+# Gemma 4 E4B, 4 Bit (Docker Hub ai/gemma4:e4b-qat), 4,2 GB.
+MODEL_BLOB=df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3
+MODEL=gemma-4-e4b-it-qat-q4.gguf
 PORT=5005
 # Der Container selbst lauscht dahinter an 127.0.0.1:$BACKEND.
 BACKEND=5006
 IDLE=${VEIT_TRANSLATE_IDLE:-15min}
 CI_LOCK=/srv/gh-runner/.ci-job.lock
-DATA=/srv/veit/translate/data
+MODELS=/srv/veit/translate/model
+# Speicher (MB): Grenze des Containers und was vor dem Start frei sein muss.
+MEMORY=4096
+NEED=2500
+# Mehr Kerne schreiben auf dem Pi 5 nicht schneller, der Arbeitsspeicher bremst.
+THREADS=2
 KEYS=/etc/veit/translate.keys
 HOST=${1:-}
 
-install -d -m 0755 /srv/veit/translate "$DATA" /etc/veit
-# Modelle gehören dem Container-User (1032 im offiziellen Image).
-chown -R 1032:1032 "$DATA"
+install -d -m 0755 /srv/veit/translate "$MODELS" /etc/veit
 [ -f "$KEYS" ] || { umask 077; openssl rand -hex 24 > "$KEYS"; echo "Schlüssel angelegt: $KEYS"; }
 chmod 0600 "$KEYS"
 
+if [ ! -s "$MODELS/$MODEL" ]; then
+  echo "Lade das Sprachmodell (4,2 GB) ..."
+  token="$(curl -fsS "https://auth.docker.io/token?service=registry.docker.io&scope=repository:ai/gemma4:pull" | sed -E 's/.*"token":"([^"]+)".*/\1/')"
+  curl -fsSL --retry 3 -H "Authorization: Bearer $token" -o "$MODELS/$MODEL.part" "https://registry-1.docker.io/v2/ai/gemma4/blobs/sha256:$MODEL_BLOB"
+  echo "$MODEL_BLOB  $MODELS/$MODEL.part" | sha256sum -c --quiet
+  mv "$MODELS/$MODEL.part" "$MODELS/$MODEL"
+fi
+
 docker pull -q "$IMAGE" >/dev/null
-# Bestehenden Container ersetzen, wenn Image, Port oder Neustart-Regel nicht passen (früher: dauerhaft an :5005).
-if docker inspect veit-translate >/dev/null 2>&1; then
-  want="$IMAGE 127.0.0.1:$BACKEND no 2000000000 256"
-  have="$(docker inspect veit-translate --format '{{.Config.Image}} {{(index (index .HostConfig.PortBindings "5000/tcp") 0).HostIp}}:{{(index (index .HostConfig.PortBindings "5000/tcp") 0).HostPort}} {{.HostConfig.RestartPolicy.Name}} {{.HostConfig.NanoCpus}} {{.HostConfig.CpuShares}}' 2>/dev/null || true)"
-  if [ "$have" != "$want" ]; then systemctl stop veit-translate.service 2>/dev/null || true; docker rm -f veit-translate >/dev/null; fi
+# Der Container hält nichts fest (das Modell liegt auf dem Host): bei geänderten Einstellungen neu anlegen.
+WANT="$IMAGE $MODEL $BACKEND $MEMORY $THREADS v1"
+if docker inspect veit-translate >/dev/null 2>&1 && [ "$(docker inspect veit-translate --format '{{index .Config.Labels "veit.config"}}')" != "$WANT" ]; then
+  systemctl stop veit-translate-proxy.service veit-translate.service 2>/dev/null || true
+  docker rm -f veit-translate >/dev/null
 fi
 if ! docker inspect veit-translate >/dev/null 2>&1; then
-  # LT_UPDATE_MODELS=false: kein Abgleich mit dem Modell-Index bei jedem Start; fehlende Sprachen lädt er trotzdem.
-  docker create --name veit-translate --restart no \
-    -p 127.0.0.1:$BACKEND:5000 \
-    --memory 1200m --memory-swap 1200m --cpus 2 --cpu-shares 256 \
-    -v "$DATA":/home/libretranslate/.local \
-    -e LT_LOAD_ONLY="$LANGS" -e LT_UPDATE_MODELS=false -e LT_THREADS=1 \
-    -e LT_DISABLE_WEB_UI=true -e LT_CHAR_LIMIT=20000 -e LT_REQ_LIMIT=0 \
-    "$IMAGE" >/dev/null
-  echo "Container veit-translate angelegt (Modelle laden beim ersten Start einige Minuten)."
+  # Eine Anfrage nach der anderen (-np 1); der gemeinsame Anfang (Vorgaben je Sprache) bleibt zwischen Anfragen stehen.
+  # --no-repack: das Modell bleibt Dateicache, den der Host jederzeit zurückholen kann, statt 3 GB fest zu belegen
+  # (gemessen: gleich schnelles Schreiben, nur das Lesen der Texte dauert länger).
+  docker create --name veit-translate --restart no --label veit.config="$WANT" \
+    -p 127.0.0.1:$BACKEND:8080 \
+    --memory ${MEMORY}m --memory-swap ${MEMORY}m --cpus $THREADS --cpu-shares 128 \
+    --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+    -v "$MODELS":/models:ro \
+    "$IMAGE" -m "/models/$MODEL" --host 0.0.0.0 --port 8080 -c 6144 -np 1 -t $THREADS --cache-ram 0 --no-repack --no-webui --jinja >/dev/null
+  echo "Container veit-translate angelegt."
 fi
+
+WAIT=/usr/local/sbin/veit-translate-wait
+cat > "$WAIT" <<EOF
+#!/bin/sh
+# erzeugt von setup-translate.sh: erst starten, wenn kein CI-Job läuft und $NEED MB frei sind.
+while :; do
+  [ ! -e $CI_LOCK ] || flock $CI_LOCK true
+  free="\$(awk '/^MemAvailable/ {print int(\$2 / 1024)}' /proc/meminfo)"
+  [ "\$free" -lt $NEED ] || exit 0
+  echo "nur \$free MB frei, warte"
+  sleep 60
+done
+EOF
+chmod 0755 "$WAIT"
 
 # Start bei Bedarf: Socket -> Proxy (beendet sich nach $IDLE ohne Verbindung) -> Container (StopWhenUnneeded).
 cat > /etc/systemd/system/veit-translate.service <<EOF
 [Unit]
-Description=Übersetzungsdienst (LibreTranslate-Container, bei Bedarf)
+Description=Übersetzungsdienst (Sprachmodell im Container, bei Bedarf)
 Requires=docker.service
 After=docker.service
 StopWhenUnneeded=yes
 
 [Service]
-# Während eines CI-Jobs (Sperre aus setup-gh-runner.sh) auf dessen Ende warten. Kein ExecCondition: eine übersprungene
-# Unit gilt für die Weiterleitung als gestartet, sie liefe dann ohne Container weiter und lehnte alle Anfragen ab.
-ExecStartPre=/bin/sh -c '[ ! -e $CI_LOCK ] || flock -w 7200 $CI_LOCK true'
+# Wartet auf das Ende des CI-Jobs und auf freien Speicher. Warten statt Abbrechen: eine übersprungene Unit gilt für die
+# Weiterleitung als gestartet, eine gescheiterte legt nach mehreren Versuchen den Socket still.
+ExecStartPre=$WAIT
 ExecStart=/usr/bin/docker start -a veit-translate
-# Erst bereit melden, wenn die Modelle geladen sind; bis dahin hält systemd die Verbindung am Socket fest.
-ExecStartPost=/bin/sh -c 'for i in \$(seq 1 300); do curl -fsS -o /dev/null http://127.0.0.1:$BACKEND/languages && exit 0; sleep 1; done; exit 1'
+# Erst bereit melden, wenn das Modell geladen ist; bis dahin hält systemd die Verbindung am Socket fest.
+ExecStartPost=/bin/sh -c 'for i in \$(seq 1 300); do curl -fsS -o /dev/null http://127.0.0.1:$BACKEND/health && exit 0; sleep 1; done; exit 1'
 ExecStop=/usr/bin/docker stop -t 10 veit-translate
-TimeoutStartSec=7530
+TimeoutStartSec=infinity
 EOF
 cat > /etc/systemd/system/veit-translate-proxy.service <<EOF
 [Unit]
@@ -133,7 +161,7 @@ server {
     if (\$veit_translate_ok = 0) { return 401; }
     proxy_pass http://127.0.0.1:$PORT;
     proxy_set_header Host \$host;
-    proxy_read_timeout 300s;
+    proxy_read_timeout 1200s;
   }
 }
 NGINX
@@ -142,4 +170,4 @@ NGINX
   nginx -t && systemctl reload nginx
   [ -d "/etc/letsencrypt/live/$HOST" ] || echo "Zertifikat fehlt: certbot certonly --webroot -w /var/www/html -d $HOST, dann Skript erneut."
 fi
-echo "Übersetzungsdienst: http://127.0.0.1:$PORT (bei Bedarf, Leerlauf $IDLE, Sprachen $LANGS)"
+echo "Übersetzungsdienst: http://127.0.0.1:$PORT (bei Bedarf, Leerlauf $IDLE)"

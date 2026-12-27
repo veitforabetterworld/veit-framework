@@ -1,5 +1,18 @@
 # Änderungen
 
+## Texte: keine doppelten, nur fertige Sprachen
+
+**Brechend für `typecheck` und pre-commit:** `check-i18n-texts.mjs` lehnt doppelte, unbenutzte und fehlende Texte ab. Die
+pre-commit-Vorlage ruft es auf; in `typecheck` von `apps/web` neben `check-i18n-central.mjs` eintragen. Regeln für
+neue Texte: `docs/agent-rules/texte.md`, in der `CLAUDE.md` des Hosts mit `@veit-framework/docs/agent-rules/texte.md`.
+
+- `createVeitI18n({ aliases })`: Server-Codes und zusammengesetzte Schlüssel auf einen gemeinsamen Text zeigen lassen.
+- Die Sprachwahl bietet nur Sprachen an, die das Konto für die App als fertig meldet (`GET …/i18n/<app>`); `useI18n().locales`
+  ist diese Liste. `createVeitI18n` gibt `locales` nicht mehr außerhalb von React zurück. Braucht veit-konto mit der neuen
+  Route, sonst gibt es nur `de` und `en`.
+- `setup-translate.sh`: Nach einem CI-Job startet der Übersetzungsdienst wieder von selbst (die Weiterleitung lief ohne
+  Container weiter und lehnte alles ab). Auf dem Host erneut ausführen.
+
 ## @veit/groups: Nutzung offener Dienste ans Konto melden
 
 Nicht brechend. `createVeitGroupsClient(…).ensureUserGrant(sub)` (`POST /api/v1/service/users/:sub/grant`): das Konto

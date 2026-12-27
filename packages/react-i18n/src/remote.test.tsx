@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { VEIT_LOCALE_STORAGE_KEY } from './core.js';
+import { VEIT_LOCALES, VEIT_LOCALE_STORAGE_KEY } from './core.js';
 import { createVeitI18n } from './createVeitI18n.js';
 import { flattenVeitCatalog } from './flatten.js';
 import { VEIT_I18N_LOAD_TIMEOUT_MS, veitI18nCacheKey } from './remote.js';
@@ -17,6 +17,11 @@ function mockFetch(replies: Record<string, Reply>, { pending = false } = {}) {
   const calls: { url: string; ifNoneMatch: string | null }[] = [];
   const waiting: (() => void)[] = [];
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
+    // Liste der Sprachen: alle fertig, wenn der Test nichts anderes sagt; zählt nicht zu den Abrufen.
+    if (/\/i18n\/[^/]+$/.test(url)) {
+      const list = replies[url] ?? { status: 200, body: { locales: VEIT_LOCALES } };
+      return new Response(JSON.stringify(list.body ?? {}), { status: list.status });
+    }
     const headers = new Headers(init?.headers);
     calls.push({ url, ifNoneMatch: headers.get('If-None-Match') });
     if (pending) await new Promise<void>((resolve) => waiting.push(resolve));
@@ -236,5 +241,46 @@ describe('Textdienst', () => {
 
   it('ohne app: Fehler beim Aufruf', () => {
     expect(() => createVeitI18n({ app: '', catalogs: { de, en } })).toThrow(/app/);
+  });
+
+  it('bietet nur fertige Sprachen an und merkt sie sich', async () => {
+    localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'fr');
+    mockFetch({ [`${SERVICE}/wahl`]: { status: 200, body: { locales: ['es', 'xx'] } } });
+    const i18n = make('wahl');
+    let offered: readonly string[] = [];
+    const Locales = () => {
+      offered = i18n.useI18n().locales;
+      return null;
+    };
+    render(
+      <i18n.I18nProvider>
+        <Locales />
+        <Probe i18n={i18n} />
+      </i18n.I18nProvider>,
+    );
+    await flush();
+    expect(offered).toEqual(['de', 'en', 'es']);
+    // Französisch gibt es hier nicht: Browsersprache Englisch; die Wahl bleibt für andere Apps gespeichert.
+    expect(screen.getByTestId('locale').textContent).toBe('en');
+    expect(localStorage.getItem(VEIT_LOCALE_STORAGE_KEY)).toBe('fr');
+    expect(localStorage.getItem('veit-i18n:wahl:locales')).toBe('["de","en","es"]');
+  });
+
+  it('ohne Antwort: de, en und Sprachen, deren Texte schon da sind', async () => {
+    localStorage.setItem(veitI18nCacheKey('ohne-antwort', 'it'), JSON.stringify({ version: '1', messages: { bye: 'Ciao' } }));
+    mockFetch({ [`${SERVICE}/ohne-antwort`]: { status: 404 } });
+    const i18n = make('ohne-antwort');
+    let offered: readonly string[] = [];
+    const Locales = () => {
+      offered = i18n.useI18n().locales;
+      return null;
+    };
+    render(
+      <i18n.I18nProvider>
+        <Locales />
+      </i18n.I18nProvider>,
+    );
+    await flush();
+    expect(offered).toEqual(['de', 'en', 'it']);
   });
 });

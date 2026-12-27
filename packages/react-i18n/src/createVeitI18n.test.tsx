@@ -57,16 +57,7 @@ describe('createVeitI18n', () => {
     expect(document.documentElement.lang).toBe('en');
     const select = screen.getByRole('combobox');
     expect(select.getAttribute('aria-label')).toBe('Language');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Deutsch',
-      'English',
-      'Français',
-      'Español',
-      'Italiano',
-      'Polski',
-      'Nederlands',
-      'Čeština',
-    ]);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Deutsch', 'English']);
     fireEvent.change(select, { target: { value: 'de' } });
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(screen.getByTestId('number').textContent).toBe('1,25');
@@ -143,6 +134,15 @@ describe('createVeitI18n', () => {
     const lamp = lang === 'de' ? 'Lampe fehlt.' : 'Lamp missing.';
     expect(errorText({ code: 'lamp.not_found' })).toBe(lamp);
     expect(errorText({ code: 'validation', fields: ['name'] })).toMatch(/Name\.$/);
+  });
+});
+
+describe('Verweise', () => {
+  it('Code → gemeinsamer Text; unbekanntes Ziel ist ein Fehler', () => {
+    const shared = createVeitI18n({ app: 'verweise', catalogs: { de: { gone: 'Weg.' } as Record<string, string>, en: { gone: 'Gone.' } }, aliases: { 'lamp.not_found': 'gone' }, serviceUrl: null });
+    expect(shared.tr('lamp.not_found')).toBe(shared.tr('gone'));
+    expect(shared.tr('gone')).not.toBe('');
+    expect(() => createVeitI18n({ app: 'verweise', catalogs: { de, en }, aliases: { a: 'nope' }, serviceUrl: null })).toThrow(/nope/);
   });
 });
 

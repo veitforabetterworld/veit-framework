@@ -38,7 +38,7 @@ Alte Keys der Apps (`tracker-locale`, `hwd-locale`, …) übernimmt der Provider
 import { createVeitI18n, VeitLocaleSwitch, veitErrorText, getActiveLocale } from '@veit/react-i18n';
 ```
 
-### `createVeitI18n({ app, catalogs: { de, en }, legacyStorageKeys?, serviceUrl? })`
+### `createVeitI18n({ app, catalogs: { de, en }, aliases?, legacyStorageKeys?, serviceUrl? })`
 
 Einmal im Host, `src/i18n/index.ts`:
 
@@ -56,6 +56,8 @@ export const { I18nProvider, useI18n, tr, trFormat, errorTexts, getActiveLocale,
 
 - **`app`** (Pflicht): Kennung beim Textdienst, `key` aus `veit-konto/config/services.json`.
 - **`catalogs`**: flach. Verschachtelte JSON-Kataloge vorher mit `flattenVeitCatalog` flach machen. Kataloge mit `string`-Schlüsseln (viele dynamische Schlüssel) gehen auch; `t` nimmt dann jeden String.
+- **`aliases`**: zusammengelegte Texte, `{ 'map.layer_not_found': 'common.msg_not_found' }`: Server-Codes und zusammengesetzte Schlüssel → Schlüssel im Katalog. Feste Aufrufe nehmen gleich den gemeinsamen Schlüssel.
+- **Angebotene Sprachen**: `de`, `en` und jede, die der Textdienst für diese App als fertig meldet (`GET <serviceUrl>/<app>`, Cache `veit-i18n:<app>:locales`). Eine Sprache, die einmal fertig war, bleibt in der Auswahl; neue Texte erscheinen bis zur Übersetzung auf Englisch. Ohne Antwort und Cache `de`, `en` und Sprachen, deren Texte der Browser schon hat.
 - **`serviceUrl`**: Standard `https://account.plenivo.de/api/v1/i18n`; `null` nur für Tests (dann gibt es nur `de`/`en`).
 - **`<I18nProvider accountLocale?>`** einmal außen um die App, **innerhalb** des `AuthProvider` (sonst kennt er die Kontosprache nicht). `accountLocale` nur, wenn die App keinen `AuthProvider` hat oder die Kontosprache anders kennt (Plenivo: `preferred_locale` aus dem eigenen `useAuth`). Er zeigt die Ladeanzeige, solange eine nicht gebündelte Sprache ohne Cache lädt; die App wird erst danach gerendert.
 - **`useI18n()`** → `{ locale, locales, setLocale, baseLocale, t, tf, formatTime, formatDate, formatNumber }`. `t(key)` ist auf die Schlüssel des de-Katalogs typisiert, `tf(key, { name })` füllt `{name}`/`{{name}}`. Formatierung über `@veit/intl` mit der gewählten Sprache (auch `fr`, `pl`, …). `baseLocale` (`'de' | 'en'`) für Framework-Komponenten, deren Texte es nur auf Deutsch und Englisch gibt.
@@ -79,7 +81,7 @@ export { veitErrorDetail as errorDetail } from '@veit/react-i18n';
 <VeitHeaderBar actions={<><VeitThemeSwitch locale={locale} /><VeitLocaleSwitch />{/* Konto */}</>} … />
 ```
 
-Sieht aus wie ein Knopf (`VeitButton`-Klassen, Standard `ghost`/`sm`) mit dem Kürzel der gewählten Sprache („DE“) und öffnet die Auswahl des Systems (natives `<select>`): alle Sprachen in ihrer eigenen Sprache („Français“, „Čeština“, Namen in `VEIT_LOCALE_NAMES`), auf dem Handy als Liste des Betriebssystems, mit Tastatur und Screenreader bedienbar („Sprache“). Im Hamburger der Kopfzeile ist es eine Zeile „Sprache“ mit der Auswahl; nach der Wahl schließt das Menü. Props: `onChange?(locale)` (nach dem Umschalten, z. B. im Konto speichern), `size`, `variant`, `className`. Projekte ohne `VeitAppHeader` setzen ihn rechts nach dem Theme-Schalter, vor das Konto.
+Sieht aus wie ein Knopf (`VeitButton`-Klassen, Standard `ghost`/`sm`) mit dem Kürzel der gewählten Sprache („DE“) und öffnet die Auswahl des Systems (natives `<select>`): die angebotenen Sprachen in ihrer eigenen Sprache („Français“, „Čeština“, Namen in `VEIT_LOCALE_NAMES`), auf dem Handy als Liste des Betriebssystems, mit Tastatur und Screenreader bedienbar („Sprache“). Im Hamburger der Kopfzeile ist es eine Zeile „Sprache“ mit der Auswahl; nach der Wahl schließt das Menü. Props: `onChange?(locale)` (nach dem Umschalten, z. B. im Konto speichern), `size`, `variant`, `className`. Projekte ohne `VeitAppHeader` setzen ihn rechts nach dem Theme-Schalter, vor das Konto.
 
 ### `veitErrorText(error, { code?, field?, locale? })`, `veitErrorDetail(error)`
 
@@ -120,7 +122,7 @@ export const { I18nProvider, useI18n, tr, trFormat } = createVeitI18n({ app: 'pl
 4. `errors.ts` auf `errorTexts({ codes, fields })` umstellen.
 5. Server: `@veit/oidc-client` übernimmt `locale` von selbst; `AUTH_SCHEMA_SQL` legt `users.locale` an. Eigene `mapUser` im Web-Client müssen `locale` durchreichen.
 6. Deploy: `i18n-app: <key>` im Deploy-Workflow und Secret `VEIT_I18N_SYNC_KEY` (siehe [docs/deploy-release.md](../../docs/deploy-release.md#texte-an-das-konto-melden)).
-7. Prüfung: `node ../../veit-framework/scripts/check-i18n-central.mjs --src src` in `typecheck` von `apps/web`, dazu der pre-commit-Hook (siehe [docs/i18n.md](../../docs/i18n.md)).
+7. Prüfung: `node ../../veit-framework/scripts/check-i18n-central.mjs --src src` und `check-i18n-texts.mjs` in `typecheck` von `apps/web`, dazu der pre-commit-Hook (siehe [docs/i18n.md](../../docs/i18n.md)).
 
 ## Tests
 

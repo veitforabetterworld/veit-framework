@@ -1,3 +1,5 @@
+import { VEIT_LOCALES, isVeitBundledLocale, matchVeitLocale, type VeitLocale } from './core.js';
+
 /**
  * Texte vom Textdienst im Konto (`GET <serviceUrl>/<app>/<locale>` → `{ version, messages }`): für `de`/`en` die
  * Überschreibungen aus der Pflege, für die übrigen Sprachen alle Übersetzungen. Ohne React, eine Instanz je App.
@@ -27,6 +29,14 @@ export type VeitI18nRemote = {
   prime: (locale: string) => void;
   /** Cache lesen und einmal je Seitenaufruf im Hintergrund abrufen. */
   load: (locale: string) => void;
+  /**
+   * Sprachen, in denen es die App gibt: `de`, `en` und jede, die der Textdienst als übersetzt meldet
+   * (`GET <serviceUrl>/<app>`). Bis zur ersten Antwort alle (`known: false`); ohne Antwort und Cache
+   * `de`, `en` und Sprachen, deren Texte dieser Browser schon hat.
+   */
+  locales: () => { list: readonly VeitLocale[]; known: boolean };
+  /** Cache lesen und die Sprachen einmal je Seitenaufruf abrufen. */
+  loadLocales: () => void;
   subscribe: (listener: () => void) => () => void;
   /** Zähler, der bei jeder Änderung steigt (für `useSyncExternalStore`). */
   revision: () => number;
@@ -35,6 +45,20 @@ export type VeitI18nRemote = {
 /** localStorage-Key des Caches. */
 export function veitI18nCacheKey(app: string, locale: string): string {
   return `veit-i18n:${app}:${locale}`;
+}
+
+/** localStorage-Key der angebotenen Sprachen. */
+export function veitI18nLocalesCacheKey(app: string): string {
+  return `veit-i18n:${app}:locales`;
+}
+
+const BUNDLED = VEIT_LOCALES.filter((locale) => isVeitBundledLocale(locale));
+
+/** Angebotene Sprachen aus einer Antwort, in der Reihenfolge von `VEIT_LOCALES`; `de` und `en` immer. */
+function parseLocales(raw: unknown): readonly VeitLocale[] | null {
+  if (!Array.isArray(raw)) return null;
+  const found = new Set(raw.map((value) => (typeof value === 'string' ? matchVeitLocale(value, VEIT_LOCALES) : null)));
+  return VEIT_LOCALES.filter((locale) => isVeitBundledLocale(locale) || found.has(locale));
 }
 
 function storage(): Storage | null {
@@ -70,10 +94,49 @@ export function createVeitI18nRemote({ app, serviceUrl }: { app: string; service
   const failed = new Set<string>();
   const listeners = new Set<() => void>();
   let revision = 0;
+  let offered: { list: readonly VeitLocale[]; known: boolean } = serviceUrl ? { list: VEIT_LOCALES, known: false } : { list: BUNDLED, known: true };
+  let localesRequested = false;
 
   const notify = () => {
     revision += 1;
     for (const listener of listeners) listener();
+  };
+
+  const offer = (list: readonly VeitLocale[]) => {
+    if (offered.known && offered.list.join() === list.join()) return;
+    offered = { list, known: true };
+    notify();
+  };
+
+  try {
+    const cached = serviceUrl ? parseLocales(JSON.parse(storage()?.getItem(veitI18nLocalesCacheKey(app)) ?? 'null')) : null;
+    if (cached) offered = { list: cached, known: true };
+  } catch {
+    /* kaputter Cache: wie keiner */
+  }
+
+  const hasTexts = (locale: string) => {
+    prime(locale);
+    return entries.has(locale);
+  };
+
+  const fetchLocales = async () => {
+    if (!serviceUrl) return;
+    try {
+      if (typeof fetch !== 'function') throw new Error('no fetch'); // i18n-ignore: nur intern
+      const response = await fetch(`${serviceUrl.replace(/\/+$/, '')}/${encodeURIComponent(app)}`, { headers: { Accept: 'application/json' } });
+      const list = response.ok ? parseLocales(((await response.json()) as { locales?: unknown } | null)?.locales) : null;
+      if (!list) throw new Error('no locales'); // i18n-ignore: nur intern
+      try {
+        storage()?.setItem(veitI18nLocalesCacheKey(app), JSON.stringify(list));
+      } catch {
+        /* Speicher voll oder gesperrt */
+      }
+      offer(list);
+    } catch {
+      // Ohne Antwort bleibt jede Sprache, deren Texte schon da sind.
+      if (!offered.known) offer(VEIT_LOCALES.filter((locale) => isVeitBundledLocale(locale) || hasTexts(locale)));
+    }
   };
 
   const prime = (locale: string) => {
@@ -142,6 +205,12 @@ export function createVeitI18nRemote({ app, serviceUrl }: { app: string; service
       if (requested.has(locale)) return;
       requested.add(locale);
       void fetchLocale(locale);
+    },
+    locales: () => offered,
+    loadLocales: () => {
+      if (localesRequested) return;
+      localesRequested = true;
+      void fetchLocales();
     },
     subscribe: (listener) => {
       listeners.add(listener);

@@ -77,6 +77,7 @@ Layouts messen ihren Container, nicht den Viewport: Flächen über die Container
 | `check-i18n-literals.mjs` | kein Text in Komponenten, alles aus den Sprachdateien (Wurzeln, Ignore-Marker, Ausnahmen per Flag) |
 | `check-i18n-hardcodes.mjs` | kein hartes Locale wie `de-DE`, gleiche Schlüssel in allen Sprachdateien |
 | `check-i18n-central.mjs` | Sprache und Texte nur über `@veit/react-i18n`: kein `/locales`-Abruf, kein eigener Sprach-Context/-Provider, Kataloge nur in `src/i18n`, `createVeitI18n` mit `app`, nie Schlüssel als Text; Ausnahme `i18n-central-ignore`; pre-commit-Vorlage `git-hooks/pre-commit`, siehe [docs/i18n.md](docs/i18n.md) |
+| `check-i18n-texts.mjs` | keine doppelten, unbenutzten oder fehlenden Texte in den Katalogen der App; pre-commit-Vorlage und `typecheck`, siehe [docs/i18n.md](docs/i18n.md#keine-doppelten-unbenutzten-oder-fehlenden-texte-check-i18n-textsmjs) |
 | `i18n-sync.mjs` | Quelltexte de/en an den Textdienst im Konto melden (Deploy-Workflow, Input `i18n-app`), siehe [docs/deploy-release.md](docs/deploy-release.md#texte-an-das-konto-melden) |
 | `check-theme-logic.mjs` | keine eigene Theme-Logik im Projekt (`prefers-color-scheme`, `data-theme`/`color-scheme`/`theme-color` per JS); Warnung, mit `--strict` Fehler |
 | `check-sheet-dismiss.mjs` | jedes `VeitSheetDialog` hat `dismissRef` |

@@ -35,8 +35,11 @@ describe('core', () => {
   });
 
   it('Start: Tab vor Browser-Speicher vor Browser-Sprache vor erster Sprache', () => {
-    setBrowser(['fr-FR']);
+    setBrowser(['ja']);
     expect(initialVeitLocale(LOCALES)).toBe('de');
+    // Französisch gibt es bei uns, nur nicht in dieser App: Englisch.
+    setBrowser(['fr-FR']);
+    expect(initialVeitLocale(LOCALES)).toBe('en');
     setBrowser(['fr-FR', 'en-GB']);
     expect(initialVeitLocale(LOCALES)).toBe('en');
     localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'de');

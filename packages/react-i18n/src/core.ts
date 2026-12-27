@@ -163,9 +163,15 @@ export function storeVeitSessionLocale(locale: string | null): void {
   write('sessionStorage', VEIT_LOCALE_SESSION_KEY, locale);
 }
 
-/** Sprache beim Start: Wahl im Tab, sonst gespeicherte Wahl, sonst Browser, sonst die erste Sprache. */
+/**
+ * Sprache beim Start: Wahl im Tab, sonst gespeicherte Wahl, sonst Browser, sonst die erste Sprache. Wer eine Sprache
+ * eingestellt hat, die es in dieser App (noch) nicht gibt, bekommt Englisch statt Deutsch.
+ */
 export function initialVeitLocale<L extends string>(locales: readonly L[]): L {
-  return readVeitSessionLocale(locales) ?? readVeitStoredLocale(locales) ?? browserVeitLocale(locales) ?? locales[0]!;
+  const match = readVeitSessionLocale(locales) ?? readVeitStoredLocale(locales) ?? browserVeitLocale(locales);
+  if (match) return match;
+  const wanted = readVeitStoredLocale(VEIT_LOCALES) ?? browserVeitLocale(VEIT_LOCALES);
+  return (wanted && matchVeitLocale('en', locales)) || locales[0]!;
 }
 
 /** Nächste Sprache für den Schalter (bei zwei Sprachen: die andere). */

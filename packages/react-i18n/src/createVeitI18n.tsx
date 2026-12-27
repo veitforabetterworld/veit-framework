@@ -11,6 +11,7 @@ import { VeitLocaleProvider, useVeitLocale, type VeitLocaleProviderProps } from 
 export type VeitI18nApi<K extends string> = {
   /** Gewählte Sprache. */
   locale: VeitLocale;
+  /** Sprachen, in denen es die App gibt (`de`, `en` und die fertig übersetzten). */
   locales: readonly VeitLocale[];
   setLocale: (locale: VeitLocale) => void;
   /** Sprache für Framework-Komponenten, die nur `de`/`en` kennen (`locale`-Props): `de` oder `en`. */
@@ -34,6 +35,11 @@ export type VeitI18nOptions<K extends string> = {
    * JSON-Kataloge vorher mit `flattenVeitCatalog` flach machen.
    */
   catalogs: { de: Record<K, string>; en: NoInfer<Record<K, string>> };
+  /**
+   * Zusammengelegte Texte: Schlüssel oder Server-Code → Schlüssel im Katalog. Für Codes, die der Server meldet oder
+   * gespeichert hat, und für zusammengesetzte Schlüssel; feste Aufrufe nehmen gleich den gemeinsamen Schlüssel.
+   */
+  aliases?: Readonly<Record<string, string>>;
   /** Alte localStorage-Keys der App (z. B. `['tracker-locale']`), werden einmal nach `veit-locale` übernommen. */
   legacyStorageKeys?: readonly string[];
   /** Textdienst; Standard `https://account.plenivo.de/api/v1/i18n`. `null`: nur die gebündelten Texte (Tests). */
@@ -62,11 +68,13 @@ function isDev(): boolean {
  * Texte: gewählte Sprache → `en` → `de`; ein fehlender Text ist leer, nie der Schlüssel (in der Entwicklung einmal
  * `console.error` je Schlüssel).
  */
-export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageKeys, serviceUrl = VEIT_I18N_SERVICE_URL }: VeitI18nOptions<K>) {
+export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, legacyStorageKeys, serviceUrl = VEIT_I18N_SERVICE_URL }: VeitI18nOptions<K>) {
   if (typeof app !== 'string' || !app.trim()) throw new Error('createVeitI18n needs app'); // i18n-ignore: Entwicklerfehler
-  const locales = VEIT_LOCALES;
   const remote = createVeitI18nRemote({ app, serviceUrl });
   const bundled: Record<'de' | 'en', Record<string, string>> = { de: catalogs.de, en: catalogs.en };
+  for (const [from, to] of Object.entries(aliases)) {
+    if (!(to in bundled.de)) throw new Error(`createVeitI18n: alias ${from} points to unknown key ${to}`); // i18n-ignore: Entwicklerfehler
+  }
   const I18nContext = createContext<VeitI18nApi<K> | null>(null);
   const reported = new Set<string>();
   /** Sprache, deren Texte gerade zu sehen sind (setzt der Provider beim Rendern); `null` vor dem ersten Rendern. */
@@ -79,7 +87,8 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
   }
 
   /** Rückfallkette Sprache → en → de; danach der (leere) de-Text oder ''. Nie der Schlüssel. */
-  function lookup(locale: VeitLocale, key: string): string {
+  function lookup(locale: VeitLocale, requested: string): string {
+    const key = (Object.hasOwn(aliases, requested) ? aliases[requested] : undefined) ?? requested;
     for (const candidate of [locale, 'en', 'de'] as const) {
       const text = own(candidate, key);
       if (text !== undefined) return text;
@@ -94,7 +103,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
   }
 
   function Inner({ children }: { children: ReactNode }) {
-    const { locale, setLocale } = useVeitLocale<VeitLocale>();
+    const { locale, locales, setLocale } = useVeitLocale<VeitLocale>();
     const revision = useSyncExternalStore(remote.subscribe, remote.revision, remote.revision);
     // Cache vor dem ersten Bild lesen: mit Cache erscheint die Sprache sofort, ohne Ladeanzeige.
     remote.prime(locale);
@@ -136,7 +145,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
         formatNumber: (value, digits = 1) => formatDecimalNumber(locale, value, { maximumFractionDigits: digits }),
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps -- revision: neue Texte vom Textdienst
-    }, [locale, textLocale, setLocale, revision]);
+    }, [locale, locales, textLocale, setLocale, revision]);
 
     if (!textLocale) {
       // Erster Start in einer Sprache ohne Cache: kurz warten statt Schlüssel oder eine andere Sprache zu zeigen.
@@ -164,8 +173,13 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
    * Apps, die die Kontosprache anders kennen (eigene Nutzerverwaltung, veit-konto).
    */
   function I18nProvider({ children, accountLocale }: { children: ReactNode } & Pick<VeitLocaleProviderProps<VeitLocale>, 'accountLocale'>) {
+    // Nur Sprachen anbieten, in die die App übersetzt ist.
+    const { list } = useSyncExternalStore(remote.subscribe, remote.locales, remote.locales);
+    useEffect(() => {
+      remote.loadLocales();
+    }, []);
     return (
-      <VeitLocaleProvider locales={locales} legacyStorageKeys={legacyStorageKeys} accountLocale={accountLocale}>
+      <VeitLocaleProvider locales={list} legacyStorageKeys={legacyStorageKeys} accountLocale={accountLocale}>
         <Inner>{children}</Inner>
       </VeitLocaleProvider>
     );
@@ -179,7 +193,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
 
   /** Sprache der sichtbaren Texte für Code außerhalb von Komponenten. */
   function textLocaleNow(): VeitLocale {
-    return shownLocale ?? matchVeitLocale(getActiveLocale(), locales) ?? 'de';
+    return shownLocale ?? matchVeitLocale(getActiveLocale(), VEIT_LOCALES) ?? 'de';
   }
 
   /** Text in der aktiven Sprache für Code außerhalb von Komponenten (Formatierer, Karten, Fehlertexte). */
@@ -216,9 +230,8 @@ export function createVeitI18n<K extends string>({ app, catalogs, legacyStorageK
     tr,
     trFormat,
     errorTexts,
-    locales,
     /** Gewählte Sprache, typisiert auf `VEIT_LOCALES` (für Formatierer außerhalb von Komponenten). */
-    getActiveLocale: () => (matchVeitLocale(getActiveLocale(), locales) ?? 'de') as VeitLocale,
+    getActiveLocale: () => (matchVeitLocale(getActiveLocale(), VEIT_LOCALES) ?? 'de') as VeitLocale,
     /** Sprache für Framework-Texte, die es nur auf `de`/`en` gibt (z. B. `VeitThemeSwitch locale`). */
     getBaseLocale: () => veitBaseLocale(textLocaleNow()),
   };

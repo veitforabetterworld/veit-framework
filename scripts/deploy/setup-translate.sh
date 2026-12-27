@@ -9,8 +9,9 @@
 # (VEIT_TRANSLATE_LANGS, Standard de,en,fr,es,it,pl,nl,cs) und hält die Modelle unter /srv/veit/translate/data.
 # Speicher und CPU sind begrenzt (2 Kerne mit niedrigem Gewicht, 1,2 GB). Während eines CI-Jobs (Sperre aus
 # setup-gh-runner.sh) startet er nicht, der Job-Hook hält ihn an (zusammen mit Builds hat er den Pi am 16.12. zum
-# Hängen gebracht); Anfragen scheitern dann sofort, das Konto versucht es später wieder. Dienste auf demselben Host
-# (Konto) rufen ihn direkt über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
+# Hängen gebracht); Anfragen warten dann auf das Ende des Jobs. Hält der Container aus irgendeinem Grund an, beendet sich
+# auch die Weiterleitung, und die nächste Anfrage startet beide neu. Dienste auf demselben Host (Konto) rufen ihn direkt
+# über 127.0.0.1 auf. Für andere Server: nginx-vhost <hostname> mit TLS und Pflicht-Header
 #   Authorization: Bearer <Schlüssel aus /etc/veit/translate.keys, eine Zeile je Nutzer>
 # (Hostname braucht einen DNS-Eintrag; ohne Argument nur lokal). API: POST /translate {q, source, target, format}
 # (https://libretranslate.com/docs), GET /languages.
@@ -62,18 +63,21 @@ After=docker.service
 StopWhenUnneeded=yes
 
 [Service]
-# Nicht während eines CI-Jobs starten (Sperre aus setup-gh-runner.sh).
-ExecCondition=/bin/sh -c '[ ! -e $CI_LOCK ] || flock -n $CI_LOCK true'
+# Während eines CI-Jobs (Sperre aus setup-gh-runner.sh) auf dessen Ende warten. Kein ExecCondition: eine übersprungene
+# Unit gilt für die Weiterleitung als gestartet, sie liefe dann ohne Container weiter und lehnte alle Anfragen ab.
+ExecStartPre=/bin/sh -c '[ ! -e $CI_LOCK ] || flock -w 7200 $CI_LOCK true'
 ExecStart=/usr/bin/docker start -a veit-translate
 # Erst bereit melden, wenn die Modelle geladen sind; bis dahin hält systemd die Verbindung am Socket fest.
 ExecStartPost=/bin/sh -c 'for i in \$(seq 1 300); do curl -fsS -o /dev/null http://127.0.0.1:$BACKEND/languages && exit 0; sleep 1; done; exit 1'
 ExecStop=/usr/bin/docker stop -t 10 veit-translate
-TimeoutStartSec=330
+TimeoutStartSec=7530
 EOF
 cat > /etc/systemd/system/veit-translate-proxy.service <<EOF
 [Unit]
 Description=Übersetzungsdienst: Weiterleitung an den Container (beendet sich nach $IDLE Leerlauf)
-Requires=veit-translate.service veit-translate-proxy.socket
+# BindsTo statt Requires: hält der CI-Hook den Container an, muss auch die Weiterleitung enden, sonst startet ihn nichts mehr.
+BindsTo=veit-translate.service
+Requires=veit-translate-proxy.socket
 After=veit-translate.service veit-translate-proxy.socket
 
 [Service]

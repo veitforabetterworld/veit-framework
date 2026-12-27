@@ -160,6 +160,9 @@ echo "CI-Sperre nach ${waited}s erhalten"
 if docker ps -q -f name=^veit-translate$ 2>/dev/null | grep -q .; then
   docker stop -t 10 veit-translate >/dev/null 2>&1 && echo "Übersetzungsdienst angehalten"
 fi
+# Der Runner löscht Service-Container (Postgres) ohne ihre Volumes, rund 60 MB je Lauf. Unter der Sperre läuft kein anderer
+# Job; ohne --all trifft es nur namenlose Volumes ohne Container.
+docker volume prune -f >/dev/null 2>&1 || true
 exit 0
 EOF
 cat > "$HOOK_DIR/job-completed.sh" <<'EOF'

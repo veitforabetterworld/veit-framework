@@ -17,7 +17,7 @@ export type UseVeitGeolocationOptions = {
   watch?: boolean;
   /** Beim Beobachten grob statt genau (Netz statt GPS). */
   lowAccuracy?: boolean;
-  /** Kompassrichtung des Geräts mitlesen (`deviceorientation`). Standard `false`. */
+  /** Kompassrichtung des Geräts mitlesen (`deviceorientation`, auf Android `deviceorientationabsolute`). Standard `false`. */
   heading?: boolean;
   /** Updates verwerfen, solange z. B. ein Marker gezogen wird. */
   paused?: boolean;
@@ -102,13 +102,21 @@ export function useVeitGeolocation(options: UseVeitGeolocationOptions = {}): Vei
       if (pausedRef.current) return;
       const now = Date.now();
       if (now - last < VEIT_HEADING_THROTTLE_MS) return;
-      const next = veitHeadingFromOrientation(event as DeviceOrientationEvent & { webkitCompassHeading?: number });
+      const next = veitHeadingFromOrientation(
+        event as DeviceOrientationEvent & { webkitCompassHeading?: number },
+        window.screen?.orientation?.angle ?? 0,
+      );
       if (next == null) return;
       last = now;
       setCompass(next);
     };
+    // Chrome auf Android meldet Nord nur über `deviceorientationabsolute`, iOS nur über `deviceorientation`.
+    window.addEventListener('deviceorientationabsolute', onOrientation as EventListener);
     window.addEventListener('deviceorientation', onOrientation);
-    return () => window.removeEventListener('deviceorientation', onOrientation);
+    return () => {
+      window.removeEventListener('deviceorientationabsolute', onOrientation as EventListener);
+      window.removeEventListener('deviceorientation', onOrientation);
+    };
   }, [withHeading]);
 
   const clear = useCallback(() => setPosition(null), []);

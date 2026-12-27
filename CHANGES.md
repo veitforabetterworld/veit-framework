@@ -13,6 +13,13 @@ neue Texte: `docs/agent-rules/texte.md`, in der `CLAUDE.md` des Hosts mit `@veit
 - `setup-translate.sh`: Nach einem CI-Job startet der Übersetzungsdienst wieder von selbst (die Weiterleitung lief ohne
   Container weiter und lehnte alles ab). Auf dem Host erneut ausführen.
 
+## @veit/react-map: Kompass zeigt auf Android nach Norden
+
+`useVeitGeolocation({ heading: true })` liest zusätzlich `deviceorientationabsolute`; `alpha` ohne Nordbezug
+(`absolute: false`, Chrome auf Android) wird verworfen statt als Himmelsrichtung ausgegeben. Der Bildschirmwinkel
+(Querformat) ist eingerechnet. `veitHeadingFromOrientation(event, screenAngle?)` liefert ohne `absolute` und ohne
+`webkitCompassHeading` jetzt `null`.
+
 ## @veit/groups: Nutzung offener Dienste ans Konto melden
 
 Nicht brechend. `createVeitGroupsClient(…).ensureUserGrant(sub)` (`POST /api/v1/service/users/:sub/grant`): das Konto

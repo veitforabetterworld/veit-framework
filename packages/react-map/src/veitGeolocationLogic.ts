@@ -131,15 +131,21 @@ export async function requestVeitGeolocation(
 }
 
 /**
- * Kompassrichtung (0 = Nord, im Uhrzeigersinn) aus einem `deviceorientation`-Ereignis. iOS liefert
- * `webkitCompassHeading`, andere Browser `alpha` gegen den Uhrzeigersinn.
+ * Kompassrichtung der Bildschirm-Oberkante (0 = Nord, im Uhrzeigersinn) aus `deviceorientation` oder
+ * `deviceorientationabsolute`. iOS liefert `webkitCompassHeading`, andere Browser `alpha` gegen den Uhrzeigersinn.
+ * `alpha` zählt nur mit `absolute`: sonst ist der Nullpunkt beliebig (Chrome auf Android) und nicht Nord.
+ * `screenAngle`: `screen.orientation.angle`, damit die Richtung auch im Querformat stimmt.
  */
-export function veitHeadingFromOrientation(event: { alpha: number | null; webkitCompassHeading?: number }): number | null {
+export function veitHeadingFromOrientation(
+  event: { alpha: number | null; absolute?: boolean; webkitCompassHeading?: number },
+  screenAngle = 0,
+): number | null {
+  const normalize = (deg: number) => ((deg % 360) + 360) % 360;
   const compass = event.webkitCompassHeading;
-  if (typeof compass === 'number' && Number.isFinite(compass)) return ((compass % 360) + 360) % 360;
+  if (typeof compass === 'number' && Number.isFinite(compass)) return normalize(compass + screenAngle);
   const alpha = event.alpha;
-  if (typeof alpha !== 'number' || !Number.isFinite(alpha)) return null;
-  return (360 - (alpha % 360)) % 360;
+  if (!event.absolute || typeof alpha !== 'number' || !Number.isFinite(alpha)) return null;
+  return normalize(screenAngle - alpha);
 }
 
 /** Radius des Genauigkeitskreises in Metern oder `null` (unbekannt). Begrenzung siehe `VEIT_ACCURACY_MAX_RADIUS_M`. */

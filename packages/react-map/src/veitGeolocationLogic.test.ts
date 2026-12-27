@@ -73,9 +73,19 @@ test('Verweigerung bricht sofort ab', async () => {
 
 test('Kompass: iOS-Wert direkt, alpha gegen den Uhrzeigersinn', () => {
   assert.equal(veitHeadingFromOrientation({ alpha: 10, webkitCompassHeading: 370 }), 10);
-  assert.equal(veitHeadingFromOrientation({ alpha: 90 }), 270);
-  assert.equal(veitHeadingFromOrientation({ alpha: 0 }), 0);
-  assert.equal(veitHeadingFromOrientation({ alpha: null }), null);
+  assert.equal(veitHeadingFromOrientation({ alpha: 90, absolute: true }), 270);
+  assert.equal(veitHeadingFromOrientation({ alpha: 0, absolute: true }), 0);
+  assert.equal(veitHeadingFromOrientation({ alpha: null, absolute: true }), null);
+});
+
+test('Kompass: alpha ohne Nordbezug wird verworfen', () => {
+  assert.equal(veitHeadingFromOrientation({ alpha: 90 }), null);
+  assert.equal(veitHeadingFromOrientation({ alpha: 90, absolute: false }), null);
+});
+
+test('Kompass: Querformat rechnet den Bildschirmwinkel ein', () => {
+  assert.equal(veitHeadingFromOrientation({ alpha: 0, absolute: true }, 90), 90);
+  assert.equal(veitHeadingFromOrientation({ alpha: null, webkitCompassHeading: 300 }, 90), 30);
 });
 
 test('Genauigkeitskreis: nur positive Werte, begrenzt', () => {

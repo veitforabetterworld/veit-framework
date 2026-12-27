@@ -1,5 +1,12 @@
 # Änderungen
 
+## @veit/react-map: Kompass zeigt auf Android nach Norden
+
+`useVeitGeolocation({ heading: true })` liest zusätzlich `deviceorientationabsolute`; `alpha` ohne Nordbezug
+(`absolute: false`, Chrome auf Android) wird verworfen statt als Himmelsrichtung ausgegeben. Der Bildschirmwinkel
+(Querformat) ist eingerechnet. `veitHeadingFromOrientation(event, screenAngle?)` liefert ohne `absolute` und ohne
+`webkitCompassHeading` jetzt `null`.
+
 ## @veit/groups: Nutzung offener Dienste ans Konto melden
 
 Nicht brechend. `createVeitGroupsClient(…).ensureUserGrant(sub)` (`POST /api/v1/service/users/:sub/grant`): das Konto

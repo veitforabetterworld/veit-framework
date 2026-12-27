@@ -7,6 +7,12 @@ LibreTranslate (`POST /translate`). Texte übersetzt nur veit-konto, Apps rufen 
 3 GB Arbeitsspeicher (meist Dateicache), solange übersetzt wird; `VEIT_TRANSLATE_LANGS` entfällt. Auf dem Host erneut ausführen, zusammen
 mit dem passenden veit-konto.
 
+## CI: fester pnpm-Store auf dem Pi (`.github/actions/setup-pnpm`)
+
+Nicht brechend. Neue Action für pnpm und Node: auf self-hosted Runnern ein fester, gemeinsamer Store
+(`/srv/gh-runner/.pnpm-store`) statt Laden und Speichern über den Actions-Cache in jedem Job. `reusable-ci.yml` und
+`reusable-deploy.yml` nutzen sie; Projekt-Workflows ersetzen damit `pnpm/action-setup` und `actions/setup-node`.
+
 ## Texte: keine doppelten, nur fertige Sprachen
 
 **Brechend für `typecheck` und pre-commit:** `check-i18n-texts.mjs` lehnt doppelte, unbenutzte und fehlende Texte ab. Die

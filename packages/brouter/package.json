@@ -1,0 +1,29 @@
+{
+  "name": "@veit/brouter",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline routing with BRouter (MIT): one engine for browser and Node (WebAssembly) and Android (jar), reading downloaded segment files piecewise.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./node": {
+      "types": "./src/node.ts",
+      "default": "./src/node.ts"
+    },
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "build:engine": "bash java/build.sh",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

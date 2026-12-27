@@ -1,0 +1,29 @@
+plugins {
+  id 'java'
+  id 'org.teavm' version '0.14.1'
+}
+repositories {
+  // Offizieller Spiegel von Maven Central (Central drosselt Rechenzentren).
+  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+  mavenCentral()
+}
+def upstream = file(findProperty('brouterSrc') ?: 'build/brouter')
+sourceSets.main.java {
+  srcDirs = ['src/main/java'] + ['util', 'codec', 'expressions', 'mapaccess', 'core'].collect { new File(upstream, "brouter-$it/src/main/java") }
+  // Netzwerk, Differenzdateien und Diagnose gehören nicht in Browser und App.
+  exclude '**/Rd5Download*', '**/Rd5Diff*'
+  exclude { it.name == 'StackSampler.java' && it.file.path.contains('brouter-util') }
+}
+dependencies { compileOnly 'org.teavm:teavm-jso:0.14.1'; compileOnly 'org.teavm:teavm-core:0.14.1' }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+/** Kern für Android: ohne die Browser-Klassen. */
+jar { archiveFileName = 'brouter-core.jar'; exclude 'de/veit/brouter/web/**' }
+teavm {
+  wasmGC {
+    mainClass = 'de.veit.brouter.web.WebRouter'
+    addedToWebApp = false
+    targetFileName = 'router.wasm'
+    obfuscated = true
+  }
+}

@@ -1,108 +1,69 @@
 # @veit/react-dialog
 
-Modal dialogs for React: portals, browser-history sync (`history.back()`), unsaved-changes prompts, z-index stacking, and accessible roles.
+Everything that lies on top of the page: one popup, one question, one picker. Each of them hangs on the browser history, so Back closes it.
 
-**Peer dependencies:** `react`, `react-dom`, `lucide-react`
+**Peer dependencies:** `react`, `react-dom`, `lucide-react`, `@veit/intl`
 
-**Theming:** Tailwind utility classes (`btn-primary`, `border-border`, `bg-surface`, …). The host app supplies compatible CSS.
+| Component | Use |
+|---|---|
+| `VeitPopup` | Show, edit, create, step through. A sheet from below on narrow windows, centred otherwise. |
+| `VeitConfirm` | Ask before something happens; with `input` also asks for a text. |
+| `VeitPicker` | Choose one from a list. Long and loaded lists get a search field. |
 
-## Public API
-
-`VeitDialog` (low-level) is **not** exported. Use presets only.
-
-| Preset | Use case | History mode |
-|--------|----------|--------------|
-| `VeitEntityEditDialog` | Edit entity with deep-link URL (`dismissRef` required); optional `bottomDockRoot` for map dock | `entity` (coalesce) |
-| `VeitOverlayEditDialog` | Edit overlay (admin, nested editors, create flows) | `overlay` |
-| `VeitEntityActionDialog` | One-shot action with deep-link | `entity` |
-| `VeitOverlayActionDialog` | One-shot overlay (import, picker close) | `overlay` |
-| `VeitSheetActionDialog` | One-shot sheet | `sheet` |
-| `VeitWizardDialog` | Multi-step wizard | `overlay` |
-| `VeitPickerDialog` | Selection dialog | `overlay` |
-| `VeitTabbedOverlayEditDialog` | Tabbed overlay editor (hosts import the one from `@veit/react-controls`, which fills `renderTabs` with the measured `VeitTabBar`) | `overlay` |
-
-Also: `VeitConfirmDialog`, `VeitPromptDialog`, `VeitOptionPickerDialog`.
-
-## Edit dialog pattern (required)
+## VeitPopup
 
 ```tsx
-import {
-  VeitOverlayEditDialog,
-  useDialogFormBaseline,
-  useManagedOverlayDialog,
-} from '@veit/react-dialog';
+const { popup, show } = useVeitPopupState();
+const { dirty, commitBaseline } = useVeitPopupForm({ draft, resolveBaseline: () => initial, resetDeps: [popup.open, id], track: popup.open });
 
-const dialog = useManagedOverlayDialog();
-const [draft, setDraft] = useState(initial);
-const { dirty, formBaseline } = useDialogFormBaseline({
-  draft,
-  resolveBaseline: () => structuredClone(initial),
-  resetDeps: [dialog.binding.open, entityId],
-  track: dialog.binding.open,
-});
-
-<VeitOverlayEditDialog
-  binding={dialog.binding}
-  footerProps={{
-    busy: saving,
-    dirty,
-    formBaseline, // required with dirty
-    cancelLabel: t('common.cancel'),
-    saveLabel: t('common.save'),
-    onSave: async () => {
-      await api.save(draft);
-      // Do NOT call onClose here — footer dismisses via dismissAfterSave
-    },
-  }}
+<VeitPopup
+  {...popup}
+  title={t('room.edit')}
+  busy={saving}
+  dirty={dirty}
+  save={{ onSave: () => api.save(draft), onSaved: commitBaseline }}
+  remove={{ onRemove: () => api.remove(id), confirm: { title: t('room.delete'), message: t('common.confirmDelete') } }}
 >
   …
-</VeitOverlayEditDialog>
+</VeitPopup>
 ```
 
-### Overlay `binding` (required)
+- `onSave` and `onRemove` only do the work. The popup closes itself afterwards; **throw to keep it open** (invalid input, failed request).
+- Return the promise. `() => void save()` closes the popup before the request is done.
+- A step that stays in the popup afterwards (TAN, thank-you page) is not a save: put your own button into `actions`.
+- `save={{ formId }}` submits a `<form>` in the content; its `onSubmit` closes the popup by setting `open` to `false`.
+- `dirty` makes closing ask first. Creating with valid defaults: `saveUnchanged`.
+- Wizard: `subheader={<VeitStepper … />}`, `onBack`, `actions`. Back in the browser goes one step back too.
+- Tabs: `subheader={<VeitTabBar … />}`.
+- `over`: the area behind (map, stage) stays usable. `anchor`: a menu next to the click, a sheet on narrow windows.
+- `deepLink`: the popup has its own address (`?id=…`), see `@veit/react-dialog-router`.
+- Without `save`, `remove`, `actions`, `extra` and `onBack` there is no footer; the X closes.
+- Keep it mounted and switch `open`, otherwise there is no closing animation.
 
-Overlay presets (`VeitOverlayEditDialog`, `VeitOverlayActionDialog`, `VeitOverlayDialog`, `VeitPickerDialog`, `VeitWizardDialog`, `VeitTabbedOverlayEditDialog`) **do not accept** `open` / `onClose`. Use a branded binding:
+## VeitConfirm
 
-| Hook | When |
-|------|------|
-| `useManagedOverlayDialog()` | Own dialog state — `{ binding, show, hide }` |
-| `useManagedOverlayDialogBinding(open, onClose)` | Derived or passed-through open state (wrapper components) |
+```tsx
+<VeitConfirm open={open} onClose={close} title={t('account.delete')} message={t('account.deleteHint')} confirmLabel={t('common.delete')}
+  destructive onConfirm={deleteAccount} input={{ label: t('account.typeEmail'), expected: email, caseInsensitive: true }} />
+```
 
-`Entity*Dialog` and `Sheet*Dialog` still use `open` + `onClose` (deep-link / sheet flows).
+`onConfirm(value)` gets the text. The question closes after success and stays open on `throw`.
 
-### Rules
+## VeitPicker
 
-1. **Keep the dialog mounted** — toggle `binding.open` only; never `{open && <VeitOverlayEditDialog …>}`.
-2. **`dirty` + `formBaseline`** — both required in `*EditDialog` `footerProps` (use `useDialogFormBaseline`).
-3. **`onSave` only persists** — do not call `onClose`/`dismiss` in `onSave`; the footer calls `dismissAfterSave` after success.
-4. **`submitFormId` exception** — when using `submitFormId`, the form's `onSubmit` must close the dialog itself (e.g. via `useVeitDialogDismissAfterSave()`), because the footer only calls `requestSubmit()`.
+```tsx
+<VeitPicker open={open} onClose={close} title={t('calendar')} value={id} onSelect={setId}
+  items={calendars.map((c) => ({ value: c.id, label: c.name, color: c.color }))} />
+```
 
-Dev mode: unmounting an overlay dialog without `binding.open = false` logs a console error.
+`items` may be a function `(query) => Promise<items>` (stable, `useCallback`). `none` adds “none of these” and selects `null`. `grid` shows tiles with a picture, `filters` stays above the list. Languages: `veitLanguagePickerItems(locales, current)`.
 
-### Create vs edit
+## Own overlays
 
-- **Create:** `saveRequiresDirty: false` (save with valid defaults immediately).
-- **Edit:** `saveRequiresDirty: true` (default) — save disabled when not dirty.
+A full screen or lightbox that is not a popup uses `useVeitPopupHistory(open, onClose)` for Back and `useVeitOverlayLayer(open)` for the z-index. `scripts/check-popups.mjs` rejects overlays without it, and `confirm()`/`alert()`.
 
-## Dirty helpers
+Navigating right after closing: `await veitPopupHistorySettled()`, otherwise the pending Back leaves the new page.
 
-- `useDialogFormBaseline` — draft/baseline state + `dirty` + `formBaseline` for footer
-- `isDraftDirty`, `useFormDirty`, `hasAnyFieldInput` — manual comparisons
+## Texts
 
-## Hooks
-
-- `useVeitDialogDismiss` — dismiss from nested content
-- `useVeitDialogDismissAfterSave` — programmatic close after save (for `submitFormId` forms)
-- `VeitOverlayShell` — full-screen overlay with the same z-index stack as dialogs
-
-## Z-index stacking
-
-Each open `VeitDialog` (and `VeitOverlayShell`) acquires the next layer from a global stack (`VEIT_DIALOG_Z_STACK_STEP` = 50, floor 200). No `zIndexBase` prop — open order determines stacking.
-
-## Unsaved changes
-
-Edit presets enable unsaved-changes confirm on close. Wrap the app with `VeitDialogUnsavedConfirmProvider` (Plenivo: `LocaleProvider`).
-
-## Plenivo integration
-
-See [`docs/dialogs.md`](../../../docs/dialogs.md) in the Plenivo repo for app-specific conventions and ESLint rules.
+German and English are built in and follow `<html lang>`. More languages: `<VeitPopupTextsProvider value={{ save: t('common.save'), … }}>` once around the app.

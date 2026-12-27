@@ -42,7 +42,7 @@ const defaultErrorText = (error: unknown) => (error instanceof Error ? error.mes
 
 /**
  * Passkeys of the account (Komponentenplan Nr. 44, from the central account): list with "hinzugefügt am", remove
- * after a confirmation, add with a name in `VeitPromptDialog`. The WebAuthn call itself is the host's (`onAdd`), with
+ * after a confirmation, add with a name in `VeitConfirm`. The WebAuthn call itself is the host's (`onAdd`), with
  * `veitPasskeyCreation` from this package.
  */
 export function VeitAccountPasskeysSection({

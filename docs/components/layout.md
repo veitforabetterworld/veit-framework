@@ -45,7 +45,7 @@ Verhalten (gemessen mit `useVeitWidthAtLeast(VEIT_SPLIT_TWO_COLUMN_PX)`, 8 px Hy
 | ≥ 716 px (Liste 260 + Abstand 16 + Detail 440) | Zwei Karten nebeneinander. Liste `clamp(260 px, 25 %, 360 px)` (`grid-cols-veit-split`), Detail der Rest; ohne Auswahl `emptyDetail`. |
 | < 716 px, keine Auswahl | Nur die Liste. |
 | < 716 px, Auswahl, `page` | Nur das Detail mit `VeitBackButton` im Kopf; Fokus springt ins Detail. Wischen nach rechts, das am linken Rand (32 px) beginnt, ruft `onBack` (`useVeitSwipe`, nur Touch/Stift). |
-| < 716 px, Auswahl, `sheet` | Liste bleibt, Detail als `VeitOverlayDialog` (unten als Sheet); Schließen ruft `onBack`. |
+| < 716 px, Auswahl, `sheet` | Liste bleibt, Detail als `VeitPopup` (unten als Sheet); Schließen ruft `onBack`. |
 
 Die Detail-Mindestbreite ist 440 px statt 480 px aus dem Plan, damit ein Tablet (768 px, 24 px Seitenrand) wie im
 Zielbild des Sprachassistenten zwei Spalten zeigt. Reine Logik in `veitSplitViewLogic.ts`
@@ -145,10 +145,10 @@ eigene Karte (z. B. Passwort und Zwei-Faktor im Abschnitt „Sicherheit“).
 | `VeitAccountSettings`/`VeitSsoAccountSettings` `minSections` | wird an `VeitSectionLayout` durchgereicht (z. B. `3`, damit eine kurze Kontoseite auch auf „mittel“ Reiter bekommt). Auf „breit“ steht die Abschnittsliste unabhängig davon immer. |
 | `VeitSsoAccountSettings` | Ebenso (`#profil`, `#geraete`), Links in das zentrale Konto: `veitAccountDeepLink(manageUrl, 'security' \| 'devices' …)` → `…/konto/sicherheit`, `…/konto/geraete`. |
 | `VeitAccountPasswordSection` | Zeile „Passwort · gesetzt · Ändern…“ mit Dialog (`hasPassword`, `onChange`, `onSet`, `policy`). Ohne Passwort Modus „setzen“ (nur neues Passwort). Die alte Formular-API (`currentPassword`, `onSubmit` …) gilt eine Version. |
-| `VeitAccountMfaSection` | `methods={[{ id, kind: 'totp' \| 'email', enabled, setup?, onEnable?, onDisable?, disableNeedsPassword? }]}`: Zeilen mit Status und Einschalten/Ausschalten; Authenticator-App im `VeitWizardDialog` (QR-Code → `VeitCodeInput`), Ausschalten mit Nachfrage (auf Wunsch mit Passwort). Alte API (`status`, `setupSlot`) eine Version. |
-| `VeitAccountPasskeysSection` | Neu (aus dem Konto): Liste mit „hinzugefügt am“, Entfernen mit Nachfrage, Hinzufügen mit Namen im `VeitPromptDialog` (Vorschlag „Firefox · Linux“). WebAuthn: `veitPasskeyCreation`/`veitPasskeyAssertion`, Fehler `VeitPasskeyError` (`cancelled`/`failed`). |
+| `VeitAccountMfaSection` | `methods={[{ id, kind: 'totp' \| 'email', enabled, setup?, onEnable?, onDisable?, disableNeedsPassword? }]}`: Zeilen mit Status und Einschalten/Ausschalten; Authenticator-App im `VeitPopup` (QR-Code → `VeitCodeInput`), Ausschalten mit Nachfrage (auf Wunsch mit Passwort). Alte API (`status`, `setupSlot`) eine Version. |
+| `VeitAccountPasskeysSection` | Neu (aus dem Konto): Liste mit „hinzugefügt am“, Entfernen mit Nachfrage, Hinzufügen mit Namen im `VeitConfirm` (Vorschlag „Firefox · Linux“). WebAuthn: `veitPasskeyCreation`/`veitPasskeyAssertion`, Fehler `VeitPasskeyError` (`cancelled`/`failed`). |
 | `VeitAccountSessionsSection` | `AccountSession.since`/`lastSeen` → „seit … · zuletzt aktiv vor 9 Tagen“, dieses Gerät zuerst mit Badge, `confirmRemove` (auch `true` für Standardtexte), `onRevokeOthers` („Alle anderen abmelden“ mit Nachfrage), `actions`, `description`. Label-Props sind optional. |
-| `VeitAccountDeletionSection` | `tone="danger"`, `onDelete` + `confirmEmail`: `VeitConfirmDialog` mit `confirmText` (Adresse eintippen). `onRequestDeletion` eine Version. |
+| `VeitAccountDeletionSection` | `tone="danger"`, `onDelete` + `confirmEmail`: `VeitConfirm` mit `input.expected` (Adresse eintippen). `onRequestDeletion` eine Version. |
 
 `AccountClient` hat neu (optional) `setPassword({ newPassword })` und `revokeOtherSessions()`.
 `createRestAccountClient` liefert `since`/`lastSeen` und erledigt „Alle anderen abmelden“ auf dem Client (meldet jede

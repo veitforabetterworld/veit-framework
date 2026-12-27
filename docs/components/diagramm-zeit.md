@@ -100,7 +100,7 @@ der ersten Messung zeichnet der Rahmen nichts. `layout` (`resolveVeitChartLayout
 | `legend` | `chips` (Rahmen setzt das selbst um) | `row` |
 
 - **Vollbild** (Nutzerentscheidung Frage 8): auf kompakter Stufe ein Knopf rechts im Kopf. Er öffnet einen
-  `VeitOverlayDialog` mit Werkzeugen, Ablesezeile, Zeichnung (füllt `h-chart-fullscreen`, eigene Stufe im Dialog) und
+  `VeitPopup` mit Werkzeugen, Ablesezeile, Zeichnung (füllt `h-chart-fullscreen`, eigene Stufe im Dialog) und
   Legende. Im Hochformat steht „Gerät quer halten für mehr Platz“ darüber; wo der Browser es erlaubt, dreht der
   Dialog selbst ins Querformat (`screen.orientation.lock`, beim Schließen frei). Die Render-Funktion läuft dann ein
   zweites Mal mit `fullscreen: true`.

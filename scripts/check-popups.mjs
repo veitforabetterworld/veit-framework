@@ -21,7 +21,8 @@ for (let i = 2; i < process.argv.length; i += 2) {
 }
 if (roots.length === 0) roots.push(resolve("src"));
 
-const OVERLAY = /role=["']dialog["']|aria-modal|showModal\(|\bfixed inset-0\b/;
+// Ein `[` davor ist ein CSS-Selektor, der ein Popup nur sucht.
+const OVERLAY = /(?<!\[)role=["']dialog["']|(?<!\[)aria-modal|showModal\(|\bfixed inset-0\b/;
 const NATIVE = /(?<![\w.])(?:window\.)?(confirm|alert|prompt)\(\s*(?:["'`]|t\()/g;
 const errors = [];
 

@@ -208,7 +208,7 @@ export type VeitStepperSwipeAreaProps<T extends string = string> = {
 /**
  * Inhalt der Schritte. Waagrechtes Wischen (Touch/Stift, `useVeitSwipe` aus `@veit/react-dnd`) wechselt zum vorherigen
  * bzw. nächsten Schritt; Schwellen, Gummiband am ersten/letzten Schritt und Rückfederung sind fest im Framework. Die
- * Maus nutzt die Knöpfe. Im `VeitWizardDialog` liegt die Fläche um den Body.
+ * Maus nutzt die Knöpfe. Im `VeitPopup` liegt die Fläche um den Body.
  */
 export function VeitStepperSwipeArea<T extends string = string>({
   steps,

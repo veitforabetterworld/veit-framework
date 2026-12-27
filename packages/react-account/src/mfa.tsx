@@ -100,7 +100,7 @@ const defaultErrorText = (error: unknown) => (error instanceof Error ? error.mes
 
 /**
  * Two-factor sign-in. New: `methods` as rows (method, status, Einschalten/Ausschalten/Einrichten); the authenticator
- * app is set up in a `VeitWizardDialog` (QR code, then `VeitCodeInput`), turning off asks first. The older API
+ * app is set up in a `VeitPopup` (QR code, then `VeitCodeInput`), turning off asks first. The older API
  * (`status`, `setupSlot`, `onDisable` form) still works for one version.
  */
 export function VeitAccountMfaSection(props: VeitAccountMfaSectionProps) {

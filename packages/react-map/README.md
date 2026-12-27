@@ -93,15 +93,15 @@ const draw = useVeitMapDraw({
 
 ## Print
 
-The PDF comes from `@veit/map/print` (`buildMapPdf`). react-map adds the form, the action and a preview of the printed area. The dialog itself is the host's (`VeitOverlayActionDialog` from `@veit/react-dialog`).
+The PDF comes from `@veit/map/print` (`buildMapPdf`). react-map adds the form, the action and a preview of the printed area. The dialog itself is the host's (`VeitPopup` from `@veit/react-dialog`).
 
 ```tsx
 const [settings, setSettings] = useState(() => veitMapPrintInitial({ organization, author }));
 const pdf = useVeitMapPrint({ fallbackTitle: mapName, legend: (bbox) => legendRows(bbox), attribution, extraPages: addTrafficAnnex });
 
-<VeitOverlayActionDialog binding={binding} title={t('map.print')} footerProps={{ onSave: () => pdf.print(settings), busy: pdf.busy, saveLabel: t('map.pdf_generate'), cancelLabel: t('common.cancel') }}>
+<VeitPopup {...popup} title={t('map.print')} busy={pdf.busy} save={{ label: t('map.pdf_generate'), onSave: () => pdf.print(settings) }}>
   <VeitMapPrintForm value={settings} onChange={setSettings} failed={pdf.failed} locale={locale} />
-</VeitOverlayActionDialog>
+</VeitPopup>
 {open ? <VeitMapPrintRegion paper={settings.paper} orientation={settings.orientation} /> : null}  {/* inside <VeitMap> */}
 ```
 

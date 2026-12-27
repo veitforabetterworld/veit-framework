@@ -15,6 +15,8 @@ export type PopupHistoryEntry = {
 };
 
 const KEY_PREFIX = 'veit_popup_';
+/** Je Laden der Seite anders: `useId` zählt nach dem Neuladen von vorn, der Verlauf behält die alten Schlüssel. */
+const LOAD_ID = Date.now().toString(36);
 const stack: PopupHistoryEntry[] = [];
 /** Warten auf ihren Eintrag, weil der Verlauf gerade springt. */
 const waiting = new Set<PopupHistoryEntry>();
@@ -33,7 +35,7 @@ let replaceState: (state: unknown, url?: string) => void = () => undefined;
 let carried: { state: Record<string, unknown>; href: string } | null = null;
 
 export function popupHistoryKey(id: string): string {
-  return `${KEY_PREFIX}${id}`;
+  return `${KEY_PREFIX}${LOAD_ID}_${id}`;
 }
 
 function state(): Record<string, unknown> {
@@ -135,7 +137,10 @@ function attach(): void {
     original(next, unused, url);
     if (live.some((key) => before[key] === true)) carried = { state: next, href: window.location.href };
   };
+  // Mit offenem Popup neu geladen: es ist zu, sein Eintrag noch da.
+  queueTrim();
 }
+if (typeof window !== 'undefined') attach();
 
 function onPopState(event: PopStateEvent): void {
   if (restoring) {

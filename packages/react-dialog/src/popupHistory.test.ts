@@ -96,6 +96,18 @@ describe('popupHistory', () => {
     assert.equal(h.at(), 0);
   });
 
+  it('Einträge von vor dem Neuladen der Seite sind weg, bevor ein neues Popup seinen bekommt', async () => {
+    const h = fakeHistory();
+    h.navigateWith({ veit_popup_alt__r_1_: true });
+    h.navigateWith({ veit_popup_alt__r_2_: true });
+    openPopupEntry(entry('a'));
+    await h.settle();
+    await h.back();
+    await h.settle();
+    assert.deepEqual(closed, ['a']);
+    assert.equal(h.at(), 0);
+  });
+
   it('ein Sprung über mehrere Einträge schließt alle dazwischen', async () => {
     const h = fakeHistory();
     openPopupEntry(entry('a'));

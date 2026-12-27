@@ -36,7 +36,7 @@ const { dirty, commitBaseline } = useVeitPopupForm({ draft, resolveBaseline: () 
 - Wizard: `subheader={<VeitStepper … />}`, `onBack`, `actions`. Back in the browser goes one step back too.
 - Tabs: `subheader={<VeitTabBar … />}`.
 - `over`: the area behind (map, stage) stays usable. `anchor`: a menu next to the click, a sheet on narrow windows.
-- `deepLink`: the popup has its own address (`?id=…`), see `@veit/react-dialog-router`.
+- `deepLink`: the popup has its own address (`?id=…`), see `@veit/react-dialog-router`. The address has already changed when `onClose` runs: only clear your own state there, do not go back again.
 - Without `save`, `remove`, `actions`, `extra` and `onBack` there is no footer; the X closes.
 - Keep it mounted and switch `open`, otherwise there is no closing animation.
 

@@ -15,7 +15,6 @@ export { VeitFieldTagFilterBar, type VeitFieldTagFilterBarProps } from './VeitFi
 export type {
   FlatTagDraft,
   NestedTagDraft,
-  VeitFieldTagEditDialogStrings,
   VeitFieldTagFieldsStrings,
   VeitFieldTagListStrings,
   VeitFieldTagPickerStrings,

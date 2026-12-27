@@ -30,7 +30,6 @@ export type VeitAdminTexts = {
   /** `{name}` wird ersetzt. */
   deleteUserText: string;
   delete: string;
-  cancel: string;
   close: string;
   settingsTitle: string;
   /** Anzeigenamen bekannter Rollen; unbekannte erscheinen so, wie sie heißen. */
@@ -65,7 +64,6 @@ export const veitAdminTexts: Record<VeitAdminLocale, VeitAdminTexts> = {
     deleteUserText:
       'Das Konto von {name} und seine Daten in dieser App werden gelöscht. Meldet sich die Person wieder an, beginnt sie mit einem leeren Konto.',
     delete: 'Löschen',
-    cancel: 'Abbrechen',
     close: 'Schließen',
     settingsTitle: 'Einstellungen',
     roles: { admin: 'Admin', user: 'Nutzer', member: 'Mitglied', org_admin: 'Org-Admin' },
@@ -107,7 +105,6 @@ export const veitAdminTexts: Record<VeitAdminLocale, VeitAdminTexts> = {
     deleteUserText:
       'The account of {name} and its data in this app will be deleted. If the person signs in again, they start with an empty account.',
     delete: 'Delete',
-    cancel: 'Cancel',
     close: 'Close',
     settingsTitle: 'Settings',
     roles: { admin: 'Admin', user: 'User', member: 'Member', org_admin: 'Org admin' },

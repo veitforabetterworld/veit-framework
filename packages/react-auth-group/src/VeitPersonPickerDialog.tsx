@@ -16,8 +16,6 @@ export type VeitPersonPickerDialogProps = {
   onClose: () => void;
   title: string;
   confirmLabel: string;
-  cancelLabel: string;
-  closeAriaLabel: string;
   searchPlaceholder: string;
   emptyMessage: string;
   noResultsMessage: string;
@@ -80,8 +78,6 @@ export function VeitPersonPickerDialog({
   onClose,
   title,
   confirmLabel,
-  cancelLabel,
-  closeAriaLabel,
   searchPlaceholder,
   emptyMessage,
   noResultsMessage,

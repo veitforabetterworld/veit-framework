@@ -51,7 +51,6 @@ export type VeitSettingsGroup = {
 export type VeitSettingsGroupsTexts = {
   save: string;
   cancel: string;
-  close: string;
   show: string;
   hide: string;
   copy: string;
@@ -72,7 +71,6 @@ export const veitSettingsGroupsTexts: Record<'de' | 'en', VeitSettingsGroupsText
   de: {
     save: 'Speichern',
     cancel: 'Abbrechen',
-    close: 'Schließen',
     show: 'Anzeigen',
     hide: 'Verbergen',
     copy: 'Kopieren',
@@ -86,7 +84,6 @@ export const veitSettingsGroupsTexts: Record<'de' | 'en', VeitSettingsGroupsText
   en: {
     save: 'Save',
     cancel: 'Cancel',
-    close: 'Close',
     show: 'Show',
     hide: 'Hide',
     copy: 'Copy',

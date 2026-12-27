@@ -98,7 +98,6 @@ export type VeitFilterBarTexts = {
   /** Sheet schließen (Fuß). */
   done: string;
   /** Sheet schließen (X). */
-  close: string;
   /** Zeitraum: zurück, Heute, weiter, Zeitraum wählen (`onPick`). */
   prevPeriod: string;
   today: string;
@@ -121,7 +120,6 @@ export const veitFilterBarTexts: Record<VeitFilterBarLocale, VeitFilterBarTexts>
     removeFilter: 'Filter entfernen: {label}',
     activeFilters: 'Aktive Filter',
     done: 'Fertig',
-    close: 'Schließen',
     prevPeriod: 'Vorheriger Zeitraum',
     today: 'Heute',
     nextPeriod: 'Nächster Zeitraum',
@@ -138,7 +136,6 @@ export const veitFilterBarTexts: Record<VeitFilterBarLocale, VeitFilterBarTexts>
     removeFilter: 'Remove filter: {label}',
     activeFilters: 'Active filters',
     done: 'Done',
-    close: 'Close',
     prevPeriod: 'Previous period',
     today: 'Today',
     nextPeriod: 'Next period',

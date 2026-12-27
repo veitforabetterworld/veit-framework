@@ -5,7 +5,6 @@ export type VeitTabBarTexts = {
   /** Titel bzw. aria-label der Liste der übrigen Reiter. */
   moreTitle: string;
   /** Schließen-Knopf der Liste auf kompaktem Container. */
-  close: string;
   /** Ansage an Reitern mit `invalid`. */
   invalid: string;
 };
@@ -13,8 +12,8 @@ export type VeitTabBarTexts = {
 export type VeitTabBarLocale = 'de' | 'en';
 
 export const veitTabBarTexts: Record<VeitTabBarLocale, VeitTabBarTexts> = {
-  de: { more: 'Mehr', moreTitle: 'Weitere Reiter', close: 'Schließen', invalid: 'enthält Fehler' },
-  en: { more: 'More', moreTitle: 'More tabs', close: 'Close', invalid: 'has errors' },
+  de: { more: 'Mehr', moreTitle: 'Weitere Reiter', invalid: 'enthält Fehler' },
+  en: { more: 'More', moreTitle: 'More tabs', invalid: 'has errors' },
 };
 
 /** `de-DE`, `en-GB` … auf die vorhandenen Texte abbilden; unbekannt → Englisch, ohne Angabe Deutsch. */

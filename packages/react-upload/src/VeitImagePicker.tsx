@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ImageUp, Loader2, Trash2, X } from 'lucide-react';
-import { useVeitOverlayLayer, useVeitPopupHistory, VeitConfirm } from '@veit/react-dialog';
+import { useVeitOverlayLayer, useVeitPopupHistory, VeitConfirm, type VeitRemoveConfirm } from '@veit/react-dialog';
 
 const Z_PICK_MENU = 12100;
 
@@ -24,19 +24,9 @@ export type VeitImagePickerI18n = {
   replace: string;
   deleteSr: string;
   closeLightbox: string;
-  backdropDismiss: string;
   /** Aria-Label auf der Miniatur während `onPick` noch läuft (Upload). */
   uploading?: string;
-  deleteConfirm?: {
-    title: string;
-    message: string;
-    confirmLabel: string;
-    cancelLabel: string;
-    closeAriaLabel: string;
-    backdropDismissLabel: string;
-    disabled?: boolean;
-    blockBackdropClose?: boolean;
-  };
+  deleteConfirm?: VeitRemoveConfirm;
 };
 
 type Base = {
@@ -204,7 +194,7 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
   const canThumbFocus = !disabled && (!!src || editable);
   const viewOpenLabel = props.mode === 'view' ? props.openPreviewAriaLabel : (strings?.openPreview ?? '');
   const viewLightboxCloseLabel =
-    props.mode === 'view' ? (props.lightboxCloseAriaLabel ?? props.openPreviewAriaLabel) : (strings?.backdropDismiss ?? '');
+    props.mode === 'view' ? (props.lightboxCloseAriaLabel ?? props.openPreviewAriaLabel) : (strings?.closeLightbox ?? '');
 
   const emptyInner =
     letter !== '' ? (
@@ -409,10 +399,10 @@ export function VeitImagePicker(props: VeitImagePickerProps) {
           onClose={() => setDeleteConfirmOpen(false)}
           title={overlayDeleteConfirm.title}
           message={overlayDeleteConfirm.message}
-          confirmLabel={overlayDeleteConfirm.confirmLabel}
+          confirmLabel={overlayDeleteConfirm.confirmLabel ?? strings?.deleteSr ?? ''}
           destructive
-          onConfirm={() => void runRemove()}
-          busy={disabled || overlayDeleteConfirm.disabled}
+          onConfirm={() => runRemove()}
+          busy={disabled}
         />
       ) : null}
     </div>

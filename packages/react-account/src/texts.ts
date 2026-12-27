@@ -58,7 +58,6 @@ export type VeitAccountSectionTexts = {
   securityTitle: string;
   securityDescription: string;
   devicesDescription: string;
-  cancel: string;
   passwordRowTitle: string;
   passwordRowHint: string;
   passwordStateSet: string;
@@ -157,7 +156,6 @@ export const veitAccountTexts: Record<'de' | 'en', VeitAccountBaseTexts & VeitAc
     securityTitle: 'Sicherheit',
     securityDescription: 'Wie du dich anmeldest und was dein Konto schützt.',
     devicesDescription: 'Hier bist du gerade angemeldet.',
-    cancel: 'Abbrechen',
     passwordRowTitle: 'Passwort',
     passwordRowHint: 'Für die Anmeldung mit E-Mail-Adresse',
     passwordStateSet: 'gesetzt',
@@ -252,7 +250,6 @@ export const veitAccountTexts: Record<'de' | 'en', VeitAccountBaseTexts & VeitAc
     securityTitle: 'Security',
     securityDescription: 'How you sign in and what protects your account.',
     devicesDescription: 'This is where you are signed in.',
-    cancel: 'Cancel',
     passwordRowTitle: 'Password',
     passwordRowHint: 'For signing in with your e-mail address',
     passwordStateSet: 'set',

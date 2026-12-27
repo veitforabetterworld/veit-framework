@@ -75,7 +75,6 @@ export const veitSmtpSettingsTexts: Record<'de' | 'en', VeitSmtpSettingsTexts> =
   de: {
     save: 'Speichern',
     cancel: 'Abbrechen',
-    close: 'Schließen',
     show: 'Anzeigen',
     hide: 'Verbergen',
     copy: 'Kopieren',
@@ -108,7 +107,6 @@ export const veitSmtpSettingsTexts: Record<'de' | 'en', VeitSmtpSettingsTexts> =
   en: {
     save: 'Save',
     cancel: 'Cancel',
-    close: 'Close',
     show: 'Show',
     hide: 'Hide',
     copy: 'Copy',

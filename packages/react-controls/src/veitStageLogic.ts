@@ -52,14 +52,13 @@ export type VeitStageTexts = {
   overlays: string;
   /** Tooltip eines zugeklappten Platzes ohne eigenes `label`. */
   more: string;
-  close: string;
 };
 
 export type VeitStageLocale = 'de' | 'en';
 
 export const veitStageTexts: Record<VeitStageLocale, VeitStageTexts> = {
-  de: { overlays: 'Bedienelemente der Ansicht', more: 'Mehr', close: 'Schließen' },
-  en: { overlays: 'View controls', more: 'More', close: 'Close' },
+  de: { overlays: 'Bedienelemente der Ansicht', more: 'Mehr' },
+  en: { overlays: 'View controls', more: 'More' },
 };
 
 export function veitStageTextsFor(locale: string | undefined): VeitStageTexts {

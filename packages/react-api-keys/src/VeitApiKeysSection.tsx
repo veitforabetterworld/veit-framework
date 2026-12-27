@@ -76,9 +76,7 @@ export type VeitApiKeysTexts = {
   description: string;
   empty: string;
   create: string;
-  edit: string;
   save: string;
-  cancel: string;
   revoke: string;
   revokeTitle: string;
   revokeConfirm: string;
@@ -123,9 +121,7 @@ export const veitApiKeysTexts: Record<'de' | 'en', VeitApiKeysTexts> = {
     description: 'Mit einem Key greifen Geräte und Programme über die API auf dein Konto zu. Jeder Key bekommt nur die Rechte, die er braucht.',
     empty: 'Noch keine Keys.',
     create: 'Neuen Key anlegen',
-    edit: 'Bearbeiten',
     save: 'Speichern',
-    cancel: 'Abbrechen',
     revoke: 'Sperren',
     revokeTitle: 'Key sperren?',
     revokeConfirm: 'Geräte mit diesem Key verlieren sofort den Zugriff.',
@@ -159,9 +155,7 @@ export const veitApiKeysTexts: Record<'de' | 'en', VeitApiKeysTexts> = {
     description: 'With a key, devices and programs access your account over the API. Give each key only the rights it needs.',
     empty: 'No keys yet.',
     create: 'Create a key',
-    edit: 'Edit',
     save: 'Save',
-    cancel: 'Cancel',
     revoke: 'Revoke',
     revokeTitle: 'Revoke the key?',
     revokeConfirm: 'Devices using it lose access at once.',
@@ -429,7 +423,7 @@ function KeyDialog({
   onChanged: () => void;
 }) {
   const open = editing !== null;
-  const binding = { open: open, onClose: onClose };
+  const binding = { open, onClose };
   const current = editing?.mode === 'edit' ? editing.key : null;
   const initial = useMemo(
     () => (current ? toDraft(current, resources, mode) : emptyDraft(permissions, resources, mode)),
@@ -480,7 +474,7 @@ function KeyDialog({
       size="lg"
       busy={busy}
       dirty={dirty}
-      saveUnchanged={!(current !== null)}
+      saveUnchanged={current === null}
       save={{ label: current ? texts.save : texts.create, disabled: !draft.label.trim() ||
           (mode.fixedPermissions ?? draft.permissions).length === 0 ||
           (mode.resourceMode === 'single' && !draft.resources[0]), onSave: save, onSaved: commitBaseline }}

@@ -9,7 +9,6 @@ import {
   cloneNestedDraftRows,
   type FlatTagDraft,
   type NestedTagDraft,
-  type VeitFieldTagEditDialogStrings,
   type VeitFieldTagListStrings,
 } from './types.js';
 
@@ -24,7 +23,7 @@ export type VeitFieldTagEditDialogProps =
       canWrite?: boolean;
       disabled?: boolean;
       defaultHex: string;
-      strings: VeitFieldTagListStrings & VeitFieldTagEditDialogStrings;
+      strings: VeitFieldTagListStrings;
       deleteConfirm: (item: FlatTagDraft) => VeitRemoveConfirm;
       dialogTitle?: never;
     }
@@ -38,12 +37,12 @@ export type VeitFieldTagEditDialogProps =
       onSave: (rows: NestedTagDraft[], baseline: NestedTagDraft[]) => Promise<void>;
       disabled?: boolean;
       defaultHex?: string;
-      strings: VeitFieldTagListStrings & VeitFieldTagEditDialogStrings;
+      strings: VeitFieldTagListStrings;
       deleteConfirm: (item: NestedTagDraft) => VeitRemoveConfirm;
     };
 
 export function VeitFieldTagEditDialog(props: VeitFieldTagEditDialogProps) {
-  const { open, onClose, title, strings } = props;
+  const { open, onClose, title } = props;
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);

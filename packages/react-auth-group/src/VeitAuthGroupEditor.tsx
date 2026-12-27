@@ -14,8 +14,6 @@ export type VeitAuthGroupEditorLabels = {
   removePersonAria: string;
   pickerTitle: string;
   pickerConfirm: string;
-  pickerCancel: string;
-  pickerClose: string;
   pickerSearch: string;
   pickerEmpty: string;
   pickerNoResults: string;
@@ -162,8 +160,6 @@ export function VeitAuthGroupEditor({
         onClose={() => setPickerOpen(false)}
         title={labels.pickerTitle}
         confirmLabel={labels.pickerConfirm}
-        cancelLabel={labels.pickerCancel}
-        closeAriaLabel={labels.pickerClose}
         searchPlaceholder={labels.pickerSearch}
         emptyMessage={labels.pickerEmpty}
         noResultsMessage={labels.pickerNoResults}

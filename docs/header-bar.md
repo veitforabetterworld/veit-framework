@@ -125,7 +125,7 @@ Verhalten (fest, nicht per Prop änderbar):
 - **Breiter Container** (ab 700 px, `useVeitContainerStage` an der Leiste): Popover rechtsbündig unter der Leiste wie
   der Hamburger, mit Kopf (Avatar, Name, Beschreibung). Schließt bei Escape (Fokus zurück auf den Knopf), Klick
   daneben und Auswahl. Mit der Tastatur geöffnet, steht der Fokus auf dem ersten Eintrag.
-- **Kompakter Container** (unter 700 px): `VeitSheetDialog` von unten mit Name und Beschreibung als Titel; Zurück-Taste,
+- **Kompakter Container** (unter 700 px): `VeitPopup` von unten mit Name und Beschreibung als Titel; Zurück-Taste,
   Wischen, X und Escape schließen es. Nach einer Auswahl läuft die Aktion (Navigation, `onSelect`, Abmelden) erst,
   wenn das Sheet seinen Verlaufseintrag abgebaut hat, sonst würde das Zurück die neue Seite wieder verlassen.
 - Die Darstellung wird beim Öffnen festgelegt; ändert sich die Breite bei offenem Menü, bleibt es, wie es ist.

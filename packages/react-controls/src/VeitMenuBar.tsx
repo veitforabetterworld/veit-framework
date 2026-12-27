@@ -1,5 +1,6 @@
 import { Menu, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 
 import { VeitCountBadge } from './VeitCountBadge.js';
 import { VeitMeasureHost } from './VeitMeasureHost.js';
@@ -161,13 +162,14 @@ export function VeitMenuBurger({
   );
 }
 
-/** Schließt eine aufgeklappte Fläche bei Escape (Fokus zurück auf den Knopf) und bei Klick außerhalb von `rootRef`. */
+/** Schließt eine aufgeklappte Fläche bei Browser-Zurück, Escape (Fokus zurück auf den Knopf) und bei Klick außerhalb von `rootRef`. */
 export function useVeitMenuDismiss(
   open: boolean,
   rootRef: RefObject<HTMLElement | null>,
   buttonRef: RefObject<HTMLButtonElement | null>,
   close: () => void,
 ) {
+  useVeitPopupHistory(open, close);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {

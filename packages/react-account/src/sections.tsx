@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { VeitAlert, VeitButton, VeitInput, VeitSettingsSection, VEIT_SETTINGS_ACTIONS } from '@veit/react-controls';
-import { VeitConfirmDialog } from '@veit/react-dialog';
+import { VeitConfirm } from '@veit/react-dialog';
 import { veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
 import type { AccountClient } from './types.js';
 
@@ -128,7 +128,7 @@ export type VeitAccountDeletionSectionProps = {
   consequences?: React.ReactNode;
   id?: string;
   /**
-   * Deletes after a `VeitConfirmDialog` in which the person types `confirmEmail` (Komponentenplan Nr. 44). Throw to
+   * Deletes after a question in which the person types `confirmEmail` (Komponentenplan Nr. 44). Throw to
    * show the message in the section.
    */
   onDelete?: () => Promise<void>;
@@ -180,16 +180,14 @@ export function VeitAccountDeletionSection({
         </VeitButton>
       </div>
       {onDelete ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={open}
           onClose={() => setOpen(false)}
           title={t.deleteTitle}
           message={t.deleteConfirm}
           confirmLabel={t.deleteButton}
-          cancelLabel={t.cancel}
           destructive
-          disabled={deleting}
-          confirmText={confirmEmail ? { label: t.deleteConfirmLabel, expected: confirmEmail, caseInsensitive: true } : undefined}
+          input={confirmEmail ? { label: t.deleteConfirmLabel, expected: confirmEmail, caseInsensitive: true } : undefined}
           onConfirm={async () => {
             setDeleting(true);
             setError(null);
@@ -201,6 +199,7 @@ export function VeitAccountDeletionSection({
               setDeleting(false);
             }
           }}
+          busy={deleting}
         />
       ) : null}
     </VeitSettingsSection>

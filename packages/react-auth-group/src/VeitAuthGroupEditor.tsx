@@ -5,7 +5,7 @@ import { VeitPersonPickerDialog, type VeitPersonPickerPersonRowLabels } from './
 import { VeitPersonRefRowList, type VeitPersonRefRowListLabels } from './VeitPersonRefRowList.js';
 import { VeitPersonPickerToolbar } from './VeitPersonPickerToolbar.js';
 import { VeitRoundIconButton } from './VeitRoundIconButton.js';
-import type { VeitDeleteConfirmConfig } from '@veit/react-controls';
+import type { VeitRemoveConfirm } from '@veit/react-controls';
 import type { VeitAuthGroupModeOption, VeitPersonRef } from './types.js';
 
 export type VeitAuthGroupEditorLabels = {
@@ -14,15 +14,13 @@ export type VeitAuthGroupEditorLabels = {
   removePersonAria: string;
   pickerTitle: string;
   pickerConfirm: string;
-  pickerCancel: string;
-  pickerClose: string;
   pickerSearch: string;
   pickerEmpty: string;
   pickerNoResults: string;
   /** Zeilen in Picker + explizite Liste (ohne `youLabel` im Picker nicht nötig, aber einheitlich übergeben). */
   personRow: VeitPersonRefRowListLabels;
   /** Bestätigung vor „Person aus expliziter Liste entfernen“; empfohlen für einheitliches UX. */
-  removePersonConfirm?: VeitDeleteConfirmConfig;
+  removePersonConfirm?: VeitRemoveConfirm;
 };
 
 export type VeitAuthGroupEditorProps = {
@@ -162,8 +160,6 @@ export function VeitAuthGroupEditor({
         onClose={() => setPickerOpen(false)}
         title={labels.pickerTitle}
         confirmLabel={labels.pickerConfirm}
-        cancelLabel={labels.pickerCancel}
-        closeAriaLabel={labels.pickerClose}
         searchPlaceholder={labels.pickerSearch}
         emptyMessage={labels.pickerEmpty}
         noResultsMessage={labels.pickerNoResults}

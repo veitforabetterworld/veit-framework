@@ -60,8 +60,6 @@ export type VeitFieldTagListStrings = {
   deleteLabel: string;
   deleteLabelConfirm: string;
   delete: string;
-  cancel: string;
-  close: string;
 };
 
 export type VeitFieldTagFieldsStrings = {
@@ -77,7 +75,6 @@ export type VeitFieldTagFieldsStrings = {
   fieldAllowMultiple: string;
   fieldRequired: string;
   delete: string;
-  cancel: string;
 };
 
 export type VeitFieldTagPickerStrings = {
@@ -90,13 +87,6 @@ export type VeitFieldTagPickerStrings = {
   tagPickerEmptyManage: string;
   tagNoResults: string;
   remove: string;
-  close: string;
-};
-
-export type VeitFieldTagEditDialogStrings = {
-  cancel: string;
-  save: string;
-  close: string;
 };
 
 export function allocNestedTempTagId(rows: readonly NestedTagDraft[]): number {

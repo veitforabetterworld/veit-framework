@@ -14,7 +14,7 @@ import {
   VeitSpinner,
   type VeitSelectOption,
 } from '@veit/react-controls';
-import { VeitOverlayEditDialog, useDialogFormBaseline, useManagedOverlayDialogBinding } from '@veit/react-dialog';
+import { useVeitPopupForm, VeitPopup } from '@veit/react-dialog';
 
 /** A value as '@veit/app-settings/fastify' lists it: the text, or for a secret only whether one is stored. */
 export type VeitSettingsValue = string | { stored: boolean };
@@ -51,7 +51,6 @@ export type VeitSettingsGroup = {
 export type VeitSettingsGroupsTexts = {
   save: string;
   cancel: string;
-  close: string;
   show: string;
   hide: string;
   copy: string;
@@ -72,7 +71,6 @@ export const veitSettingsGroupsTexts: Record<'de' | 'en', VeitSettingsGroupsText
   de: {
     save: 'Speichern',
     cancel: 'Abbrechen',
-    close: 'Schließen',
     show: 'Anzeigen',
     hide: 'Verbergen',
     copy: 'Kopieren',
@@ -86,7 +84,6 @@ export const veitSettingsGroupsTexts: Record<'de' | 'en', VeitSettingsGroupsText
   en: {
     save: 'Save',
     cancel: 'Cancel',
-    close: 'Close',
     show: 'Show',
     hide: 'Hide',
     copy: 'Copy',
@@ -284,7 +281,6 @@ function SettingsEditDialog({
   errorText,
   fieldErrorText,
 }: DialogProps & { open: boolean; group: VeitSettingsGroup; onClose: () => void }) {
-  const binding = useManagedOverlayDialogBinding(open, onClose);
   // Keyed by id: hosts may build the group objects on every render.
   const initial = useMemo(() => draftOf(group, values), [group.id, values]);
   const [draft, setDraft] = useState(initial);
@@ -298,7 +294,7 @@ function SettingsEditDialog({
       setFieldErrors({});
     }
   }, [open, initial]);
-  const { dirty, formBaseline } = useDialogFormBaseline({ draft, resolveBaseline: () => initial, resetDeps: [open, initial], track: open });
+  const { dirty, commitBaseline } = useVeitPopupForm({ draft, resolveBaseline: () => initial, resetDeps: [open, initial], track: open });
 
   // Errors keep the dialog open: the footer closes it only after a resolved save.
   const save = async () => {
@@ -332,15 +328,14 @@ function SettingsEditDialog({
   };
 
   return (
-    <VeitOverlayEditDialog
-      binding={binding}
+    <VeitPopup
+      open={open}
+      onClose={onClose}
       title={group.title}
-      closeAriaLabel={texts.close}
-      variant="responsive"
       size="sm"
-      disabled={saving}
-      blockBackdropClose={saving}
-      footerProps={{ busy: saving, dirty, formBaseline, cancelLabel: texts.cancel, saveLabel: texts.save, onSave: save }}
+      busy={saving}
+      dirty={dirty}
+      save={{ label: texts.save, onSave: save, onSaved: commitBaseline }}
     >
       <div className="flex flex-col gap-4">
         {group.description ? <p className="m-0 text-sm text-muted-foreground">{group.description}</p> : null}
@@ -361,7 +356,7 @@ function SettingsEditDialog({
         {group.extra?.({ dirty, busy: saving })}
         {error && <VeitAlert variant="error">{error}</VeitAlert>}
       </div>
-    </VeitOverlayEditDialog>
+    </VeitPopup>
   );
 }
 

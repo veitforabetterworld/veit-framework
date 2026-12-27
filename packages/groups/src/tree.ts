@@ -17,9 +17,10 @@ export type {
   VeitUserGroup,
 } from './types.js';
 
-type GroupLike = Pick<VeitGroup, 'id' | 'name' | 'parentId'>;
+/** Was der Baum braucht; mehr muss die Liste eines Dienstes nicht liefern. */
+export type VeitGroupLike = Pick<VeitGroup, 'id' | 'name' | 'parentId'>;
 
-function byId<G extends GroupLike>(groups: Iterable<G>): Map<string, G> {
+function byId<G extends VeitGroupLike>(groups: Iterable<G>): Map<string, G> {
   const map = new Map<string, G>();
   for (const group of groups) map.set(group.id, group);
   return map;
@@ -29,7 +30,7 @@ function byId<G extends GroupLike>(groups: Iterable<G>): Map<string, G> {
  * Pfad von der obersten bekannten Gruppe bis zur Gruppe `id` (einschließlich), z. B. `[Verein, Vorstand, Kasse]`.
  * Fehlt `id`, ist das Ergebnis leer; fehlt ein Vorfahr in `groups`, beginnt der Pfad darunter.
  */
-export function veitGroupPath<G extends GroupLike>(groups: Iterable<G>, id: string): G[] {
+export function veitGroupPath<G extends VeitGroupLike>(groups: Iterable<G>, id: string): G[] {
   const map = byId(groups);
   const path: G[] = [];
   const seen = new Set<string>();
@@ -42,7 +43,7 @@ export function veitGroupPath<G extends GroupLike>(groups: Iterable<G>, id: stri
   return path;
 }
 
-export type VeitGroupTreeNode<G extends GroupLike = VeitGroup> = {
+export type VeitGroupTreeNode<G extends VeitGroupLike = VeitGroup> = {
   group: G;
   /** 0 für Wurzeln. */
   depth: number;
@@ -52,7 +53,7 @@ export type VeitGroupTreeNode<G extends GroupLike = VeitGroup> = {
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 /** Sortierung nach Name (ohne Groß-/Kleinschreibung, Zahlen natürlich), bei Gleichstand nach `id`. */
-export function veitCompareGroups(a: GroupLike, b: GroupLike): number {
+export function veitCompareGroups(a: VeitGroupLike, b: VeitGroupLike): number {
   return collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
@@ -60,7 +61,7 @@ export function veitCompareGroups(a: GroupLike, b: GroupLike): number {
  * Baum aus einer flachen Liste, Geschwister nach Name sortiert. Gruppen, deren Elterngruppe nicht in der Liste ist
  * (z. B. Mitglied nur der Untergruppe), werden Wurzeln. Gruppen in einem Zyklus werden ebenfalls Wurzeln.
  */
-export function veitGroupTree<G extends GroupLike>(groups: Iterable<G>): VeitGroupTreeNode<G>[] {
+export function veitGroupTree<G extends VeitGroupLike>(groups: Iterable<G>): VeitGroupTreeNode<G>[] {
   const map = byId(groups);
   const kids = new Map<string, G[]>();
   const roots: G[] = [];
@@ -82,7 +83,7 @@ export function veitGroupTree<G extends GroupLike>(groups: Iterable<G>): VeitGro
   return roots.sort(veitCompareGroups).map((group) => build(group, 0));
 }
 
-function inCycle<G extends GroupLike>(map: Map<string, G>, group: G): boolean {
+function inCycle<G extends VeitGroupLike>(map: Map<string, G>, group: G): boolean {
   const seen = new Set<string>([group.id]);
   let current = group.parentId == null ? undefined : map.get(group.parentId);
   while (current) {
@@ -95,7 +96,7 @@ function inCycle<G extends GroupLike>(map: Map<string, G>, group: G): boolean {
 }
 
 /** Baum in Anzeige-Reihenfolge (Tiefensuche), z. B. für Listen mit Einrückung. */
-export function veitFlattenGroupTree<G extends GroupLike>(nodes: readonly VeitGroupTreeNode<G>[]): VeitGroupTreeNode<G>[] {
+export function veitFlattenGroupTree<G extends VeitGroupLike>(nodes: readonly VeitGroupTreeNode<G>[]): VeitGroupTreeNode<G>[] {
   const out: VeitGroupTreeNode<G>[] = [];
   const walk = (list: readonly VeitGroupTreeNode<G>[]) => {
     for (const node of list) {
@@ -108,7 +109,7 @@ export function veitFlattenGroupTree<G extends GroupLike>(nodes: readonly VeitGr
 }
 
 /** IDs aller Untergruppen von `id` (rekursiv, ohne `id` selbst). */
-export function veitGroupDescendantIds(groups: Iterable<GroupLike>, id: string): string[] {
+export function veitGroupDescendantIds(groups: Iterable<VeitGroupLike>, id: string): string[] {
   const kids = new Map<string, string[]>();
   for (const group of groups) {
     if (group.parentId == null) continue;
@@ -143,7 +144,7 @@ function membersOf(index: VeitGroupMembersIndex, id: string): readonly Pick<Veit
  * Effektive Admins der Gruppe `id`: Admins der Gruppe selbst und aller Vorfahren (Admin wird nach unten vererbt),
  * sortiert und ohne Doppelte. Mitglieder ohne Admin-Rolle zählen nie, auch nicht in Elterngruppen.
  */
-export function veitEffectiveAdmins(groups: Iterable<GroupLike>, members: VeitGroupMembersIndex, id: string): string[] {
+export function veitEffectiveAdmins(groups: Iterable<VeitGroupLike>, members: VeitGroupMembersIndex, id: string): string[] {
   const subs = new Set<string>();
   for (const group of veitGroupPath(groups, id)) {
     for (const member of membersOf(members, group.id)) if (member.admin) subs.add(member.sub);
@@ -152,6 +153,6 @@ export function veitEffectiveAdmins(groups: Iterable<GroupLike>, members: VeitGr
 }
 
 /** Ist `sub` effektiver Admin der Gruppe `id`? */
-export function veitIsEffectiveAdmin(groups: Iterable<GroupLike>, members: VeitGroupMembersIndex, id: string, sub: string): boolean {
+export function veitIsEffectiveAdmin(groups: Iterable<VeitGroupLike>, members: VeitGroupMembersIndex, id: string, sub: string): boolean {
   return veitEffectiveAdmins(groups, members, id).includes(sub);
 }

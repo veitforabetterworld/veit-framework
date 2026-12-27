@@ -8,7 +8,7 @@ import {
   type FieldTag,
   type TagPickerOption,
 } from '@veit/field-tags';
-import { VeitPickerDialog, useManagedOverlayDialogBinding } from '@veit/react-dialog';
+import { VeitPopup } from '@veit/react-dialog';
 
 import { VeitFieldTagBadge } from './VeitFieldTagBadge.js';
 import type { VeitFieldTagPickerStrings } from './types.js';
@@ -65,8 +65,6 @@ export function VeitFieldTagPicker({
     setQuery('');
     setHighlight(0);
   }, []);
-
-  const pickerBinding = useManagedOverlayDialogBinding(dialogOpen, closeDialog);
 
   const openDialog = useCallback(() => {
     if (disabled) return;
@@ -160,13 +158,11 @@ export function VeitFieldTagPicker({
         </div>
       </div>
 
-      <VeitPickerDialog
-        binding={pickerBinding}
+      <VeitPopup
+        open={dialogOpen}
+        onClose={closeDialog}
         title={strings.pickTitle}
-        closeAriaLabel={strings.close}
-        variant="responsive"
         size="sm"
-        footerProps={{ dismissOnly: true, busy: false, cancelLabel: strings.close }}
       >
           <div className="space-y-3">
             {tagManagerAvailable ? (
@@ -241,7 +237,7 @@ export function VeitFieldTagPicker({
               )}
             </ul>
           </div>
-        </VeitPickerDialog>
+        </VeitPopup>
 
       {renderTagManager}
     </>

@@ -15,13 +15,7 @@ import {
   VeitStepper,
   veitInputClass,
 } from '@veit/react-controls';
-import {
-  VeitConfirmDialog,
-  VeitOverlayActionDialog,
-  VeitWizardDialog,
-  useManagedOverlayDialog,
-  useManagedOverlayDialogBinding,
-} from '@veit/react-dialog';
+import { useVeitPopupState, VeitConfirm, VeitPopup } from '@veit/react-dialog';
 import { veitAccountFormat, veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
 import type { AccountMfaStatus } from './types.js';
 
@@ -106,7 +100,7 @@ const defaultErrorText = (error: unknown) => (error instanceof Error ? error.mes
 
 /**
  * Two-factor sign-in. New: `methods` as rows (method, status, Einschalten/Ausschalten/Einrichten); the authenticator
- * app is set up in a `VeitWizardDialog` (QR code, then `VeitCodeInput`), turning off asks first. The older API
+ * app is set up in a `VeitPopup` (QR code, then `VeitCodeInput`), turning off asks first. The older API
  * (`status`, `setupSlot`, `onDisable` form) still works for one version.
  */
 export function VeitAccountMfaSection(props: VeitAccountMfaSectionProps) {
@@ -193,10 +187,9 @@ function MfaList({
   const [turningOff, setTurningOff] = useState<VeitAccountMfaMethodItem | null>(null);
   const pendingOff = useRef<VeitAccountMfaMethodItem | null>(null);
   const [password, setPassword] = useState('');
-  const passwordDialog = useManagedOverlayDialog();
+  const passwordDialog = useVeitPopupState();
   const passwordDismiss = useRef<(() => void) | null>(null);
   const passwordFormId = useId();
-  const wizardBinding = useManagedOverlayDialogBinding(wizard != null, () => setWizard(null));
 
   const labelOf = (m: VeitAccountMfaMethodItem) =>
     m.label ?? (m.kind === 'email' ? t.mfaMethodEmail : m.kind === 'totp' ? t.mfaMethodTotp : m.id);
@@ -320,28 +313,21 @@ function MfaList({
 
   const dialogs = (
     <>
-      <VeitWizardDialog
-        binding={wizardBinding}
+      <VeitPopup
+        open={wizard != null}
+        onClose={() => setWizard(null)}
         title={wizard?.kind === 'totp' ? t.mfaSetupTitle : wizard ? labelOf(wizard.method) : ''}
-        closeLabel={t.cancel}
-        closeAriaLabel={t.cancel}
-        busy={wizardBusy}
-        variant="responsive"
         size="sm"
-        unsavedChangesConfirm={null}
-        stepper={
-          wizard?.kind === 'totp' ? (
+        onBack={wizard?.kind === 'totp' && wizard.step === 'code' ? () => setWizard({ ...wizard, step: 'scan' }) : undefined}
+        subheader={wizard?.kind === 'totp' ? (
             <VeitStepper
               steps={stepIds.map((s) => ({ id: s, label: stepLabels[s] }))}
               value={wizard.step}
               locale={locale}
             />
-          ) : undefined
-        }
-        onBack={wizard?.kind === 'totp' && wizard.step === 'code' ? () => setWizard({ ...wizard, step: 'scan' }) : undefined}
-        backLabel={t.mfaBack}
-        trailing={
-          wizard?.step === 'scan' ? (
+          ) : undefined}
+        busy={wizardBusy}
+        actions={wizard?.step === 'scan' ? (
             <VeitButton type="button" onClick={() => wizard.kind === 'totp' && setWizard({ ...wizard, step: 'code' })}>
               {t.mfaNext}
             </VeitButton>
@@ -349,8 +335,7 @@ function MfaList({
             <VeitButton type="button" disabled={code.length < 6 || wizardBusy} onClick={() => void confirmCode(code)}>
               {t.mfaConfirm}
             </VeitButton>
-          )
-        }
+          )}
       >
         {wizard?.kind === 'totp' && wizard.step === 'scan' ? (
           <div className="flex flex-col gap-4">
@@ -387,15 +372,14 @@ function MfaList({
             />
           </form>
         ) : null}
-      </VeitWizardDialog>
+      </VeitPopup>
 
-      <VeitConfirmDialog
+      <VeitConfirm
         open={turningOff != null && !turningOff.disableNeedsPassword}
         onClose={() => setTurningOff(null)}
         title={turningOff ? veitAccountFormat(t.mfaTurnOffTitle, { method: labelOf(turningOff) }) : ''}
         message={t.mfaTurnOffMessage}
         confirmLabel={t.mfaTurnOff}
-        cancelLabel={t.cancel}
         destructive
         onConfirm={async () => {
           const m = pendingOff.current;
@@ -404,22 +388,14 @@ function MfaList({
         }}
       />
 
-      <VeitOverlayActionDialog
-        binding={passwordDialog.binding}
-        dismissRef={passwordDismiss}
+      <VeitPopup
+        {...passwordDialog.popup}
         title={turningOff ? veitAccountFormat(t.mfaTurnOffTitle, { method: labelOf(turningOff) }) : ''}
         description={t.mfaTurnOffMessage}
-        closeAriaLabel={t.cancel}
-        variant="responsive"
         size="sm"
-        unsavedChangesConfirm={null}
-        footerProps={{
-          busy: busyId != null,
-          cancelLabel: t.cancel,
-          saveLabel: t.mfaTurnOff,
-          submitFormId: passwordFormId,
-          saveDisabled: password.length === 0,
-        }}
+        dismissRef={passwordDismiss}
+        busy={busyId != null}
+        save={{ label: t.mfaTurnOff, disabled: password.length === 0, formId: passwordFormId }}
       >
         <form
           id={passwordFormId}
@@ -450,7 +426,7 @@ function MfaList({
             />
           </VeitField>
         </form>
-      </VeitOverlayActionDialog>
+      </VeitPopup>
     </>
   );
 

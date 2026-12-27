@@ -13,7 +13,7 @@ import {
   veitInputClass,
   type VeitPasswordPolicy,
 } from '@veit/react-controls';
-import { useManagedOverlayDialog, VeitOverlayActionDialog } from '@veit/react-dialog';
+import { useVeitPopupState, VeitPopup } from '@veit/react-dialog';
 import { veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
 
 /** Older form API: both fields always on the page, state in the host. */
@@ -137,7 +137,7 @@ function PasswordRow({
   texts: textOverrides,
 }: VeitAccountPasswordRowProps) {
   const t = veitAccountTextsFor(locale, textOverrides);
-  const dialog = useManagedOverlayDialog();
+  const dialog = useVeitPopupState();
   const dismissRef = useRef<(() => void) | null>(null);
   const formId = useId();
   const [current, setCurrent] = useState('');
@@ -199,22 +199,14 @@ function PasswordRow({
   );
 
   const dialogNode = canAct ? (
-    <VeitOverlayActionDialog
-      binding={dialog.binding}
-      dismissRef={dismissRef}
+    <VeitPopup
+      {...dialog.popup}
       title={mode === 'change' ? t.passwordChangeTitle : t.passwordSetTitle}
       description={mode === 'set' ? t.passwordSetHint : undefined}
-      closeAriaLabel={t.cancel}
-      variant="responsive"
       size="sm"
-      unsavedChangesConfirm={null}
-      footerProps={{
-        busy,
-        cancelLabel: t.cancel,
-        saveLabel: mode === 'change' ? t.passwordChangeTitle : t.passwordSetTitle,
-        submitFormId: formId,
-        saveDisabled: next.length === 0 || (mode === 'change' && current.length === 0),
-      }}
+      dismissRef={dismissRef}
+      busy={busy}
+      save={{ label: mode === 'change' ? t.passwordChangeTitle : t.passwordSetTitle, disabled: next.length === 0 || (mode === 'change' && current.length === 0), formId }}
     >
       <form id={formId} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         {error ? <VeitAlert variant="error">{error}</VeitAlert> : null}
@@ -247,7 +239,7 @@ function PasswordRow({
           />
         </VeitField>
       </form>
-    </VeitOverlayActionDialog>
+    </VeitPopup>
   ) : null;
 
   if (embedded) {

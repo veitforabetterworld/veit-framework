@@ -5,14 +5,13 @@ export type VeitToolbarTexts = {
   /** Titel bzw. aria-label der Liste der übrigen Werkzeuge. */
   moreTitle: string;
   /** Schließen-Knopf der Liste auf kompaktem Container. */
-  close: string;
 };
 
 export type VeitToolbarLocale = 'de' | 'en';
 
 export const veitToolbarTexts: Record<VeitToolbarLocale, VeitToolbarTexts> = {
-  de: { more: 'Mehr', moreTitle: 'Weitere Werkzeuge', close: 'Schließen' },
-  en: { more: 'More', moreTitle: 'More tools', close: 'Close' },
+  de: { more: 'Mehr', moreTitle: 'Weitere Werkzeuge' },
+  en: { more: 'More', moreTitle: 'More tools' },
 };
 
 /** `de-DE`, `en-GB` … auf die vorhandenen Texte abbilden; unbekannt → Englisch, ohne Angabe Deutsch. */

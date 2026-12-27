@@ -78,7 +78,7 @@ Rest. Es gilt die erste Stufe, deren erste Zeile passt:
 | `stacked` | Zeile 1: Suche, Sortierung, „Filter (n)“, `trailing`; Zeitraum in eigener Zeile; Trefferzahl rechts neben den aktiven Filtern |
 | `minimal` | wie `stacked`, die Sortierung steht mit im Sheet (nur mit `filters`) |
 
-- Ab `split` stehen die `filters` im Sheet „Filter (n)“ (`VeitEntityDialog`, schmal von unten), mit „Zurücksetzen“
+- Ab `split` stehen die `filters` im Sheet „Filter (n)“ (`VeitPopup`, schmal von unten), mit „Zurücksetzen“
   und „Fertig“. Die aktiven Filter stehen als entfernbare Chips unter der Leiste und im Sheet.
 - Passt auch `minimal` nicht, schrumpft die Suche.
 - Erste Darstellung (vor der Messung, SSR) ist die schmalste Stufe.

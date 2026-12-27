@@ -18,6 +18,7 @@
   "peerDependencies": {
     "@veit/map": "workspace:*",
     "@veit/react-controls": "workspace:*",
+    "@veit/react-dialog": "workspace:*",
     "maplibre-gl": "^6.4.1",
     "react": ">=18",
     "react-dom": ">=18"
@@ -27,6 +28,7 @@
     "@types/react-dom": "^18.3.7",
     "@veit/map": "workspace:*",
     "@veit/react-controls": "workspace:*",
+    "@veit/react-dialog": "workspace:*",
     "maplibre-gl": "^6.4.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -57,20 +57,16 @@ Zurück/Weiter in der Aktionsleiste.
 </VeitStepperSwipeArea>
 ```
 
-### Im Assistenten (`VeitWizardDialog`, `@veit/react-dialog`)
-
-`stepper` zeigt die Schrittanzeige fest unter dem Titel (scrollt nicht mit). Weil `@veit/react-dialog` nicht von
-`@veit/react-controls` abhängt, wird der Stepper als Element übergeben:
+### Im Assistenten
 
 ```tsx
-<VeitWizardDialog binding={binding} title={t('newTool')} closeLabel={t('cancel')}
-  stepper={<VeitStepper steps={steps} value={step} />}
-  onBack={…} backLabel={t('back')} trailing={<VeitButton onClick={next}>{t('next')}</VeitButton>}>
+<VeitPopup {...popup} title={t('newTool')} subheader={<VeitStepper steps={steps} value={step} />}
+  onBack={step === first ? undefined : back} actions={<VeitButton onClick={next}>{t('next')}</VeitButton>}>
   <VeitStepperSwipeArea steps={steps} value={step} onChange={setStep}>{body}</VeitStepperSwipeArea>
-</VeitWizardDialog>
+</VeitPopup>
 ```
 
-Allgemein haben alle Dialoge `subheader` (fester Bereich unter dem Titel).
+`subheader` bleibt unter dem Titel stehen. Mit `onBack` geht auch Zurück im Browser einen Schritt zurück.
 
 ## VeitNumberField (`@veit/react-controls`)
 
@@ -197,80 +193,16 @@ import { PASSWORD_MIN_LENGTH } from '@veit/react-auth';
   Formulars: `veitPasswordRulesMet(strength)`.
 - Ohne `strength`/`policy` unverändert (Anmeldung).
 
-## VeitConfirmDialog: `confirmText` (`@veit/react-dialog`)
+## Popup, Rückfrage, Auswahl (`@veit/react-dialog`)
 
-```tsx
-<VeitConfirmDialog open={open} onClose={close} destructive title={t('deleteAccount')} message={t('deleteWarning')}
-  confirmLabel={t('delete')} cancelLabel={t('cancel')} onConfirm={deleteAccount}
-  confirmText={{ label: t('typeEmail', { email }), expected: email, caseInsensitive: true }} />
-```
+`VeitPopup`, `VeitConfirm` und `VeitPicker` sind die einzigen Popups, siehe
+[packages/react-dialog/README.md](../../packages/react-dialog/README.md). Zurück im Browser schließt immer das oberste.
 
-Bestätigen ist erst aktiv, wenn die Eingabe passt (`veitConfirmTextMatches`: Rand-Leerraum zählt nicht, optional ohne
-Groß/Klein). Enter im Feld bestätigt. Die Eingabe wird bei jedem Öffnen geleert.
-
-## VeitTabbedOverlayEditDialog (`@veit/react-controls`, Grundform in `@veit/react-dialog`)
-
-Neu: `footerProps` (`deleteAction`, `saveRequiresDirty`, `saveDisabled`, `leading`), `size` (`sm|lg`), `variant`
-(`responsive|centered`), `tabs[].invalid` (roter Punkt, Screenreader „enthält Fehler“; `texts`/`locale`). Die Reiter
-stehen fest unter dem Titel (`subheader`) und gehen mit Pfeiltasten, Pos1/Ende.
-
-**Gemessene Reiter:** Hosts importieren den Dialog aus `@veit/react-controls`. Dort setzt er die `VeitTabBar` ein
-(eine Zeile, Überlauf in „Mehr“, auf kompaktem Container als Sheet; Reiter mit `invalid` mit rotem Punkt als
-`badge`). Gleiche Props wie in `@veit/react-dialog`. Die Grundform in `@veit/react-dialog` hat nur eine waagrecht
-scrollende Zeile und einen Slot `renderTabs(slot)` (`tabs`, `activeTab`, `onTabChange`, `ariaLabel`, `panelId`,
-`locale`, `texts`; Reiter-Ids `veitTabbedEditDialogTabId(panelId, id)`), den react-controls füllt: react-dialog kann
-`VeitTabBar` nicht importieren, weil react-controls von react-dialog abhängt. Der Slot ist kein Einstellknopf für
-Hosts (Grundregel 6).
-
-```tsx
-<VeitTabbedOverlayEditDialog binding={binding} title={t('editBot')} … tabs={[
-  { id: 'general', label: t('general'), invalid: !name },
-  { id: 'voice', label: t('voice') },
-]} activeTab={tab} onTabChange={setTab}
-  footerProps={{ deleteAction: { ariaLabel: t('delete'), onDelete, confirm } }}>
-  …
-</VeitTabbedOverlayEditDialog>
-```
-
-## VeitOptionPickerDialog: `anchor`, `description`, Eintrag mit Beschreibung (`@veit/react-dialog`)
-
-```tsx
-<VeitOptionPickerDialog … anchor={{ x: event.clientX, y: event.clientY }} description={t('insertHere')} />
-<VeitOptionPickerDialog … anchor={buttonElement} />
-```
-
-Mit `anchor` erscheint die Auswahl als Popover an der Klickstelle bzw. unter dem Element (oben, wenn unten kein Platz
-ist; immer ganz im Fenster, `resolveVeitAnchoredPosition`), mit durchsichtigem Hintergrund und ohne Fußzeile; Escape,
-Klick daneben oder das X schließen. Verlauf (Zurück schließt) und Fokusfalle wie bei jedem `VeitDialog`, der dafür
-`anchor` bekommen hat.
-
-| Breite des Fensters (Container des Dialogs) | Darstellung mit `anchor` |
-|---|---|
-| ab 700 px (mittel, breit) | Popover an der Stelle, ohne Fußzeile |
-| unter 700 px (kompakt) | Sheet von unten mit Fußzeile „Schließen“ und Wischen zum Schließen, wie ohne `anchor` |
-
-Der Dialog liegt in `document.body`; gemessen wird deshalb die Breite des Fensters (`ResizeObserver` am
-Wurzelelement), mit 8 px Hysterese wie die Containerstufen (`veitAnchoredAsSheet`, `VEIT_ANCHORED_SHEET_BELOW_PX`).
-Die Grenze ist eine eigene Konstante, weil `@veit/react-dialog` nicht von `@veit/react-controls` abhängt; ein Test in
-`@veit/react-controls` prüft, dass sie gleich `VEIT_CONTAINER_STAGE_MEDIUM_PX` ist. Die Sheet-Form selbst folgt der
-Grenze von `VeitDialog variant="responsive"` (640 px); zwischen 640 und 700 px erscheint die Auswahl deshalb
-zentriert statt als Sheet.
-
-### Eintrag mit Beschreibung
-
-```tsx
-<VeitOptionPickerDialog<CaptureKind>
-  title={t('captureReceipt')}
-  items={[
-    { value: 'photo', label: t('takePhoto'), description: t('takePhotoHint'), icon: <Camera className="size-4" /> },
-    { value: 'file', label: t('uploadFile'), description: t('uploadFileHint'), icon: <Upload className="size-4" /> },
-  ]}
-  value={null}
-  onSelect={pick}
-  …
-/>
-```
-
-`description` je Eintrag steht als zweite, gedämpfte Zeile unter der Beschriftung (einzeilig, gekürzt). So wird die
-Auswahl zum Aktions-Sheet („Beleg erfassen“: Foto, Datei, Ausgangsrechnung …), ohne eigenes Sheet im Host.
+- **Reiter:** `subheader={<VeitTabBar items={…} value={tab} onChange={setTab} ariaLabel={…} />}`; `invalid` an einem Reiter
+  setzt den roten Punkt (Screenreader „enthält Fehler“).
+- **Eingabe zur Bestätigung:** `VeitConfirm` mit `input={{ label, expected, caseInsensitive }}`. Bestätigen ist erst aktiv,
+  wenn die Eingabe passt; Leerraum am Rand zählt nicht.
+- **An der Klickstelle:** `anchor` (Punkt oder Element) an `VeitPicker` und `VeitPopup`. Ab 700 px Fensterbreite ein Menü an der
+  Stelle, immer ganz im Fenster, darunter ein Sheet.
+- **Aktionen zur Wahl** („Beleg erfassen“: Foto, Datei …): `VeitPicker` mit `description` und `icon` je Eintrag.
 

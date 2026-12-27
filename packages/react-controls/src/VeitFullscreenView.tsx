@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 
 import { VeitIconButton } from './VeitIconButton.js';
 import { useVeitWakeLock } from './useVeitWakeLock.js';
@@ -36,7 +37,7 @@ function exitBrowserFullscreen() {
 /**
  * Vollbild-Ansicht für Arbeitsplätze, an denen das Gerät lange offen bleibt (Kasse, Scanner, Anzeige): deckt die
  * ganze Fläche ab (Kopf mit Titel, Aktionen und „Vollbild schließen“, darunter der Inhalt), schaltet das
- * Browser-Vollbild ein, wenn möglich, und hält den Bildschirm wach (`useVeitWakeLock`). Escape schließt (verlässt der
+ * Browser-Vollbild ein, wenn möglich, und hält den Bildschirm wach (`useVeitWakeLock`). Escape und Browser-Zurück schließen (verlässt der
  * Nutzer nur das Browser-Vollbild, bleibt die Ansicht offen). Beim Schließen geht der Fokus zurück.
  */
 export function VeitFullscreenView({ open, onClose, title, actions, children, locale, texts }: VeitFullscreenViewProps) {
@@ -46,6 +47,7 @@ export function VeitFullscreenView({ open, onClose, title, actions, children, lo
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useVeitWakeLock(open);
+  useVeitPopupHistory(open, onClose);
 
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;

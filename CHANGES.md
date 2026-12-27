@@ -11,6 +11,37 @@ Build-Freigaben ohne Paket, ungenutzte Framework-Pakete im Workspace. In `pnpm-w
 `react-dom` ist keine Peer-Abhängigkeit von `@veit/react-address` und `@veit/react-auth-group` mehr, `react-router-dom`
 keine von `@veit/react-invite`, `tailwindcss` keine von `@veit/react-controls`.
 
+## @veit/react-dialog: ein Popup, eine Rückfrage, eine Auswahl
+
+**Brechend, ohne alte Namen:** Statt rund 20 Dialogen gibt es `VeitPopup`, `VeitConfirm` und `VeitPicker`. Alles, was über der
+Seite liegt, hängt am Browser-Verlauf, auch Menüs, Vollbild und Bildansicht. Beschreibung in
+`packages/react-dialog/README.md`.
+
+| Bisher | Jetzt |
+|---|---|
+| `Veit(Overlay\|Entity\|Sheet)(Edit\|Action)Dialog`, `VeitEditDialog`, `VeitActionDialog`, `VeitPickerDialog` | `VeitPopup` |
+| `binding={dialog.binding}` / `useManagedOverlayDialog` / `useManagedOverlayDialogBinding(o, c)` | `{...dialog.popup}` / `useVeitPopupState` / `open={o} onClose={c}` |
+| `historyMode="entity"`, `VeitEntity*` | `deepLink` |
+| `VeitSheet*`, `bottomDockRoot={el}` | `over={el}` |
+| `footerProps={{ onSave, saveLabel, saveDisabled, formBaseline, submitFormId }}` | `save={{ onSave, label, disabled, onSaved, formId }}` |
+| `footerProps.busy`, `disabled`, `blockBackdropClose` | `busy` |
+| `footerProps.saveRequiresDirty: false` | `saveUnchanged` |
+| `footerProps.deleteAction`, `leading`, `dismissOnly` | `remove`, `extra`, entfällt (das X schließt) |
+| `VeitWizardDialog` `stepper`, `trailing` | `VeitPopup` `subheader`, `actions` |
+| `VeitTabbedOverlayEditDialog` | `VeitPopup` mit `subheader={<VeitTabBar … />}` und `error` |
+| `VeitConfirmDialog` `confirmText`, `VeitPromptDialog` | `VeitConfirm` `input` |
+| `VeitOptionPickerDialog` `swatchColor`, `allowNone`; `VeitSearchPickerDialog` `fetchItems`; `VeitLanguagePickerDialog` | `VeitPicker` `color`, `none`; `items` als Funktion; `veitLanguagePickerItems` |
+| `useDialogFormBaseline` → `formBaseline` | `useVeitPopupForm` → `commitBaseline` |
+| `createVeitDialogUnsavedConfirm` + Provider | `VeitPopupTextsProvider` (nur für weitere Sprachen) |
+| `VeitOverlayShell` | `useVeitOverlayLayer`, bei etwas zum Schließen mit `useVeitPopupHistory` |
+| `check-sheet-dismiss.mjs` | `check-popups.mjs` |
+
+- Beschriftungen für Abbrechen, Schließen und Zurück entfallen als Props, ebenso `variant`, `className` und Ähnliches.
+- `onSave`, `onRemove` und `onConfirm` werden abgewartet; danach schließt das Popup, ein Fehler (`throw`) hält es offen.
+- `@veit/react-map` braucht `@veit/react-dialog` (Hintergrundauswahl am Verlauf).
+- `@veit/react-auth-group`, `react-field-tags`, `react-api-keys`, `react-account`, `react-admin`: Texte `cancel`/`close` entfallen,
+  wo sie niemand mehr zeigt.
+
 ## setup-translate.sh: Sprachmodell statt LibreTranslate
 
 **Brechend für direkte Aufrufer:** An 127.0.0.1:5005 antwortet jetzt Gemma 4 (llama.cpp, `POST /v1/chat/completions`) statt

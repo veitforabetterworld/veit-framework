@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { VeitPersonListRowProfile } from '@veit/react-controls';
-import { VeitOverlayActionDialog, useManagedOverlayDialogBinding } from '@veit/react-dialog';
+import { VeitPopup } from '@veit/react-dialog';
 
 import type { VeitPersonRef } from './types.js';
 
@@ -16,8 +16,6 @@ export type VeitPersonPickerDialogProps = {
   onClose: () => void;
   title: string;
   confirmLabel: string;
-  cancelLabel: string;
-  closeAriaLabel: string;
   searchPlaceholder: string;
   emptyMessage: string;
   noResultsMessage: string;
@@ -80,8 +78,6 @@ export function VeitPersonPickerDialog({
   onClose,
   title,
   confirmLabel,
-  cancelLabel,
-  closeAriaLabel,
   searchPlaceholder,
   emptyMessage,
   noResultsMessage,
@@ -92,7 +88,6 @@ export function VeitPersonPickerDialog({
   personRowLabels,
   renderPersonRow = defaultRow,
 }: VeitPersonPickerDialogProps) {
-  const binding = useManagedOverlayDialogBinding(open, onClose);
   const listId = useId();
   const radioName = `veit-person-picker-${listId}`;
   const [query, setQuery] = useState('');
@@ -148,20 +143,13 @@ export function VeitPersonPickerDialog({
   };
 
   return (
-    <VeitOverlayActionDialog
-      binding={binding}
+    <VeitPopup
+      open={open}
+      onClose={onClose}
       title={title}
-      closeAriaLabel={closeAriaLabel}
-      backdropDismissLabel={closeAriaLabel}
-      variant="centered"
       size="lg"
-      className="max-w-lg"
-      footerProps={{
-        busy: confirmBusy,
-        cancelLabel,
-        saveLabel: confirmLabel,
-        saveDisabled: !canConfirm,
-        onSave: async () => {
+      busy={confirmBusy}
+      save={{ label: confirmLabel, disabled: !canConfirm, onSave: async () => {
           const ids =
             mode === 'multi'
               ? Array.from(selectedMulti)
@@ -175,8 +163,7 @@ export function VeitPersonPickerDialog({
           } finally {
             setConfirmBusy(false);
           }
-        },
-      }}
+        } }}
     >
       <div className="space-y-3">
         <input
@@ -224,6 +211,6 @@ export function VeitPersonPickerDialog({
           )}
         </div>
       </div>
-    </VeitOverlayActionDialog>
+    </VeitPopup>
   );
 }

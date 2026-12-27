@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  VEIT_DIALOG_Z_STACK_STEP,
+  OVERLAY_Z_STEP,
   acquireOverlayLayer,
   releaseOverlayLayer,
 } from './overlayLayerStack.js';
@@ -12,10 +12,10 @@ describe('overlayLayerStack', () => {
     const b = {};
     const baseA = acquireOverlayLayer(a);
     const baseB = acquireOverlayLayer(b);
-    assert.equal(baseB, baseA + VEIT_DIALOG_Z_STACK_STEP);
+    assert.equal(baseB, baseA + OVERLAY_Z_STEP);
     releaseOverlayLayer(a);
     releaseOverlayLayer(b);
     const baseC = acquireOverlayLayer({});
-    assert.equal(baseC, 200 + VEIT_DIALOG_Z_STACK_STEP);
+    assert.equal(baseC, 200 + OVERLAY_Z_STEP);
   });
 });

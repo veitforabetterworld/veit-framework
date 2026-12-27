@@ -14,12 +14,7 @@ import {
   VeitSettingsToggleRow,
   VeitStatusBadge,
 } from '@veit/react-controls';
-import {
-  VeitOverlayDialog,
-  VeitOverlayEditDialog,
-  useDialogFormBaseline,
-  useManagedOverlayDialogBinding,
-} from '@veit/react-dialog';
+import { useVeitPopupForm, VeitPopup } from '@veit/react-dialog';
 
 /** A key as the Express adapter of '@veit/api-keys' sends it. */
 export type VeitApiKey = {
@@ -81,9 +76,7 @@ export type VeitApiKeysTexts = {
   description: string;
   empty: string;
   create: string;
-  edit: string;
   save: string;
-  cancel: string;
   revoke: string;
   revokeTitle: string;
   revokeConfirm: string;
@@ -128,9 +121,7 @@ export const veitApiKeysTexts: Record<'de' | 'en', VeitApiKeysTexts> = {
     description: 'Mit einem Key greifen Geräte und Programme über die API auf dein Konto zu. Jeder Key bekommt nur die Rechte, die er braucht.',
     empty: 'Noch keine Keys.',
     create: 'Neuen Key anlegen',
-    edit: 'Bearbeiten',
     save: 'Speichern',
-    cancel: 'Abbrechen',
     revoke: 'Sperren',
     revokeTitle: 'Key sperren?',
     revokeConfirm: 'Geräte mit diesem Key verlieren sofort den Zugriff.',
@@ -164,9 +155,7 @@ export const veitApiKeysTexts: Record<'de' | 'en', VeitApiKeysTexts> = {
     description: 'With a key, devices and programs access your account over the API. Give each key only the rights it needs.',
     empty: 'No keys yet.',
     create: 'Create a key',
-    edit: 'Edit',
     save: 'Save',
-    cancel: 'Cancel',
     revoke: 'Revoke',
     revokeTitle: 'Revoke the key?',
     revokeConfirm: 'Devices using it lose access at once.',
@@ -434,7 +423,7 @@ function KeyDialog({
   onChanged: () => void;
 }) {
   const open = editing !== null;
-  const binding = useManagedOverlayDialogBinding(open, onClose);
+  const binding = { open, onClose };
   const current = editing?.mode === 'edit' ? editing.key : null;
   const initial = useMemo(
     () => (current ? toDraft(current, resources, mode) : emptyDraft(permissions, resources, mode)),
@@ -451,7 +440,7 @@ function KeyDialog({
     }
   }, [open, initial]);
 
-  const { dirty, formBaseline } = useDialogFormBaseline({ draft, resolveBaseline: () => initial, resetDeps: [open, initial], track: open });
+  const { dirty, commitBaseline } = useVeitPopupForm({ draft, resolveBaseline: () => initial, resetDeps: [open, initial], track: open });
 
   // Errors keep the dialog open: the footer only closes it after a resolved save or delete.
   const run = async (action: () => Promise<void>) => {
@@ -479,44 +468,21 @@ function KeyDialog({
     });
 
   return (
-    <VeitOverlayEditDialog
-      binding={binding}
+    <VeitPopup
+      {...binding}
       title={current ? current.label : texts.create}
-      closeAriaLabel={texts.close}
-      variant="responsive"
       size="lg"
-      disabled={busy}
-      blockBackdropClose={busy}
-      footerProps={{
-        busy,
-        dirty,
-        formBaseline,
-        saveRequiresDirty: current !== null,
-        saveDisabled:
-          !draft.label.trim() ||
+      busy={busy}
+      dirty={dirty}
+      saveUnchanged={current === null}
+      save={{ label: current ? texts.save : texts.create, disabled: !draft.label.trim() ||
           (mode.fixedPermissions ?? draft.permissions).length === 0 ||
-          (mode.resourceMode === 'single' && !draft.resources[0]),
-        cancelLabel: texts.cancel,
-        saveLabel: current ? texts.save : texts.create,
-        onSave: save,
-        deleteAction: current
-          ? {
-              ariaLabel: texts.revoke,
-              confirm: {
-                title: texts.revokeTitle,
-                message: texts.revokeConfirm,
-                confirmLabel: texts.revoke,
-                cancelLabel: texts.cancel,
-                destructive: true,
-              },
-              onDelete: () =>
+          (mode.resourceMode === 'single' && !draft.resources[0]), onSave: save, onSaved: commitBaseline }}
+      remove={current ? { label: texts.revoke, onRemove: () =>
                 run(async () => {
                   await client.revoke(current.id);
                   onChanged();
-                }),
-            }
-          : undefined,
-      }}
+                }), confirm: { title: texts.revokeTitle, message: texts.revokeConfirm } } : undefined}
     >
       <div className="flex flex-col gap-4">
         {current && <KeyField key={current.id} apiKey={current} reveal={client.reveal} texts={texts} errorText={errorText} />}
@@ -532,7 +498,7 @@ function KeyDialog({
         />
         {error && <p className="m-0 text-sm text-destructive">{error}</p>}
       </div>
-    </VeitOverlayEditDialog>
+    </VeitPopup>
   );
 }
 
@@ -547,9 +513,13 @@ function CreatedKeyDialog({
   created: { key: string; apiKey: VeitApiKey } | null;
   onClose: () => void;
 }) {
-  const binding = useManagedOverlayDialogBinding(created !== null, onClose);
+  const binding = { open: created !== null, onClose: onClose };
   return (
-    <VeitOverlayDialog binding={binding} title={texts.newKey} closeAriaLabel={texts.close} variant="responsive" size="lg">
+    <VeitPopup
+      {...binding}
+      title={texts.newKey}
+      size="lg"
+    >
       {created && (
         <div className="flex flex-col gap-4">
           <p className="m-0 text-sm text-muted-foreground">
@@ -561,7 +531,7 @@ function CreatedKeyDialog({
           </div>
         </div>
       )}
-    </VeitOverlayDialog>
+    </VeitPopup>
   );
 }
 

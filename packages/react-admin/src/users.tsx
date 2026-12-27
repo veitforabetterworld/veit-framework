@@ -202,10 +202,6 @@ export function VeitAdminUsersPage({ client, locale, errorText, texts: overrides
                 title: texts.deleteUserTitle,
                 message: texts.deleteUserText.replace('{name}', veitAdminUserName(user) || user.email),
                 confirmLabel: texts.delete,
-                cancelLabel: texts.cancel,
-                closeAriaLabel: texts.close,
-                backdropDismissLabel: texts.close,
-                destructive: true,
               }}
               onClick={() => void remove(user.id)}
             />

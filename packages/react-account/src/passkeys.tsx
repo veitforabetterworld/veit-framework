@@ -8,7 +8,7 @@ import {
   VeitListItem,
   VeitSettingsSection,
 } from '@veit/react-controls';
-import { VeitConfirmDialog, VeitPromptDialog } from '@veit/react-dialog';
+import { VeitConfirm } from '@veit/react-dialog';
 import { describeUserAgent, formatLocalizedDate } from '@veit/intl';
 import { veitAccountFormat, veitAccountTextsFor, type VeitAccountTexts } from './texts.js';
 import type { AccountPasskey } from './types.js';
@@ -42,7 +42,7 @@ const defaultErrorText = (error: unknown) => (error instanceof Error ? error.mes
 
 /**
  * Passkeys of the account (Komponentenplan Nr. 44, from the central account): list with "hinzugefügt am", remove
- * after a confirmation, add with a name in `VeitPromptDialog`. The WebAuthn call itself is the host's (`onAdd`), with
+ * after a confirmation, add with a name in `VeitConfirm`. The WebAuthn call itself is the host's (`onAdd`), with
  * `veitPasskeyCreation` from this package.
  */
 export function VeitAccountPasskeysSection({
@@ -135,26 +135,23 @@ export function VeitAccountPasskeysSection({
         </div>
       ) : null}
       {onAdd ? (
-        <VeitPromptDialog
+        <VeitConfirm
           open={adding}
           onClose={() => setAdding(false)}
           title={t.passkeyAddTitle}
-          placeholder={t.passkeyNamePlaceholder}
-          initialValue={nameSuggestion}
-          submitLabel={t.passkeyAdd}
-          cancelLabel={t.cancel}
-          disabled={busy}
-          onSubmit={(name) => run(() => onAdd(name))}
+          confirmLabel={t.passkeyAdd}
+          input={{ placeholder: t.passkeyNamePlaceholder, initialValue: nameSuggestion }}
+          onConfirm={(name) => run(() => onAdd(name))}
+          busy={busy}
         />
       ) : null}
       {onRemove ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={removing != null}
           onClose={() => setRemoving(null)}
           title={t.passkeyRemoveTitle}
           message={veitAccountFormat(t.passkeyRemoveMessage, { name: removing?.name ?? '' })}
           confirmLabel={t.passkeyRemove}
-          cancelLabel={t.cancel}
           destructive
           onConfirm={async () => {
             const key = pending.current;

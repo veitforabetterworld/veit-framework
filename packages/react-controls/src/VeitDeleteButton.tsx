@@ -1,15 +1,13 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
-import { VeitConfirmDialog, type VeitDeleteConfirmConfig } from '@veit/react-dialog';
+import { useVeitPopupTexts, VeitConfirm, type VeitRemoveConfirm } from '@veit/react-dialog';
 import { VEIT_DELETE_ICON_BUTTON_CLASS } from './VeitFormPrimitives.js';
-
-export type { VeitDeleteConfirmConfig };
 
 export type VeitDeleteButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
   children: ReactNode;
   icon?: ReactNode;
-  /** Öffnet vor der Aktion einen {@link VeitConfirmDialog}; bei Bestätigung wird `onClick` ausgeführt. */
-  deleteConfirm?: VeitDeleteConfirmConfig;
+  /** Öffnet vor der Aktion eine Rückfrage; bei Bestätigung wird `onClick` ausgeführt. */
+  deleteConfirm?: VeitRemoveConfirm;
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
 };
 
@@ -22,6 +20,7 @@ export function VeitDeleteButton({
   disabled,
   ...rest
 }: VeitDeleteButtonProps) {
+  const texts = useVeitPopupTexts();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const runAction = async () => {
@@ -55,19 +54,15 @@ export function VeitDeleteButton({
         {children}
       </button>
       {deleteConfirm ? (
-        <VeitConfirmDialog
+        <VeitConfirm
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
           title={deleteConfirm.title}
           message={deleteConfirm.message}
-          confirmLabel={deleteConfirm.confirmLabel}
-          cancelLabel={deleteConfirm.cancelLabel}
-          destructive={deleteConfirm.destructive ?? true}
-          closeAriaLabel={deleteConfirm.closeAriaLabel}
-          backdropDismissLabel={deleteConfirm.backdropDismissLabel}
-          disabled={disabled ?? deleteConfirm.disabled}
-          blockBackdropClose={deleteConfirm.blockBackdropClose}
+          confirmLabel={deleteConfirm.confirmLabel ?? texts.delete}
+          destructive
           onConfirm={runAction}
+          busy={disabled}
         />
       ) : null}
     </>

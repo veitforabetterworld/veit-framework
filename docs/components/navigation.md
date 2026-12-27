@@ -41,8 +41,7 @@ Ein Item: `id`, `label`, `icon?` (vor dem Text), `count?` (Zahl über `VeitCount
   vorn so viele, wie neben „Mehr ▾“ passen (beim ersten, der nicht passt, ist Schluss, damit die Reihenfolge bleibt);
   der Rest steht im Menü „Mehr“. Die Leiste wird nie zweizeilig. „Mehr“ zeigt die Summe der Zähler der verborgenen
   Reiter. Das Menü klappt unter dem Knopf auf; auf kompaktem Container (Stufe des Rahmens aus
-  `VeitContainerStageProvider`, sonst die Breite der Leiste < 700 px) kommt es als Sheet (`VeitEntityDialog` im
-  Overlay-Modus). Nach der Auswahl wird der Reiter aktiv und damit sichtbar, der Fokus geht auf ihn.
+  `VeitContainerStageProvider`, sonst die Breite der Leiste < 700 px) kommt es als Sheet (`VeitPopup`). Nach der Auswahl wird der Reiter aktiv und damit sichtbar, der Fokus geht auf ihn.
 - **`scroll`**: eine wischbare Zeile ohne Scrollbalken, mit Randschatten, solange es links bzw. rechts weitergeht. Der
   aktive Reiter wird waagrecht eingescrollt (die Seite springt nicht; mit `prefers-reduced-motion` ohne Animation).
   Für viele gleichrangige Modi (Brass-Werkbank).

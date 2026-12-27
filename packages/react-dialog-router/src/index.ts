@@ -1,4 +1,4 @@
-export { EntityDialogDismissBridge, useEntityDialogClose } from './useEntityDialogClose.js';
+export { useEntityDialogClose } from './useEntityDialogClose.js';
 export {
   entityDeepLinkKey,
   entityIdFromParam,

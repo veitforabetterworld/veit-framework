@@ -2,7 +2,7 @@
  * Reine Logik der Gruppen-Bausteine (ohne DOM, getestet): Pfadstufen des Badges, Zeilen der Gruppenauswahl mit Suche
  * und der Wert von `VeitShareTarget` (privat oder Heimatgruppe + weitere Gruppen).
  */
-import { veitFlattenGroupTree, veitGroupTree, type VeitGroup } from '@veit/groups/tree';
+import { veitFlattenGroupTree, veitGroupTree, type VeitGroupLike } from '@veit/groups/tree';
 
 /** `null` steht für ausgelassene Ebenen („…“). */
 export type VeitGroupPathSegment = string | null;
@@ -33,7 +33,7 @@ export function veitGroupSearchKey(text: string): string {
     .trim();
 }
 
-export type VeitGroupPickerRow<G extends VeitGroup = VeitGroup> = {
+export type VeitGroupPickerRow<G extends VeitGroupLike = VeitGroupLike> = {
   group: G;
   depth: number;
   /** Trifft die Suche (ohne Suche immer `true`); `false` = nur als Kontext einer Untergruppe gezeigt. */
@@ -44,7 +44,7 @@ export type VeitGroupPickerRow<G extends VeitGroup = VeitGroup> = {
  * Zeilen der Gruppenauswahl als Baum in Anzeige-Reihenfolge. Mit Suche bleiben Treffer und ihre Vorfahren (als Kontext,
  * `match: false`), damit klar bleibt, wo eine Untergruppe hängt.
  */
-export function veitGroupPickerRows<G extends VeitGroup>(groups: readonly G[], query: string): VeitGroupPickerRow<G>[] {
+export function veitGroupPickerRows<G extends VeitGroupLike>(groups: readonly G[], query: string): VeitGroupPickerRow<G>[] {
   const flat = veitFlattenGroupTree(veitGroupTree(groups));
   const key = veitGroupSearchKey(query);
   if (key === '') return flat.map(({ group, depth }) => ({ group, depth, match: true }));

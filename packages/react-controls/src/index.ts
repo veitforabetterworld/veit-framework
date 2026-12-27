@@ -198,7 +198,6 @@ export {
   type VeitTabBarOverflowInput,
   type VeitSegmentedLayout,
 } from './veitTabBarLayout.js';
-export { VeitTabbedOverlayEditDialog, type VeitTabbedOverlayEditDialogProps } from './VeitTabbedOverlayEditDialog.js';
 export { veitTabBarTexts, veitTabBarTextsFor, type VeitTabBarTexts, type VeitTabBarLocale } from './veitTabBarTexts.js';
 export { VeitToolbar, type VeitToolbarItem, type VeitToolbarPosition, type VeitToolbarProps } from './VeitToolbar.js';
 export {
@@ -278,7 +277,7 @@ export {
   type VeitPasswordFieldProps,
 } from './VeitPasswordField.js';
 export { VeitSecretField, type VeitSecretFieldProps } from './VeitSecretField.js';
-export type { VeitDeleteConfirmConfig } from '@veit/react-dialog';
+export type { VeitRemoveConfirm } from '@veit/react-dialog';
 export { VeitSkipToMain } from './VeitSkipToMain.js';
 export { VeitBackButton, type VeitBackButtonProps } from './VeitBackButton.js';
 export {

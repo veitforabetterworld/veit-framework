@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { VeitGroup } from '@veit/groups/tree';
+import type { VeitGroupLike } from '@veit/groups/tree';
 import { useVeitWidthAtLeast, VeitCheckbox, VeitSearchInput } from '@veit/react-controls';
 
 import { veitGroupPickerRows, veitToggleGroupId } from './veitGroupsLogic.js';
@@ -13,7 +13,7 @@ export const VEIT_GROUP_PICKER_WIDE_INDENT_PX = 360;
 const INDENT_WIDE = ['', 'pl-6', 'pl-12', 'pl-18', 'pl-24'] as const;
 const INDENT_NARROW = ['', 'pl-4', 'pl-8', 'pl-12', 'pl-16'] as const;
 
-export type VeitGroupPickerProps<G extends VeitGroup = VeitGroup> = {
+export type VeitGroupPickerProps<G extends VeitGroupLike = VeitGroupLike> = {
   /** „Meine Gruppen“ (z. B. aus `GET /groups/me` des Dienstes); Untergruppen erscheinen eingerückt. */
   groups: readonly G[];
   /** Gewählte Gruppen-IDs. */
@@ -35,7 +35,7 @@ export type VeitGroupPickerProps<G extends VeitGroup = VeitGroup> = {
  * Kontrollkästchen (Tastatur, Screenreader), Zeilen ≥ 44 px auf Touch. Die Einrückung richtet sich nach der gemessenen
  * Breite.
  */
-export function VeitGroupPicker<G extends VeitGroup = VeitGroup>({
+export function VeitGroupPicker<G extends VeitGroupLike = VeitGroupLike>({
   groups,
   value,
   onChange,

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-/** Abstand zwischen übereinanderliegenden Overlay-Ebenen (Backdrop vs. Panel: +5 in {@link VeitDialog}). */
-export const VEIT_DIALOG_Z_STACK_STEP = 50;
+/** Abstand zwischen übereinanderliegenden Overlay-Ebenen (Backdrop vs. Panel: +5 in PopupShell). */
+export const OVERLAY_Z_STEP = 50;
 
 const VEIT_OVERLAY_LAYER_FLOOR = 200;
 
@@ -10,7 +10,7 @@ const activeLayers = new Map<object, number>();
 
 export function acquireOverlayLayer(token: object): number {
   stackCounter += 1;
-  const base = VEIT_OVERLAY_LAYER_FLOOR + stackCounter * VEIT_DIALOG_Z_STACK_STEP;
+  const base = VEIT_OVERLAY_LAYER_FLOOR + stackCounter * OVERLAY_Z_STEP;
   activeLayers.set(token, base);
   return base;
 }
@@ -37,6 +37,3 @@ export function useVeitOverlayLayer(active: boolean): number {
 
   return base;
 }
-
-/** Alias für {@link useVeitOverlayLayer}. */
-export const useVeitOverlayLayerZIndex = useVeitOverlayLayer;

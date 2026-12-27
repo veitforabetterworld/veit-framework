@@ -107,7 +107,7 @@ export type VeitMapPrintFormProps = {
 
 /**
  * Felder des Kartendrucks: Format, Ausrichtung, Titel, Beschreibung, Organisation, Urheber, Legende. Der Host legt es
- * in seinen Dialog (z. B. `VeitOverlayActionDialog` mit `print(value)` als Aktion) und hängt Fachliches an.
+ * in sein Popup (z. B. `VeitPopup` mit `print(value)` als Aktion) und hängt Fachliches an.
  */
 export function VeitMapPrintForm({ value, onChange, disabled, legend = true, failed, locale, texts }: VeitMapPrintFormProps) {
   const t = veitMapPrintFormTextsFor(locale, texts);

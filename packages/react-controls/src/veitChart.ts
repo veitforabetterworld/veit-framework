@@ -85,7 +85,6 @@ export function veitChartIsPortrait(width: number, height: number): boolean {
 export type VeitChartTexts = {
   fullscreen: string;
   expand: string;
-  close: string;
   rotate: string;
   previous: string;
   next: string;
@@ -98,7 +97,6 @@ export const veitChartTexts: Record<'de' | 'en', VeitChartTexts> = {
   de: {
     fullscreen: 'Vollbild',
     expand: 'Vergrößern',
-    close: 'Schließen',
     rotate: 'Gerät quer halten für mehr Platz',
     previous: 'Vorheriger Zeitraum',
     next: 'Nächster Zeitraum',
@@ -109,7 +107,6 @@ export const veitChartTexts: Record<'de' | 'en', VeitChartTexts> = {
   en: {
     fullscreen: 'Full screen',
     expand: 'Expand',
-    close: 'Close',
     rotate: 'Turn your device sideways for more room',
     previous: 'Previous period',
     next: 'Next period',

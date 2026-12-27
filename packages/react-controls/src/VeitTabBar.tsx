@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { useVeitDialogDismiss, VeitEntityDialog } from '@veit/react-dialog';
+import { useVeitPopupDismiss, VeitPopup } from '@veit/react-dialog';
 import { useVeitSwipe } from '@veit/react-dnd';
 
 import { VeitCountBadge } from './VeitCountBadge.js';
@@ -38,6 +38,8 @@ export type VeitTabBarItem<T extends string = string> = {
   /** Ziel für Routen-Reiter: als Link gerendert (Mittelklick, neuer Tab); siehe `onNavigate`. */
   href?: string;
   disabled?: boolean;
+  /** Fehler in diesem Reiter (z. B. Pflichtfeld leer): roter Punkt mit Ansage. */
+  invalid?: boolean;
 };
 
 export type VeitTabBarVariant = 'underline' | 'segmented';
@@ -147,6 +149,17 @@ function ItemContent({ item }: { item: Item<string> }) {
   );
 }
 
+/** Fehler im Reiter: hinter einem eigenen Element, falls es eins gibt. */
+function InvalidMark({ badge, label }: { badge: ReactNode; label: string }) {
+  return (
+    <>
+      {badge}
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-destructive" />
+      <span className="sr-only">({label})</span>
+    </>
+  );
+}
+
 function listRole(semantics: VeitTabBarSemantics): 'tablist' | 'radiogroup' | undefined {
   return semantics === 'tabs' ? 'tablist' : semantics === 'choice' ? 'radiogroup' : undefined;
 }
@@ -221,7 +234,7 @@ function useRovingKeys<T extends string>(shared: Shared<T>, listRef: RefObject<H
  */
 export function VeitTabBar<T extends string = string>({
   value,
-  items,
+  items: itemsProp,
   onChange,
   onNavigate,
   variant = 'underline',
@@ -237,6 +250,11 @@ export function VeitTabBar<T extends string = string>({
   className = '',
 }: VeitTabBarProps<T>) {
   const t = { ...veitTabBarTextsFor(locale), ...texts };
+  const invalidLabel = t.invalid;
+  const items = useMemo(
+    () => itemsProp.map((item) => (item.invalid ? { ...item, badge: <InvalidMark badge={item.badge} label={invalidLabel} /> } : item)),
+    [itemsProp, invalidLabel],
+  );
   const activate = (item: Item<T>, event?: MouseEvent) => {
     if (item.disabled) return;
     if (item.href && event && !isPlainClick(event)) return;
@@ -510,15 +528,8 @@ function MoreMenu<T extends string>({
         </div>
       ) : null}
       {asSheet ? (
-        <VeitEntityDialog
+        <VeitPopup
           open={open}
-          historyMode="overlay"
-          variant="responsive"
-          size="sm"
-          title={label}
-          closeAriaLabel={shared.texts.close}
-          unsavedChangesConfirm={null}
-          bodyScrollable
           onClose={() => {
             setOpen(false);
             // Erst nach dem Schließen (History-Eintrag des Sheets ist weg) auswählen, sonst stört die Navigation.
@@ -526,16 +537,18 @@ function MoreMenu<T extends string>({
             pending.current = null;
             if (chosen) pick(chosen.item);
           }}
+          title={label}
+          size="sm"
         >
           <MoreSheetList hidden={hidden} onChoose={(item) => (pending.current = { item })} />
-        </VeitEntityDialog>
+        </VeitPopup>
       ) : null}
     </div>
   );
 }
 
 function MoreSheetList<T extends string>({ hidden, onChoose }: { hidden: readonly Item<T>[]; onChoose: (item: Item<T>) => void }) {
-  const dismiss = useVeitDialogDismiss();
+  const dismiss = useVeitPopupDismiss();
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
       {hidden.map((item) => (

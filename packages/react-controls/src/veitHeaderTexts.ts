@@ -15,7 +15,6 @@ export type VeitHeaderTexts = {
   /** Zusatz bei ungelesenen Benachrichtigungen; `{count}` wird ersetzt. */
   notificationsUnread: string;
   /** Schließen-Knopf des Konto-Menüs als Sheet. */
-  close: string;
 };
 
 export type VeitHeaderLocale = 'de' | 'en';
@@ -30,7 +29,6 @@ export const veitHeaderTexts: Record<VeitHeaderLocale, VeitHeaderTexts> = {
     logout: 'Abmelden',
     notifications: 'Benachrichtigungen',
     notificationsUnread: '{count} ungelesen',
-    close: 'Schließen',
   },
   en: {
     menuOpen: 'Open menu',
@@ -41,7 +39,6 @@ export const veitHeaderTexts: Record<VeitHeaderLocale, VeitHeaderTexts> = {
     logout: 'Sign out',
     notifications: 'Notifications',
     notificationsUnread: '{count} unread',
-    close: 'Close',
   },
 };
 

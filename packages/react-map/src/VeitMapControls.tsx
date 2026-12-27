@@ -2,6 +2,7 @@ import type { BasemapDefinition } from '@veit/map';
 import { VeitStageButton, VeitStageGroup } from '@veit/react-controls';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import { useVeitPopupHistory } from '@veit/react-dialog';
 
 import { BasemapSwitcher } from './BasemapSwitcher.js';
 import { CompassIcon, LayersIcon, LocateIcon, MinusIcon, PlusIcon } from './VeitMapIcons.js';
@@ -35,6 +36,7 @@ export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onB
     };
   }, [map]);
 
+  useVeitPopupHistory(basemapOpen, () => setBasemapOpen(false));
   useEffect(() => {
     if (!basemapOpen) return;
     const onDown = (e: Event) => {

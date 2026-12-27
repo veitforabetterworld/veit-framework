@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Maximize2, RotateCw } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { useManagedOverlayDialog, VeitOverlayDialog } from '@veit/react-dialog';
+import { useVeitPopupState, VeitPopup } from '@veit/react-dialog';
 import { useVeitSwipe } from '@veit/react-dnd';
 
 import { useVeitContainerStage } from './useVeitContainerStage.js';
@@ -280,10 +280,10 @@ export function VeitChartFrame({
   const widthRef = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(widthRef);
   const height = veitChartHeight(width, veitChartAspectFor(stage, aspect));
-  const dialog = useManagedOverlayDialog();
+  const dialog = useVeitPopupState();
   const titleId = useId();
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
-  useLandscapeWhileOpen(dialog.binding.open);
+  useLandscapeWhileOpen(dialog.popup.open);
 
   const showExpand = onExpand != null || (fullscreen && stage === 'compact');
   const expandLabel = onExpand != null ? t.expand : t.fullscreen;
@@ -339,19 +339,17 @@ export function VeitChartFrame({
       </div>
       {legend && legend.length > 0 ? <VeitLegendItems items={legend} look={layout.legend} /> : null}
       {onExpand == null && fullscreen ? (
-        <VeitOverlayDialog
-          binding={dialog.binding}
+        <VeitPopup
+          {...dialog.popup}
           title={dialogTitle}
-          closeAriaLabel={t.close}
           size="lg"
-          bodyScrollable={false}
         >
-          {dialog.binding.open ? (
+          {dialog.popup.open ? (
             <FullscreenBody tools={tools} readout={readout} legend={legend} period={period} t={t}>
               {children}
             </FullscreenBody>
           ) : null}
-        </VeitOverlayDialog>
+        </VeitPopup>
       ) : null}
     </figure>
   );

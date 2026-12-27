@@ -1,0 +1,38 @@
+# pnpm und Node einrichten, mit einem Store, der zu dem Runner passt:
+#
+#   - uses: actions/checkout@v5
+#     with: { submodules: recursive }
+#   - uses: veitforabetterworld/veit-framework/.github/actions/setup-pnpm@development
+#   - run: pnpm install --frozen-lockfile
+#
+# Self-hosted (Pi): fester Store auf der Platte, den alle Runner teilen (/srv/gh-runner/.pnpm-store, dasselbe
+# Dateisystem wie die Arbeitsordner, pnpm verlinkt also nur). Vorher lag er je Job in RUNNER_TEMP und kam über den
+# Actions-Cache: 25-60 s Laden je Job, 55-160 s Speichern nach jeder Änderung an pnpm-lock.yaml. Alle 14 Tage räumt
+# `pnpm store prune` Pakete weg, die kein Arbeitsordner mehr nutzt.
+# GitHub-Runner: wie bisher Actions-Cache über setup-node.
+name: pnpm und Node einrichten
+description: pnpm/action-setup und setup-node; auf self-hosted Runnern ein fester pnpm-Store statt Actions-Cache.
+
+inputs:
+  node-version:
+    description: Node-Version
+    default: '22'
+
+runs:
+  using: composite
+  steps:
+    # Ziel je Job in RUNNER_TEMP: action-setup löscht es vor der Installation, und das Standardziel ~/setup-pnpm teilen
+    # sich alle Runner mit demselben HOME.
+    - uses: pnpm/action-setup@v4
+      with:
+        dest: ${{ runner.temp }}/setup-pnpm
+    - uses: actions/setup-node@v5
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+        # Sonst cacht setup-node wegen packageManager in package.json trotzdem.
+        package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Fester pnpm-Store
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/store.sh"

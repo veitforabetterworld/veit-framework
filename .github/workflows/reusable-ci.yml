@@ -83,15 +83,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           submodules: recursive
-      # pnpm und sein Store je Job in RUNNER_TEMP (siehe reusable-deploy.yml): action-setup löscht sein Ziel, und
-      # ~/setup-pnpm teilen sich alle Runner mit demselben HOME.
-      - uses: pnpm/action-setup@v4
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v5
+      # pnpm und Node; auf dem Pi mit festem Store statt Actions-Cache (.github/actions/setup-pnpm).
+      - uses: veitforabetterworld/veit-framework/.github/actions/setup-pnpm@development
         with:
           node-version: ${{ inputs.node-version }}
-          cache: pnpm
       - name: Toolchain
         if: inputs.toolchain-check
         run: node "${{ inputs.framework-path }}/scripts/check-toolchain.mjs" ${{ inputs.toolchain-warn-only && '--warn-only' || '' }}

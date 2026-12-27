@@ -69,7 +69,6 @@
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.10.5",
-    "@types/pbf": "^3.0.5",
     "@types/three": "^0.186.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",

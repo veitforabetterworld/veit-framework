@@ -1,6 +1,7 @@
 #!/bin/sh
 # Vorlage pre-commit: check-file-name-casing.mjs (Projekt und Framework), check-i18n-texts.mjs (doppelte, unbenutzte und
-# fehlende Texte) und check-i18n-central.mjs auf die zum Commit vorgemerkten Dateien.
+# fehlende Texte), check-unused-deps.mjs (unbenutzte Pakete) und check-i18n-central.mjs auf die zum Commit vorgemerkten
+# Dateien.
 # Einbinden im Projekt, je nach Hook-Verwaltung:
 #   .githooks/pre-commit (install-git-hooks.mjs):  sh veit-framework/scripts/git-hooks/pre-commit
 #   .husky/pre-commit:                             sh veit-framework/scripts/git-hooks/pre-commit
@@ -22,6 +23,8 @@ fi
 if [ -f apps/web/src/i18n/de.ts ] || [ -f locales/de.json ]; then
   if git diff --cached --name-only | grep -qE '\.([cm]?[jt]sx?|json)$'; then node "$framework/scripts/check-i18n-texts.mjs" --root .; fi
 fi
+# Keine unbenutzten Pakete (auch gelöschte Dateien zählen: mit dem letzten Import bleibt das Paket übrig)
+if [ -f pnpm-workspace.yaml ]; then node "$framework/scripts/check-unused-deps.mjs" --root .; fi
 files="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(m?[jt]sx?)$' | paste -sd, - || true)"
 [ -n "$files" ] || exit 0
 args=""

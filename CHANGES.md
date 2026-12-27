@@ -1,5 +1,16 @@
 # Änderungen
 
+## Keine unbenutzten Pakete (`check-unused-deps.mjs`)
+
+**Brechend für pre-commit:** Neue Prüfung, die Vorlage ruft sie auf; in `typecheck` von `apps/web` neben
+`check-i18n-texts.mjs` eintragen. Sie lehnt ab: Pakete ohne Verwendung, `@types/x` neben eigenen Typen, `pnpm.overrides` und
+Build-Freigaben ohne Paket, ungenutzte Framework-Pakete im Workspace. In `pnpm-workspace.yaml` darum statt
+`veit-framework/packages/*` die genutzten Pakete einzeln nennen (die Meldung listet sie auf). Ausnahmen mit Grund:
+`"veit": { "unusedDepsAllow": { "paket": "Grund" } }` in der jeweiligen `package.json`.
+
+`react-dom` ist keine Peer-Abhängigkeit von `@veit/react-address` und `@veit/react-auth-group` mehr, `react-router-dom`
+keine von `@veit/react-invite`, `tailwindcss` keine von `@veit/react-controls`.
+
 ## setup-translate.sh: Sprachmodell statt LibreTranslate
 
 **Brechend für direkte Aufrufer:** An 127.0.0.1:5005 antwortet jetzt Gemma 4 (llama.cpp, `POST /v1/chat/completions`) statt

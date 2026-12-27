@@ -89,14 +89,16 @@ Description=Übersetzungsdienst (Sprachmodell im Container, bei Bedarf)
 Requires=docker.service
 After=docker.service
 StopWhenUnneeded=yes
+StartLimitIntervalSec=0
 
 [Service]
 # Wartet auf das Ende des CI-Jobs und auf freien Speicher. Warten statt Abbrechen: eine übersprungene Unit gilt für die
 # Weiterleitung als gestartet, eine gescheiterte legt nach mehreren Versuchen den Socket still.
 ExecStartPre=$WAIT
 ExecStart=/usr/bin/docker start -a veit-translate
-# Erst bereit melden, wenn das Modell geladen ist; bis dahin hält systemd die Verbindung am Socket fest.
-ExecStartPost=/bin/sh -c 'for i in \$(seq 1 300); do curl -fsS -o /dev/null http://127.0.0.1:$BACKEND/health && exit 0; sleep 1; done; exit 1'
+# Erst bereit melden, wenn das Modell geladen ist; bis dahin hält systemd die Verbindung am Socket fest. Hält ein CI-Job
+# den Container beim Laden an, gleich aufhören und neu auf das Ende des Jobs warten.
+ExecStartPost=/bin/sh -c 'for i in \$(seq 1 300); do kill -0 \$MAINPID || { sleep 5; exit 1; }; curl -fsS -o /dev/null http://127.0.0.1:$BACKEND/health && exit 0; sleep 1; done; exit 1'
 ExecStop=/usr/bin/docker stop -t 10 veit-translate
 TimeoutStartSec=infinity
 EOF

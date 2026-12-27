@@ -235,6 +235,7 @@ export function PopupShell({
             <Dialog.Content
               ref={panelRef}
               {...aria}
+              aria-modal
               onEscapeKeyDown={(event) => event.preventDefault()}
               onPointerDownOutside={keepOpen}
               onInteractOutside={keepOpen}

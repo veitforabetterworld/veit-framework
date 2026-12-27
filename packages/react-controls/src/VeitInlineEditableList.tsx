@@ -72,7 +72,8 @@ type BaseCommon<T extends { id: string | number }> = {
 
 type WithDelete<T extends { id: string | number }> = BaseCommon<T> & {
   strings: VeitInlineEditableListStrings;
-  deleteConfirm: VeitRemoveConfirm | ((item: T) => VeitRemoveConfirm);
+  /** `null` für eine Zeile, die bleiben muss (z. B. die letzte): Löschen ist dort gesperrt. */
+  deleteConfirm: VeitRemoveConfirm | ((item: T) => VeitRemoveConfirm | null);
   onDeleteRow: (item: T) => void | Promise<void>;
   toggle?: {
     checked: (item: T) => boolean;
@@ -466,15 +467,18 @@ export function VeitInlineEditableList<T extends { id: string | number }>(props:
   const resolveDeleteCfg = (item: T) =>
     typeof deleteConfirm === 'function' ? deleteConfirm(item) : deleteConfirm;
 
-  const deleteBtn = (item: T) => (
-    <VeitDeleteIconButton
-      className="shrink-0 self-end sm:self-center"
-      label={strings.deleteRowSrLabel}
-      disabled={disabled || !canWrite}
-      deleteConfirm={resolveDeleteCfg(item)}
-      onClick={() => void Promise.resolve(onDeleteRow(item))}
-    />
-  );
+  const deleteBtn = (item: T) => {
+    const confirm = resolveDeleteCfg(item);
+    return (
+      <VeitDeleteIconButton
+        className="shrink-0 self-end sm:self-center"
+        label={strings.deleteRowSrLabel}
+        disabled={disabled || !canWrite || confirm == null}
+        deleteConfirm={confirm ?? undefined}
+        onClick={() => void Promise.resolve(onDeleteRow(item))}
+      />
+    );
+  };
 
   const empty = items.length === 0 && strings.emptyHint != null && strings.emptyHint !== '';
 

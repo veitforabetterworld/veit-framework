@@ -42,12 +42,12 @@ export function printHtml({ locale, page, image, marks = [], info, legend = [], 
   const foot = [info.organization?.trim(), info.author?.trim() && `© ${info.author.trim()}`].filter((text): text is string => !!text);
   return `<!doctype html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><title>${escapeHtml(info.title)}</title><style>
 @page{size:${width} ${height};margin:0}
-@page sheet{size:210mm 297mm;margin:0}
+@page sheet{size:210mm 297mm;margin:15mm 0}
 html,body{margin:0;font:8.5pt/1.25 Helvetica,Arial,sans-serif;color:${BODY};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .map{position:relative;width:${width};height:${height};overflow:hidden;background:#aad3df}
 .map>img{position:absolute;inset:0;width:100%;height:100%}
 .mark{position:absolute;width:0;height:0;display:flex;align-items:center;justify-content:center}
-.sheet{page:sheet;break-before:page;box-sizing:border-box;width:210mm;padding:15mm}
+.sheet{page:sheet;break-before:page;box-sizing:border-box;width:210mm;padding:0 15mm}
 .box{position:absolute;top:${MARGIN}mm;box-sizing:border-box;padding:4mm;background:#fff;border:.2mm solid ${LINE};border-radius:1.2mm}
 .box p,.box h1,.box h2{margin:0}
 h1,h2{color:${INK};font-size:11pt}h2{font-size:9pt}

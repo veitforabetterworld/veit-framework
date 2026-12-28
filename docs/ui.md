@@ -32,7 +32,7 @@ Bausteine nehmen `tone` oder lesen `useVeitTheme().colors`. Abstände kommen aus
 | Seite | `VeitPage`, `VeitHeader`, `VeitPanel`, `VeitGrid` mit `VeitCard` und `VeitAddCard`, `VeitTabs`, `VeitWorkspace` (Karte oder Bühne mit einem Panel: Blatt von unten auf dem Handy, sonst Seitenleiste), `VeitToolbar` |
 | Startseite für Gäste | `VeitLandingHero`, `VeitLandingSection`, `VeitLandingCallToAction` |
 | Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitMenu`, `VeitPicker`, `useVeitToast` |
-| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField` |
+| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField` |
 | Inhalt | `VeitText`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitProgress`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
 | Bewegen | `VeitSortableList`, `VeitCanvas` |
 
@@ -102,8 +102,8 @@ const content = useMemo(() => [...shapes, location.content, draw.content], [shap
 - Was auf der Karte liegt, steht als Daten in `content` (`VeitMapContent` aus `@veit/map`), von unten nach oben.
   Unverändertes behält sein Objekt. Marker sind für wenige Ansichten da, die sich nicht zeichnen lassen.
 - `map.move` und `map.frame` bewegen die Karte; ein offenes Panel rückt den Ausschnitt von selbst zur Seite.
-- `VeitMapPrint` druckt den Ausschnitt mit denselben Inhalten, `VeitMapExport` gibt KML, GPX und GeoJSON aus. Im Browser
-  öffnet Drucken den Druckdialog, die App erzeugt ein PDF zum Teilen.
+- `VeitMapPrint` druckt den Ausschnitt mit denselben Inhalten, `VeitMapExport` gibt KML, GPX und GeoJSON aus,
+  `useVeitMapImport` liest sie. Im Browser öffnet Drucken den Druckdialog, die App erzeugt ein PDF zum Teilen.
 - Die App zeichnet mit MapLibre Native, weit draußen mit einem Globus in einer WebView. Dessen Seite baut
   `veit-map-globe`; das Skript läuft vor `expo start` und `veit-android-prebuild`. In `app.config.ts` gehört
   `plugins: [...veitMapPlugins]` aus `@veit/react-map/expo`. Gelände gibt es nur im Browser.

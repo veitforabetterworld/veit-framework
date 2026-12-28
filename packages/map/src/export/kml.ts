@@ -52,7 +52,8 @@ function alphaHex(opacity: number): string {
 function styleFor(styles: Styles, f: VeitExportFeature, icon: PointIcon): string {
   const width = f.lineWidth !== undefined && f.lineWidth > 0 ? f.lineWidth : DEFAULT_LINE_WIDTH;
   const alpha = alphaHex(f.fillOpacity ?? DEFAULT_FILL_OPACITY);
-  const id = `veit_${hex6(f.color)}_${Math.round(width * 100)}_${alpha}`;
+  // `none`: Betrachter sehen Grau, der Import weiß, dass keine Farbe gewählt war.
+  const id = `veit_${f.color ? hex6(f.color) : 'none'}_${Math.round(width * 100)}_${alpha}`;
   if (!styles.has(id)) {
     const iconXml = icon
       ? `<scale>${num(icon.scale ?? 1, 2)}</scale><Icon><href>${escapeXml(icon.href)}</href></Icon>` +

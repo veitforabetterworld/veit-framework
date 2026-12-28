@@ -19,4 +19,5 @@ export { veitDrawSnap, type VeitDrawGeometry, type VeitDrawMode, type VeitDrawVe
 export { VeitMapPrint, type VeitMapPrintParts, type VeitMapPrintProps } from './VeitMapPrint.js';
 export { printVeitHtml } from './printHtml.js';
 export { veitMapImage, type VeitMapImageOptions } from './mapImage.js';
-export { VeitMapExport } from './VeitMapExport.js';
+export { VeitMapExport, type VeitExportFile } from './VeitMapExport.js';
+export { useVeitMapImport } from './useVeitMapImport.js';

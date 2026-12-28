@@ -28,6 +28,15 @@ export const mapOutput: MapOutput = {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
+  pick: (accept) =>
+    new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.addEventListener('cancel', () => resolve(null));
+      input.addEventListener('change', () => resolve(input.files?.[0] ?? null));
+      input.click();
+    }),
 };
 
 let lastFrame: HTMLIFrameElement | null = null;

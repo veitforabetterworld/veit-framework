@@ -171,6 +171,13 @@ describe('Dateien', () => {
     assert.equal(parseImport('{"type":"FeatureCollection","features":[]}', 'geojson').features.length, 0);
   });
 
+  it('KML: was ohne Farbe exportiert wurde, bleibt ohne Farbe', async () => {
+    const line = { kind: 'line' as const, points: [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }] };
+    const kml = exportDocument({ name: 'x', features: [line, { ...line, color: '#808080' }] }, 'kml');
+    const { features } = await readImportFile(Object.assign(new Blob([kml]), { name: 'x.kml' }));
+    assert.deepEqual(features.map(({ color }) => color), [undefined, '#808080']);
+  });
+
   it('KMZ entpacken und lesen (Fallback auf @xmldom/xmldom ohne DOMParser)', async () => {
     const zip = new JSZip();
     zip.file('doc.kml', exportDocument(doc, 'kml'));

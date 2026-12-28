@@ -9,4 +9,6 @@ export type MapOutput = {
   print: (html: string, page: VeitPrintPage, fileName: string) => Promise<void>;
   /** Browser: lädt herunter. App: zum Teilen oder Speichern. */
   save: (text: string, fileName: string, mime: string) => Promise<void>;
+  /** Eine Datei wählen; `null`: abgebrochen. `accept`: Endungen, das System der App zeigt alle Dateien. */
+  pick: (accept: string) => Promise<(Blob & { name: string }) | null>;
 };

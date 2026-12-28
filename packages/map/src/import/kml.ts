@@ -180,7 +180,10 @@ function geometries(el: Element): Geometry[] {
 
 function placemark(pm: Element, folder: string | undefined, styles: Map<string, KmlStyle>): VeitImportFeature[] {
   const inline = child(pm, 'Style');
-  const st: KmlStyle = inline ? readStyle(inline) : (styles.get(styleId(textOf(child(pm, 'styleUrl')))) ?? {});
+  const shared = styleId(textOf(child(pm, 'styleUrl')));
+  const st: KmlStyle = inline ? readStyle(inline) : (styles.get(shared) ?? {});
+  // Eigener Export: das Grau steht für „keine Farbe“.
+  const uncolored = !inline && shared.startsWith('veit_none_');
   const raw = extendedData(pm);
   const name = childText(pm, 'name');
   const description = childText(pm, 'description');
@@ -200,7 +203,7 @@ function placemark(pm: Element, folder: string | undefined, styles: Map<string, 
     f.name = name;
     f.description = description;
     f.folder = folder;
-    f.color = color;
+    f.color = uncolored ? undefined : color;
     f.properties = properties;
     if (g.kind !== 'point') f.lineWidth = st.width;
     if (g.kind === 'polygon') f.fillOpacity = st.fillOpacity;

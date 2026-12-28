@@ -32,4 +32,8 @@ export const mapOutput: MapOutput = {
     file.write(text);
     await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName });
   },
+  pick: async () => {
+    const picked = await File.pickFileAsync();
+    return picked.canceled ? null : (picked.result as unknown as Blob & { name: string });
+  },
 };

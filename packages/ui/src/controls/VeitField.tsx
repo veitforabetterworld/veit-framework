@@ -26,6 +26,26 @@ export function VeitFormRow({ label, hint, error, labelId, hintId, children }: {
   );
 }
 
+/** Rahmen eines Eingabeelements. */
+export function VeitFieldBox({ focused, error, disabled, multiline, children }: { focused?: boolean; error?: boolean; disabled?: boolean; multiline?: boolean; children: ReactNode }) {
+  const { colors, radius } = useVeitTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: multiline ? 'flex-start' : 'center',
+        borderWidth: 1,
+        borderRadius: radius,
+        borderColor: error ? colors.destructive : focused ? colors.primary : colors.border,
+        backgroundColor: colors.card,
+        opacity: disabled ? 0.55 : 1,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 export type VeitFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'accessibilityLabel' | 'secureTextEntry'> & {
   label: string;
   /** Beschriftung nur für Screenreader, z. B. im Suchfeld. */
@@ -44,7 +64,7 @@ export type VeitFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'access
 };
 
 export function VeitField({ label, labelHidden, hint, error, disabled, password, onReveal, leading, trailing, multiline, onFocus, onBlur, ref, ...input }: VeitFieldProps) {
-  const { colors, radius, fontFamily } = useVeitTheme();
+  const { colors, fontFamily } = useVeitTheme();
   const texts = useVeitTexts();
   const hintId = useId();
   const [focused, setFocused] = useState(false);
@@ -52,17 +72,7 @@ export function VeitField({ label, labelHidden, hint, error, disabled, password,
   const describe = error || hint ? { 'aria-describedby': hintId } : null;
   return (
     <VeitFormRow label={labelHidden ? undefined : label} hint={hint} error={error} hintId={hintId}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: multiline ? 'flex-start' : 'center',
-          borderWidth: 1,
-          borderRadius: radius,
-          borderColor: error ? colors.destructive : focused ? colors.primary : colors.border,
-          backgroundColor: colors.card,
-          opacity: disabled ? 0.55 : 1,
-        }}
-      >
+      <VeitFieldBox focused={focused} error={!!error} disabled={disabled} multiline={multiline}>
         {leading ? <View style={{ paddingLeft: SPACE[3] }}>{leading}</View> : null}
         <TextInput
           ref={ref}
@@ -92,7 +102,7 @@ export function VeitField({ label, labelHidden, hint, error, disabled, password,
         />
         {password ? <VeitIconButton icon={shown ? EyeOff : Eye} label={shown ? texts.hidePassword : texts.showPassword} onPress={() => void (onReveal && !shown ? onReveal() : Promise.resolve()).then(() => setShown(!shown), () => undefined)} /> : null}
         {trailing}
-      </View>
+      </VeitFieldBox>
     </VeitFormRow>
   );
 }

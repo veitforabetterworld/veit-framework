@@ -36,6 +36,8 @@ const de = {
   author: 'Urheber',
   legend: 'Legende',
   exportFailed: 'Die Datei konnte nicht erstellt werden.',
+  importUnknown: 'Unbekanntes Format. Möglich sind KML, KMZ, GPX und GeoJSON.',
+  importBroken: 'Die Datei ist beschädigt oder enthält keine Kartendaten.',
 };
 const en: typeof de = {
   map: 'Map',
@@ -75,6 +77,8 @@ const en: typeof de = {
   author: 'Author',
   legend: 'Legend',
   exportFailed: 'The file could not be created.',
+  importUnknown: 'Unknown format. KML, KMZ, GPX and GeoJSON work.',
+  importBroken: 'The file is damaged or contains no map data.',
 };
 
 export const mapTexts = (locale: string) => (locale.startsWith('de') ? de : en);

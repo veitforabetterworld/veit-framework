@@ -20,6 +20,7 @@
     "test": "node --import ./test/resolve-ts.mjs --test \"src/**/*.test.ts\""
   },
   "peerDependencies": {
+    "@react-native-community/datetimepicker": ">=9",
     "expo-clipboard": ">=58",
     "expo-image": ">=58",
     "lucide-react-native": ">=1",
@@ -29,6 +30,7 @@
     "react-native-svg": ">=15"
   },
   "devDependencies": {
+    "@react-native-community/datetimepicker": "9.2.1",
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.2",
     "expo-clipboard": "~58.0.4",
@@ -41,6 +43,9 @@
     "typescript": "^5.7.2"
   },
   "peerDependenciesMeta": {
+    "@react-native-community/datetimepicker": {
+      "optional": true
+    },
     "expo-clipboard": {
       "optional": true
     },

@@ -297,7 +297,7 @@ describe('registerFastifyOidc', () => {
     const atIdp = await fetch(String(start.headers.location), { redirect: 'manual' });
     const cb = new URL(String(atIdp.headers.get('location')));
     const res = await strict.inject({ url: `${cb.pathname}${cb.search}`, headers: { cookie: String(start.headers['set-cookie']).split(';')[0] } });
-    assert.equal(res.headers.location, '/?sso_error=no_access');
+    assert.equal(res.headers.location, '/anmelden?sso_error=no_access');
     await strict.close();
   });
 });

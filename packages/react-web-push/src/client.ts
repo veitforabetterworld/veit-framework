@@ -1,37 +1,36 @@
-/** Push state of the signed-in user as GET /me/push of '@veit/web-push/fastify' sends it. */
-export type VeitWebPushStatus = {
-  /** VAPID keys are set on the server. */
-  configured: boolean;
+import { veitFetchJson } from '@veit/react-auth/core';
+
+/** Stand der angemeldeten Person, wie `GET /me/push` von `@veit/web-push/fastify` ihn schickt. */
+export type VeitPushStatus = {
+  /** Schlüssel für die Anmeldung von Browsern; `null`: auf dem Server nicht eingerichtet. */
   public_key: string | null;
-  /** The user's switch for all devices. */
+  /** Der Server kann an die Android-App zustellen. */
+  app: boolean;
+  /** Schalter der Person für alle Geräte. */
   enabled: boolean;
-  /** Subscribed browsers and devices of the user. */
+  /** Zahl der angemeldeten Geräte. */
   devices: number;
 };
 
-export type VeitWebPushClient = {
-  status: () => Promise<VeitWebPushStatus>;
-  setEnabled: (enabled: boolean) => Promise<VeitWebPushStatus>;
-  subscribe: (subscription: PushSubscriptionJSON) => Promise<void>;
-  unsubscribe: (endpoint: string) => Promise<void>;
-  /** A test notification to one device (endpoint) or all. */
-  test: (endpoint?: string) => Promise<{ sent: number }>;
+/** Anmeldung eines Geräts: vom Browser mit Schlüsseln, von der App `fcm:` und das Token. */
+export type VeitPushSubscription = { endpoint: string; keys?: Record<string, string> };
+
+export type VeitPushClient = {
+  status: () => Promise<VeitPushStatus>;
+  setEnabled: (enabled: boolean) => Promise<VeitPushStatus>;
+  subscribe: (subscription: VeitPushSubscription) => Promise<unknown>;
+  unsubscribe: (endpoint: string) => Promise<unknown>;
+  /** Test an ein Gerät. */
+  test: (endpoint: string) => Promise<unknown>;
 };
 
-type FetchJson = <T>(url: string, init?: { method?: string; body?: unknown }) => Promise<T>;
-
-/** Client for /me/push of '@veit/web-push/fastify' at baseUrl; fetchJson is veitFetchJson from '@veit/react-auth'. */
-export function createRestWebPushClient(baseUrl: string, fetchJson: FetchJson): VeitWebPushClient {
-  const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
+export function createRestPushClient(baseUrl: string): VeitPushClient {
+  const base = `${baseUrl}/me/push`;
   return {
-    status: () => fetchJson<VeitWebPushStatus>(url('/me/push')),
-    setEnabled: (enabled) => fetchJson<VeitWebPushStatus>(url('/me/push'), { method: 'PUT', body: { enabled } }),
-    subscribe: async (subscription) => {
-      await fetchJson(url('/me/push/subscriptions'), { method: 'POST', body: subscription });
-    },
-    unsubscribe: async (endpoint) => {
-      await fetchJson(url('/me/push/subscriptions'), { method: 'DELETE', body: { endpoint } });
-    },
-    test: (endpoint) => fetchJson<{ sent: number }>(url('/me/push/test'), { method: 'POST', body: endpoint ? { endpoint } : {} }),
+    status: () => veitFetchJson(base),
+    setEnabled: (enabled) => veitFetchJson(base, { method: 'PUT', body: { enabled } }),
+    subscribe: (body) => veitFetchJson(`${base}/subscriptions`, { method: 'POST', body }),
+    unsubscribe: (endpoint) => veitFetchJson(`${base}/subscriptions`, { method: 'DELETE', body: { endpoint } }),
+    test: (endpoint) => veitFetchJson(`${base}/test`, { method: 'POST', body: { endpoint } }),
   };
 }

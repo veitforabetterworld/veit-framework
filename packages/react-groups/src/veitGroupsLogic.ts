@@ -1,27 +1,8 @@
 /**
- * Reine Logik der Gruppen-Bausteine (ohne DOM, getestet): Pfadstufen des Badges, Zeilen der Gruppenauswahl mit Suche
+ * Reine Logik der Gruppen-Bausteine (ohne DOM, getestet): Zeilen der Gruppenauswahl mit Suche
  * und der Wert von `VeitShareTarget` (privat oder Heimatgruppe + weitere Gruppen).
  */
 import { veitFlattenGroupTree, veitGroupTree, type VeitGroupLike } from '@veit/groups/tree';
-
-/** `null` steht für ausgelassene Ebenen („…“). */
-export type VeitGroupPathSegment = string | null;
-
-/**
- * Anzeigestufen eines Gruppenpfads (Namen von der obersten Gruppe bis zur Gruppe selbst), längste zuerst:
- * `Verein › Vorstand › Kasse` → `Verein › … › Kasse` → `Kasse`. Bei vier und mehr Ebenen zusätzlich
- * `Verein › … › Vorstand › Kasse`. Die letzte Stufe ist immer nur der Name.
- */
-export function veitGroupPathLevels(names: readonly string[]): VeitGroupPathSegment[][] {
-  const n = names.length;
-  if (n === 0) return [];
-  const self = names[n - 1]!;
-  const levels: VeitGroupPathSegment[][] = [[...names]];
-  if (n >= 4) levels.push([names[0]!, null, names[n - 2]!, self]);
-  if (n >= 3) levels.push([names[0]!, null, self]);
-  if (n >= 2) levels.push([self]);
-  return levels;
-}
 
 /** Normalisiert für die Suche: klein, ohne Akzente, Leerraum zusammengefasst. */
 export function veitGroupSearchKey(text: string): string {

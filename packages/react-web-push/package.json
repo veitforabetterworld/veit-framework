@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "The web app on the device: Web Push (pairs with @veit/web-push) with a subscription per device, service worker with app shell for starting without a connection, installation (button, guide for iPhone); texts de/en.",
+  "description": "Mitteilungen in Browser und App, Service Worker für den Start ohne Netz, Installation der Webseite als App.",
   "bin": {
     "veit-web-push-sw": "./sw/cli.mjs"
   },
@@ -19,24 +19,31 @@
     }
   },
   "peerDependencies": {
-    "@veit/react-account": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "lucide-react": ">=0.400.0",
-    "react": ">=18"
+    "@veit/react-auth": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo-notifications": ">=58",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88"
   },
   "devDependencies": {
     "@types/react": "^19.0.2",
-    "@veit/react-account": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "lucide-react": "^0.454.0",
-    "react": "^19.0.0",
+    "@veit/react-auth": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo-notifications": "~58.1.12",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "typescript": "^5.7.2",
     "vite": "^8.4.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"sw/**/*.test.mjs\""
+  },
+  "peerDependenciesMeta": {
+    "expo-notifications": {
+      "optional": true
+    }
   }
 }

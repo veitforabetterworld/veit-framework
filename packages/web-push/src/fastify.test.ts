@@ -26,7 +26,7 @@ describe('fastify routes', () => {
     try {
       assert.equal((await call('/me/push', 'GET', undefined, '')).status, 401);
       const first = await call('/me/push');
-      assert.deepEqual(first.body, { configured: true, public_key: 'BPub', enabled: true, devices: 0 });
+      assert.deepEqual(first.body, { public_key: 'BPub', app: false, enabled: true, devices: 0 });
       assert.equal(first.headers['cache-control'], 'no-store');
       const created = await call('/me/push/subscriptions', 'POST', sub);
       assert.equal(created.status, 201);

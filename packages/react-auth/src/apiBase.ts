@@ -20,3 +20,9 @@ export function veitSessionInit(): VeitSessionInit {
   const token = currentSessionToken();
   return token === undefined ? { credentials: 'include', headers: {} } : { credentials: 'omit', headers: token ? { Authorization: `Bearer ${token}` } : {} };
 }
+
+/** Bild für `Image`; die App schickt für Dateien der eigenen API die Sitzung mit, im Browser macht das das Cookie. */
+export function veitImageSource(uri: string): { uri: string; headers?: Record<string, string> } {
+  const { headers } = sessionInit(uri);
+  return Object.keys(headers).length > 0 ? { uri, headers } : { uri };
+}

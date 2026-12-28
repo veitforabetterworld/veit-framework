@@ -4,35 +4,32 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "React building blocks for groups of the central account: group badge, group picker, share target.",
+  "description": "Gruppen des zentralen Kontos auswählen und mit ihnen teilen.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     }
   },
-  "dependencies": {
-    "@veit/groups": "workspace:*"
-  },
   "peerDependencies": {
-    "@veit/react-controls": "workspace:*",
-    "lucide-react": ">=0.400.0",
-    "react": ">=18"
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88"
   },
   "devDependencies": {
     "@types/react": "^19.0.2",
-    "@types/react-dom": "^19.0.2",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "@veit/react-dnd": "workspace:*",
-    "@veit/react-upload": "workspace:*",
-    "lucide-react": "^0.454.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "typescript": "^5.7.2"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@veit/groups": "workspace:*"
   }
 }

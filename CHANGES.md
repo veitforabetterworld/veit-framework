@@ -34,6 +34,21 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   `VeitAdminSettings`. Fehlertexte kommen aus `@veit/react-auth`.
 - `@veit/react-navigation`, `@veit/react-dialog-router` entfallen: Apps navigieren mit React Navigation, Popups schließen
   mit der Zurück-Taste von selbst.
+- `@veit/react-api-keys`: `VeitApiKeysSection` → `VeitApiKeysPanel({ client, permissions, resources, resourceNoun })`,
+  `resourceMode="single"` → `single`; `createRestApiKeysClient(baseUrl)`.
+- `@veit/react-invite` → `@veit/react-share-link`: `VeitShareableLinkActions` → `VeitShareLink({ label, url, hint })`.
+  Einladungslisten und Einlöseseiten sind weg.
+- `@veit/react-groups`: `VeitGroupBadge` weg, `VeitGroupPicker` und `VeitShareTarget` ohne Text-Objekte.
+- `@veit/react-upload` → `@veit/react-photo`: `VeitImagePicker`, `VeitImageUploadInput` → `VeitPhoto({ uri, onPick,
+  onRemove })`, `uploadImageViaFormData` und `normalizeImageForUpload` → `uploadVeitPhoto(url, photo)`. Fotos werden
+  beim Auswählen verkleinert. `veitFetchJson` nimmt `FormData`; `veitImageSource(uri)` für Bilder der eigenen API.
+- `@veit/web-push` stellt auch an die Android-App zu: `new WebPushService({ …, fcm: createFcmSender({ account }) })`, die
+  App meldet sich mit `{ endpoint: 'fcm:<Token>' }` an denselben Routen an. Eigene Tabellen für App-Geräte entfallen,
+  `sendToTokens` ist weg. `GET /me/push` liefert `app` statt `configured`.
+- `@veit/react-web-push`: ein Weg für Browser und App. `VeitWebPushSection` → `VeitPushPanel`, `ensureVeitWebPush` →
+  `ensureVeitPush` (liefert den Hinderungsgrund oder `null`), `useVeitWebPushOpen` → `useVeitPushOpen`,
+  `createRestWebPushClient` → `createRestPushClient(baseUrl)`, neu `stopVeitPush` fürs Abmelden.
+- `@veit/react-auth-group`, `@veit/react-address` entfallen; nur Plenivo nutzt sie und übernimmt sie bei der Umstellung.
 - Apps importieren als Erstes `expo-sqlite/localStorage/install`; darauf bauen Sprache, Darstellung und Anmeldung.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
 - `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.

@@ -5,7 +5,6 @@ import type { VeitGroup } from '@veit/groups/tree';
 
 import {
   VEIT_SHARE_PRIVATE,
-  veitGroupPathLevels,
   veitGroupPickerRows,
   veitGroupSearchKey,
   veitShareTargetIsPrivate,
@@ -14,7 +13,6 @@ import {
   veitShareTargetWithHome,
   veitToggleGroupId,
 } from './veitGroupsLogic.js';
-import { veitGroupsFormat, veitGroupsTextsFor } from './veitGroupsTexts.js';
 
 const g = (id: string, name: string, parentId: string | null = null): VeitGroup => ({ id, name, parentId, rootId: id, createdAt: 't' });
 const groups = [
@@ -25,21 +23,6 @@ const groups = [
   g('h', 'Hide and Seek Projekt'),
   g('ü', 'Übungsleiter', 'v'),
 ];
-
-describe('veitGroupPathLevels', () => {
-  it('kürzt stufenweise bis zum Namen', () => {
-    assert.deepEqual(veitGroupPathLevels([]), []);
-    assert.deepEqual(veitGroupPathLevels(['K']), [['K']]);
-    assert.deepEqual(veitGroupPathLevels(['V', 'K']), [['V', 'K'], ['K']]);
-    assert.deepEqual(veitGroupPathLevels(['V', 'S', 'K']), [['V', 'S', 'K'], ['V', null, 'K'], ['K']]);
-    assert.deepEqual(veitGroupPathLevels(['A', 'B', 'C', 'D', 'E']), [
-      ['A', 'B', 'C', 'D', 'E'],
-      ['A', null, 'D', 'E'],
-      ['A', null, 'E'],
-      ['E'],
-    ]);
-  });
-});
 
 describe('veitGroupPickerRows', () => {
   it('ohne Suche: Baum in Anzeige-Reihenfolge', () => {
@@ -96,14 +79,5 @@ describe('VeitShareTarget-Wert', () => {
     assert.deepEqual(veitShareTargetWithHome(v, 'k', admin), { homeGroupId: 'k', groupIds: ['v', 'k', 'h'] });
     assert.equal(veitShareTargetWithHome(v, 'h', admin), v);
     assert.equal(veitShareTargetWithHome(v, 'x', admin), v);
-  });
-});
-
-describe('Texte', () => {
-  it('de/en und Überschreibungen', () => {
-    assert.equal(veitGroupsTextsFor('de-AT').private, 'Privat');
-    assert.equal(veitGroupsTextsFor('fr').private, 'Private');
-    assert.equal(veitGroupsTextsFor('en', { private: 'Only me' }).private, 'Only me');
-    assert.equal(veitGroupsFormat('{count} ausgewählt {x}', { count: 3 }), '3 ausgewählt {x}');
   });
 });

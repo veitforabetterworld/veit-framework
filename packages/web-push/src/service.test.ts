@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { WebPushService, createMemoryWebPushStore, parseWebPushSubscription, type WebPushSender } from './index.js';
+import type { FcmSender } from './fcm.js';
 
 const vapid = { publicKey: 'BPub', privateKey: 'priv', subject: 'mailto:test@example.invalid' };
 const sub = (n: number) => ({ endpoint: `https://push.example.invalid/${n}`, keys: { p256dh: 'BKey_-' + n, auth: 'auth' + n } });
@@ -43,6 +44,29 @@ describe('web push', () => {
     assert.deepEqual(await service.sendToUser('1', { title: 'x' }), { sent: 0, failed: 0, removed: 0 });
     assert.equal((await service.sendToUser('1', { title: 'x' }, { ignoreDisabled: true })).sent, 1);
     assert.equal(calls.length, 1);
+  });
+
+  it('delivers to the app over FCM and removes uninstalled ones', async () => {
+    const live = `fcm:${'a'.repeat(30)}`;
+    const gone = `fcm:${'b'.repeat(30)}`;
+    const sent: string[] = [];
+    const fcm: FcmSender = {
+      send: async (token) => {
+        sent.push(token);
+        return token.startsWith('a') ? { ok: true, name: 'm' } : { ok: false, status: 404, code: 'UNREGISTERED', invalidToken: true };
+      },
+    };
+    // Ohne VAPID: nur die App; eine alte Anmeldung des Browsers bleibt liegen.
+    const store = createMemoryWebPushStore();
+    const service = new WebPushService({ store, vapid: () => null, fcm });
+    await store.upsert('1', sub(1), null);
+    await service.subscribe('1', { endpoint: live });
+    await service.subscribe('1', { endpoint: gone });
+    await assert.rejects(service.subscribe('1', sub(2)), /not_configured/);
+    assert.deepEqual(await service.sendToUser('1', { title: 'x' }), { sent: 1, failed: 0, removed: 1 });
+    assert.deepEqual(sent.sort(), ['a'.repeat(30), 'b'.repeat(30)]);
+    assert.deepEqual(await service.status('1'), { publicKey: null, app: true, enabled: true, devices: 2 });
+    assert.equal(parseWebPushSubscription({ endpoint: 'fcm:zu kurz' }), null);
   });
 
   it('moves an endpoint to the user who subscribes it last', async () => {

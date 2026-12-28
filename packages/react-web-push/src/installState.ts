@@ -1,4 +1,4 @@
-import { isIos, isStandalone } from './browser.js';
+import { isIos, isStandalone } from './serviceWorker.js';
 
 /** Chrome, Edge, Samsung Internet: the event that lets a page offer the installation itself. */
 type InstallPromptEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -23,7 +23,7 @@ function update(patch: Partial<Snapshot>): void {
 }
 
 // The event comes once, early: listen as soon as the module is loaded, not when a component is shown.
-if (typeof window !== 'undefined') {
+if (typeof document !== 'undefined') {
   snapshot.state = isStandalone() ? 'installed' : isIos() ? 'ios' : 'unavailable';
   window.addEventListener('beforeinstallprompt', (event) => {
     // Our own hint instead of the browser's bar.

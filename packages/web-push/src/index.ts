@@ -1,8 +1,9 @@
 import webpush from 'web-push';
+import type { FcmSender } from './fcm.js';
 
 /**
- * Standard Web Push (RFC 8030 with VAPID, RFC 8292): no vendor account, works in Chrome, Firefox, Edge and Safari,
- * in an installed PWA and in an Android TWA (notification delegation).
+ * Push to browsers by Web Push (RFC 8030 with VAPID, RFC 8292; no vendor account) and to the Android app by Firebase
+ * Cloud Messaging. Both are subscriptions of the same kind; the app's endpoint is `fcm:` and its token.
  *
  * A user has one subscription per browser or device and one switch for all of them (`enabled`, default on). The host
  * decides what to send; the service sends to every subscription of a user and removes the ones the push service
@@ -11,7 +12,7 @@ import webpush from 'web-push';
 
 export type UserId = string | number;
 
-/** What PushSubscription.toJSON() gives in the browser. */
+/** What PushSubscription.toJSON() gives in the browser; the app sends `{ endpoint: 'fcm:…' }`, its keys are empty. */
 export type WebPushSubscriptionInput = {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -113,6 +114,8 @@ export type WebPushServiceOptions = {
   /** Read on every call; null or empty keys mean push is not set up (the routes say so, nothing is sent). */
   vapid: () => WebPushVapid | null;
   sender?: WebPushSender;
+  /** `createFcmSender` of `./fcm`; without it the app cannot subscribe. */
+  fcm?: FcmSender | null;
   /** Subscriptions per user; the oldest beyond it are dropped. Default 20. */
   maxPerUser?: number;
   /** Called for every failed delivery that did not remove the subscription. */
@@ -120,13 +123,16 @@ export type WebPushServiceOptions = {
 };
 
 const ENDPOINT_MAX = 2048;
+const FCM = 'fcm:';
+const FCM_RE = /^fcm:[A-Za-z0-9_:%-]{20,1024}$/;
 const KEY_RE = /^[A-Za-z0-9_-]+={0,2}$/;
 
-/** Checks the browser's subscription before it is stored: https endpoint, base64url keys. */
+/** Checks a subscription before it is stored: https endpoint with base64url keys, or `fcm:` and a token. */
 export function parseWebPushSubscription(body: unknown): WebPushSubscriptionInput | null {
   if (typeof body !== 'object' || body === null) return null;
   const b = body as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } };
   if (typeof b.endpoint !== 'string' || b.endpoint.length > ENDPOINT_MAX) return null;
+  if (b.endpoint.startsWith(FCM)) return FCM_RE.test(b.endpoint) ? { endpoint: b.endpoint, keys: { p256dh: '', auth: '' } } : null;
   let url: URL;
   try {
     url = new URL(b.endpoint);
@@ -154,7 +160,7 @@ export class WebPushService {
   }
 
   configured(): boolean {
-    return this.vapid() !== null;
+    return this.vapid() !== null || this.o.fcm != null;
   }
 
   /** The application server key the browser subscribes with. */
@@ -162,10 +168,10 @@ export class WebPushService {
     return this.vapid()?.publicKey ?? null;
   }
 
-  async status(userId: UserId): Promise<{ configured: boolean; publicKey: string | null; enabled: boolean; devices: number }> {
+  async status(userId: UserId): Promise<{ publicKey: string | null; app: boolean; enabled: boolean; devices: number }> {
     return {
-      configured: this.configured(),
       publicKey: this.publicKey(),
+      app: this.o.fcm != null,
       enabled: await this.o.store.isEnabled(userId),
       devices: (await this.o.store.list(userId)).length,
     };
@@ -178,6 +184,7 @@ export class WebPushService {
   async subscribe(userId: UserId, body: unknown, userAgent: string | null = null): Promise<WebPushSubscriptionRecord> {
     const input = parseWebPushSubscription(body);
     if (!input) throw new WebPushError('web_push.subscription_invalid', 400);
+    if (input.endpoint.startsWith(FCM) ? !this.o.fcm : !this.vapid()) throw new WebPushError('web_push.not_configured', 503);
     const record = await this.o.store.upsert(userId, input, userAgent ? userAgent.slice(0, 400) : null);
     const max = this.o.maxPerUser ?? 20;
     const all = await this.o.store.list(userId);
@@ -192,23 +199,28 @@ export class WebPushService {
     return this.o.store.remove(userId, endpoint);
   }
 
+  /** Status code of the push service; 410 when the device is gone. */
+  private async deliver(subscription: WebPushSubscriptionRecord, payload: WebPushPayload, options: { ttl: number; urgency: NonNullable<WebPushSendOptions['urgency']> }): Promise<number> {
+    const { endpoint, p256dh, auth } = subscription;
+    if (endpoint.startsWith(FCM)) {
+      const sent = await this.o.fcm!.send(endpoint.slice(FCM.length), payload, options);
+      return sent.ok ? 200 : sent.invalidToken ? 410 : sent.status;
+    }
+    return (await this.sender({ endpoint, keys: { p256dh, auth } }, JSON.stringify(payload), { vapid: this.vapid()!, ...options })).statusCode;
+  }
+
   /** Sends to the user's subscriptions (or one of them); nothing when push is off for the user or not set up. */
   async sendToUser(userId: UserId, payload: WebPushPayload, options: WebPushSendOptions = {}): Promise<WebPushSendResult> {
     const result: WebPushSendResult = { sent: 0, failed: 0, removed: 0 };
-    const vapid = this.vapid();
-    if (!vapid) return result;
     if (!options.ignoreDisabled && !(await this.o.store.isEnabled(userId))) return result;
     let subscriptions = await this.o.store.list(userId);
     if (options.endpoint !== undefined) subscriptions = subscriptions.filter((s) => s.endpoint === options.endpoint);
-    const body = JSON.stringify(payload);
+    // Kanäle ohne Zugangsdaten auslassen; ihre Anmeldungen bleiben für später.
+    const reachable = subscriptions.filter((s) => (s.endpoint.startsWith(FCM) ? this.o.fcm : this.vapid()));
     await Promise.all(
-      subscriptions.map(async (subscription) => {
+      reachable.map(async (subscription) => {
         try {
-          const { statusCode } = await this.sender(
-            { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
-            body,
-            { vapid, ttl: options.ttl ?? 24 * 3600, urgency: options.urgency ?? 'normal' },
-          );
+          const statusCode = await this.deliver(subscription, payload, { ttl: options.ttl ?? 24 * 3600, urgency: options.urgency ?? 'normal' });
           if (statusCode >= 200 && statusCode < 300) {
             result.sent += 1;
             await this.o.store.markResult(subscription.id, true);

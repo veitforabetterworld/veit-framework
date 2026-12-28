@@ -48,7 +48,7 @@ export function isVeitNetworkError(error: unknown): boolean {
 
 /**
  * Options of veitFetchJson. Everything of RequestInit except `body` is passed to fetch (cache, signal, keepalive,
- * mode, priority …); `body` is JSON-encoded.
+ * mode, priority …); `body` is JSON-encoded, a FormData goes as it is.
  */
 export type VeitFetchJsonInit = Omit<RequestInit, 'body' | 'headers' | 'method'> & {
   method?: string;
@@ -80,14 +80,15 @@ function parseFields(raw: unknown): Pick<VeitApiErrorExtra, 'fields' | 'fieldErr
 export async function veitFetchJson<T>(url: string, init?: VeitFetchJsonInit): Promise<T> {
   const { method, body: payload, headers, ...requestInit } = init ?? {};
   const session = sessionInit(url);
+  const form = payload instanceof FormData;
   let res: Response;
   try {
     res = await fetch(url, {
       credentials: session.credentials,
       ...requestInit,
       method: method ?? 'GET',
-      headers: mergeHeaders(payload !== undefined, session.headers, headers),
-      body: payload === undefined ? undefined : JSON.stringify(payload),
+      headers: mergeHeaders(payload !== undefined && !form, session.headers, headers),
+      body: payload === undefined || form ? (payload as FormData | undefined) : JSON.stringify(payload),
     });
   } catch (err) {
     if (init?.signal?.aborted) throw err;

@@ -3,9 +3,9 @@ import { WebPushError, type UserId, type WebPushPayload, type WebPushService } f
 
 /**
  * Fastify-Anbindung:
- *   GET    {prefix}/me/push                 { configured, public_key, enabled, devices }
+ *   GET    {prefix}/me/push                 { public_key, app, enabled, devices }
  *   PUT    {prefix}/me/push                 { enabled } → wie GET
- *   POST   {prefix}/me/push/subscriptions   PushSubscription.toJSON() → 201 { id }
+ *   POST   {prefix}/me/push/subscriptions   PushSubscription.toJSON() bzw. { endpoint: 'fcm:…' } → 201 { id }
  *   DELETE {prefix}/me/push/subscriptions   { endpoint } → { ok }
  *   POST   {prefix}/me/push/test            { endpoint? } → { sent, failed, removed }
  */
@@ -41,7 +41,7 @@ export function registerFastifyWebPush(app: FastifyInstance, options: FastifyWeb
   const status = async (userId: UserId, reply: FastifyReply) => {
     const s = await service.status(userId);
     void reply.header('Cache-Control', 'no-store');
-    return { configured: s.configured, public_key: s.publicKey, enabled: s.enabled, devices: s.devices };
+    return { public_key: s.publicKey, app: s.app, enabled: s.enabled, devices: s.devices };
   };
 
   app.get(`${prefix}/me/push`, withUser(async (userId, _req, reply) => status(userId, reply)));
@@ -54,7 +54,6 @@ export function registerFastifyWebPush(app: FastifyInstance, options: FastifyWeb
   }));
 
   app.post(`${prefix}/me/push/subscriptions`, withUser(async (userId, req, reply) => {
-    if (!service.configured()) throw new WebPushError('web_push.not_configured', 503);
     const ua = req.headers['user-agent'];
     const record = await service.subscribe(userId, req.body, typeof ua === 'string' ? ua : null);
     return reply.status(201).send({ id: record.id });

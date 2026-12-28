@@ -3,16 +3,13 @@ import { readFileSync } from 'node:fs';
 import type { WebPushPayload, WebPushSendOptions } from './index.js';
 
 /**
- * Push an native Apps über Firebase Cloud Messaging (HTTP v1), als zweiter Zustellweg neben Web Push (VAPID). Gleiche
- * Nutzlast wie Web Push (`WebPushPayload`), damit der Host einmal entscheidet, wer was bekommt, und dann an beide
- * Kanäle verteilt:
+ * Zustellung an die Android-App über Firebase Cloud Messaging (HTTP v1), als `fcm` von `WebPushService`:
  *
- *   const fcm = createFcmSender({ account: loadFcmServiceAccount() });   // null ohne Konfiguration
- *   const result = await fcm?.sendToTokens(tokens, { title, body, url, tag });
- *   for (const token of result.invalidTokens) await forgetDevice(token);  // App deinstalliert, Token abgelaufen
+ *   const account = loadFcmServiceAccount();   // null ohne Konfiguration
+ *   new WebPushService({ …, fcm: account && createFcmSender({ account }) });
  *
  * Anmeldung beim Google-OAuth-Endpunkt mit dem Service-Account (JWT RS256, Scope firebase.messaging); das Zugriffstoken
- * wird bis kurz vor Ablauf wiederverwendet. Keine zusätzliche Abhängigkeit.
+ * wird bis kurz vor Ablauf wiederverwendet.
  */
 
 /** Felder der Service-Account-JSON aus der Firebase-Konsole, die der Versand braucht. */
@@ -28,11 +25,8 @@ export type FcmSendResult =
   /** `invalidToken`: das Gerät gibt es so nicht mehr (UNREGISTERED, ungültiges Token) → Token löschen. */
   | { ok: false; status: number; code: string; invalidToken: boolean };
 
-export type FcmBatchResult = { sent: number; failed: number; invalidTokens: string[] };
-
 export type FcmSender = {
   send(token: string, payload: WebPushPayload, options?: Pick<WebPushSendOptions, 'ttl' | 'urgency'>): Promise<FcmSendResult>;
-  sendToTokens(tokens: readonly string[], payload: WebPushPayload, options?: Pick<WebPushSendOptions, 'ttl' | 'urgency'>): Promise<FcmBatchResult>;
 };
 
 export type FcmSenderOptions = {
@@ -120,7 +114,7 @@ export function createFcmSender(options: FcmSenderOptions): FcmSender {
     return cached.token;
   };
 
-  const send: FcmSender['send'] = async (token, payload, sendOptions) => {
+  return { send: async (token, payload, sendOptions) => {
     const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/messages:send`;
     const post = async () =>
       doFetch(url, {
@@ -138,25 +132,5 @@ export function createFcmSender(options: FcmSenderOptions): FcmSender {
     if (res.ok) return { ok: true, name: body?.name ?? '' };
     const code = errorCode(body);
     return { ok: false, status: res.status, code, invalidToken: res.status === 404 || INVALID_TOKEN_CODES.has(code) };
-  };
-
-  return {
-    send,
-    async sendToTokens(tokens, payload, sendOptions) {
-      const result: FcmBatchResult = { sent: 0, failed: 0, invalidTokens: [] };
-      for (const token of new Set(tokens)) {
-        try {
-          const r = await send(token, payload, sendOptions);
-          if (r.ok) result.sent += 1;
-          else {
-            result.failed += 1;
-            if (r.invalidToken) result.invalidTokens.push(token);
-          }
-        } catch {
-          result.failed += 1;
-        }
-      }
-      return result;
-    },
-  };
+  } };
 }

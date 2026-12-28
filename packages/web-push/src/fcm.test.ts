@@ -63,8 +63,10 @@ describe('FCM', () => {
           : { status: 200, body: { name: `projects/x/messages/${token}` } },
     );
     const sender = createFcmSender({ account, fetch: google.fetchFn, now: () => 1_000 });
-    const result = await sender.sendToTokens(['a', 'gone', 'busy', 'a'], { title: 'Hallo' });
-    assert.deepEqual(result, { sent: 1, failed: 2, invalidTokens: ['gone'] });
+    const send1 = (token: string) => sender.send(token, { title: 'Hallo' });
+    assert.deepEqual(await send1('a'), { ok: true, name: 'projects/x/messages/a' });
+    assert.deepEqual(await send1('gone'), { ok: false, status: 404, code: 'UNREGISTERED', invalidToken: true });
+    assert.deepEqual(await send1('busy'), { ok: false, status: 503, code: 'UNAVAILABLE', invalidToken: false });
     assert.equal(google.calls.filter((c) => c.url.includes('oauth2')).length, 1);
     const send = google.calls.find((c) => c.url.includes('fcm.googleapis.com'))!;
     assert.equal(send.url, 'https://fcm.googleapis.com/v1/projects/mapvesa-test/messages:send');

@@ -69,9 +69,7 @@ jobs:
         run: pnpm -r --if-present run test
 
   react:
-    # @veit/react-theme, @veit/react-i18n und @veit/react-admin mit vitest/jsdom, @veit/react-groups mit node:test;
-    # react-controls, react-auth und ihre Workspace-Abhängigkeiten für die Importe. React-Typen einheitlich wie in den
-    # Hosts (pnpm.overrides).
+    # Bausteine in React Native (@veit/ui) und was darauf aufbaut.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -85,32 +83,28 @@ jobs:
         run: |
           cat > pnpm-workspace.yaml <<'EOF'
           packages:
-            - packages/intl
-            - packages/password-policy
-            - packages/react-auth
-            - packages/react-controls
-            - packages/react-dialog
-            - packages/react-dnd
-            - packages/react-upload
-            - packages/react-theme
-            - packages/react-i18n
-            - packages/react-app-settings
-            - packages/react-admin
             - packages/groups
-            - packages/react-groups
+            - packages/intl
             - packages/offline-store
+            - packages/ui
+            - packages/react-account
+            - packages/react-admin
+            - packages/react-api-keys
+            - packages/react-app-settings
+            - packages/react-auth
+            - packages/react-groups
+            - packages/react-i18n
+            - packages/react-photo
+            - packages/react-share-link
             - packages/react-web-push
           EOF
-          cat > package.json <<'EOF'
-          { "name": "veit-framework-ci", "private": true,
-            "pnpm": { "overrides": { "react": "^19.0.0", "react-dom": "^19.0.0", "@types/react": "^19.0.2", "@types/react-dom": "^19.0.2", "react-router-dom": "^7.18.0" } } }
-          EOF
+          echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl --filter @veit/password-policy --filter @veit/groups run build
+          pnpm --filter @veit/intl --filter @veit/groups run build
       - name: Typecheck
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin --filter @veit/react-groups --filter @veit/offline-store --filter @veit/react-web-push run typecheck
+        run: pnpm -r --if-present run typecheck
       - name: Tests
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin --filter @veit/react-groups --filter @veit/offline-store --filter @veit/react-web-push run test
+        run: pnpm -r --if-present run test
 
   scripts:
     runs-on: ubuntu-latest

@@ -15,21 +15,19 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/react-account` | Kontoseite einer App (`VeitAccountPage`), angemeldete Geräte, `VeitAvatar` |
 | `@veit/react-app-settings` | Einstellungen einer App als Liste mit Popup, samt Mailversand |
 | `@veit/react-admin` | Adminbereich jeder App: Zugang, Reiter, Benutzer, Einstellungen |
-| `@veit/react-api-keys` | `VeitApiKeysSection`: Keys mit Berechtigungen und Geltungsbereich anlegen, anzeigen, bearbeiten, sperren; auch ein Key pro Ressource und feste Rechte; Hinweis auf zu ersetzende Keys (`needs_rotation`) |
-| `@veit/react-web-push` | Service Worker der App und was davon abhängt: Start ohne Netz (Vite-Plugin `veitServiceWorker`), Installationshinweis (`VeitInstallHint`, `VeitInstallGuide`), Web Push mit Abo je Gerät und Abschnitt `VeitWebPushSection`; ohne App-Hülle genügt die CLI `veit-web-push-sw` |
+| `@veit/react-api-keys` | `VeitApiKeysPanel` für die Kontoseite: Keys mit Berechtigungen und Geltungsbereich anlegen, anzeigen, bearbeiten, sperren; auch ein Key pro Ressource und feste Rechte |
+| `@veit/react-web-push` | Mitteilungen in Browser und App (`VeitPushPanel`, `ensureVeitPush`), Service Worker für den Start ohne Netz (Vite-Plugin `veitServiceWorker`), Installation der Webseite (`VeitInstallHint`, `VeitInstallGuide`) |
 | `@veit/offline-store` | Gelesene oRPC-Antworten auf dem Gerät: `createOfflineLink` (erst Netz, sonst die Kopie), Speicher für Browser (IndexedDB) und App (SQLite), `createOfflineStatus` |
-| `@veit/react-auth-group` | Personengruppen: Modus, Mitglieder, Personen-Picker |
 | `@veit/react-field-tags` | Tag-Editor, -Picker und Filterleiste; Typen und Helfer aus `@veit/field-tags` |
-| `@veit/react-upload` | Bild-Auswahl und Upload |
-| `@veit/react-address` | Adressformular mit Straßen-Autovervollständigung (Nominatim); Typen und Helfer aus `@veit/address` |
-| `@veit/react-invite` | Einladungen einlösen, auflisten, teilen |
+| `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `uploadVeitPhoto` |
+| `@veit/react-share-link` | `VeitShareLink`: Link kopieren, teilen, als QR-Code |
 | `@veit/react-map` | `<VeitMap>`: MapLibre-Karte mit Hintergründen (Vektor, Amtlich, Flurkarte), Globus, Gelände; Ebenen des Hosts bleiben beim Wechsel erhalten; `VeitExportButtons` (Download als KML, GPX, GeoJSON); Ortssuche `VeitMapSearch`, Standort `useVeitGeolocation`/`VeitLocationMarker`, Zeichnen `useVeitMapDraw`/`VeitDrawPreview`, Druckformular `VeitMapPrintForm`/`useVeitMapPrint`; Karte als `VeitStage` mit Glas-Overlays, Kamera-Padding aus `useVeitDockInset` ([flaechen](docs/components/flaechen.md)) |
 | `@veit/react-dnd` | Drag and Drop auf Basis von dnd-kit; Gesten auf Flächen (`useVeitCanvasGestures`: Tippen, Halten 280 ms, Ziehen, Zoomen, Rand-Schwenk) und Wischen zum Nachbarn (`useVeitSwipe`), siehe [docs/components/gesten.md](docs/components/gesten.md) |
 | `@veit/auth-server` | Die eine Kontologik aller Hosts: Registrierung mit E-Mail-Bestätigung, Login mit TOTP/E-Mail-Code, Cookie-Sessions, Passwort-Reset, Profil, Löschung (auch Soft-Delete), Admin-Rolle (`is_admin` und `idp_roles` aus dem zentralen Konto, letzter Admin bleibt), Benutzerliste des Adminbereichs (`registerFastifyAdminUsers`, `listAdminUsers`), Login-Limit; Postgres (`/pg`), SMTP mit eigenem Mailversand des Hosts (`/smtp`), Fastify (`/fastify`: Routen `/auth/*` und `/me/*`, `requireUser`, `requireAdmin`, Bestätigungspflicht) |
 | `@veit/oidc-client` | Single Sign-on gegen das zentrale Konto (ZITADEL auf account.plenivo.de): `registerFastifyOidc` mit Login über PKCE, Callback, Logout und Back-Channel-Logout; die App behält ihr eigenes Session-Cookie (`user_sessions`), Name, E-Mail, Bild, Sprache (`locale`) und `is_admin` kommen vom IdP. Siehe [docs/sso.md](docs/sso.md) |
 | `@veit/zitadel` | Schlanker Client für die ZITADEL-APIs: Nutzer, Sessions, OIDC-Auth-Requests, Organisationen, Projekte, Grants |
 | `@veit/api-keys` | API-Keys pro Benutzer oder Organisation: Berechtigungen, alle Ressourcen oder Auswahl, optional verschlüsselt wieder anzeigbar; Postgres mit eigener Tabelle (`/pg`), Fastify (`/fastify`), einmalige Migration (`/migrate`); Express (`/express`) ist veraltet |
-| `@veit/web-push` | Standard Web Push (VAPID): Abos je Browser/Gerät und Schalter je Nutzer in Postgres (`/pg`), Routen `/me/push` (`/fastify`), Versand mit Aufräumen abgelaufener Abos |
+| `@veit/web-push` | Mitteilungen an Browser (Web Push, VAPID) und Android-App (`/fcm`): Anmeldungen je Gerät und Schalter je Nutzer in Postgres (`/pg`), Routen `/me/push` (`/fastify`), Versand mit Aufräumen |
 | `@veit/secret-box` | Das eine Format für Geheimnisse in der Datenbank (`enc1:`, AES-256-GCM); Hauptschlüssel aus `STATE_DIR/keys/master.key` (`loadMasterKey`, Rechte geprüft; `createMasterKeyFile`); alte Formate nur für einmalige Migrationen (`/migrate`, `reencryptRows`) |
 | `@veit/app-settings` | Einstellungen in einer Schlüssel/Wert-Tabelle: Geheimnisse verschlüsselt, maskiert gelistet, für Admins anzeigbar, generierte interne Schlüssel; Fastify (`/fastify`), SMTP-Einstellungen daraus (`/smtp`) |
 | `@veit/password-policy` | Passwortstärke (zxcvbn und Have I Been Pwned), Vorschläge für Passphrasen; Typen ohne Node unter `/types` |
@@ -47,7 +45,7 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/embeds` | Öffentliche Einbettungen per Token: Token aus Header oder `?embed=`, erlaubte Herkünfte, `frame-ancestors`; `/fastify`: Einbettungsseite (`registerFastifyEmbedPage`) |
 | `@veit/tesseract-ocr` | Texterkennung mit Tesseract.js für Node |
 
-Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf; `@veit/address` ist für den Server gedacht, im Browser über `@veit/react-address`.
+Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf.
 
 ## Einbinden
 

@@ -15,6 +15,11 @@ export type VeitUiTexts = {
   expand: string;
   collapse: string;
   retry: string;
+  copy: string;
+  copied: string;
+  copyFailed: string;
+  share: string;
+  loadMore: string;
   unsavedTitle: string;
   unsavedMessage: string;
   unsavedKeep: string;
@@ -42,6 +47,11 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     expand: 'Aufklappen',
     collapse: 'Einklappen',
     retry: 'Erneut versuchen',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Kopieren ging nicht.',
+    share: 'Teilen',
+    loadMore: 'Mehr laden',
     unsavedTitle: 'Änderungen verwerfen?',
     unsavedMessage: 'Du hast ungespeicherte Änderungen.',
     unsavedKeep: 'Weiter bearbeiten',
@@ -67,6 +77,11 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     expand: 'Expand',
     collapse: 'Collapse',
     retry: 'Try again',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Copying did not work.',
+    share: 'Share',
+    loadMore: 'Load more',
     unsavedTitle: 'Discard changes?',
     unsavedMessage: 'You have unsaved changes.',
     unsavedKeep: 'Keep editing',

@@ -4,7 +4,7 @@ import { CloudOff } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { offlineText } from './texts.js';
+import { appTexts } from './texts.js';
 
 /** Schmale Zeile unter allen Seiten, solange der Server nicht erreichbar ist. */
 export function OfflineNotice({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export function OfflineNotice({ children }: { children: ReactNode }) {
         <View role="status" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE[2], paddingTop: SPACE[1], paddingHorizontal: SPACE[3], paddingBottom: SPACE[1] + insets.bottom }}>
           <VeitIcon icon={CloudOff} size={16} />
           <VeitText variant="small" style={{ flexShrink: 1 }}>
-            {offlineText(locale)}
+            {appTexts(locale).offline}
           </VeitText>
         </View>
       ) : null}

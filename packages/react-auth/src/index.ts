@@ -1,2 +1,2 @@
 export * from './core.js';
-export { VeitAuthFrame, VeitSignedIn, VeitSignInButtons, VeitSignInScreen } from './VeitSignIn.js';
+export { useVeitSignOut, VeitAuthFrame, VeitSignedIn, VeitSignInButtons, VeitSignInScreen } from './VeitSignIn.js';

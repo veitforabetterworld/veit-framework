@@ -35,6 +35,11 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - `@veit/react-navigation`, `@veit/react-dialog-router` und React Router entfallen. Neu `@veit/app`: `createVeitApp({ pages,
   … })` ist der ganze Rahmen für Webseite und Android-App, `veitNavigate(path)` und `useVeitPage()` ersetzen `navigate`,
   `useParams` und `useSearchParams` ([docs/app.md](docs/app.md)). Popups schließen mit der Zurück-Taste von selbst.
+- Neu in `@veit/app`: `VeitMainHeader` (Kopfzeile mit Navigation und Konto-Menü, Angaben über `MainHeader`) und `loading`
+  für die eigene Ladeanimation. In `@veit/ui`: `VeitCard`, `VeitAddCard`, `VeitLanding*`, `veitAsset` und `VeitImage`; in der
+  App über `expo-image`, `clearVeitImages()` vergisst nach dem Abmelden alles Geladene.
+- `@veit/react-auth`: Abmelden ohne Verbindung wird abgelehnt, bevor etwas gelöscht ist; `useVeitSignOut()` zeigt den
+  Grund als Toast.
 - `@veit/oidc-client`: `deniedPath` ist ohne Angabe `/anmelden`, die Anmeldeseite von `@veit/app`.
 - Neuer Workflow `reusable-android.yml` baut und signiert die Android-App jedes Projekts; Umgebung einheitlich `VEIT_*`.
 - `@veit/react-api-keys`: `VeitApiKeysSection` → `VeitApiKeysPanel({ client, permissions, resources, resourceNoun })`,

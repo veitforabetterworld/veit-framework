@@ -1,8 +1,8 @@
 import { veitAuthErrorText, veitImageSource } from '@veit/react-auth/core';
-import { SPACE, useVeitMenuAnchor, useVeitTheme, useVeitUiLocale, VeitButton, VeitIcon, VeitMenu, VeitPopup, VeitPressable, VeitText, withAlpha, type VeitIconType } from '@veit/ui';
+import { SPACE, useVeitMenuAnchor, useVeitTheme, useVeitUiLocale, VeitButton, VeitIcon, VeitImage, VeitMenu, VeitPopup, VeitPressable, VeitText, withAlpha, type VeitIconType } from '@veit/ui';
 import { Camera, ImagePlus, Images } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Image, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { photoPicker } from './pick';
 import type { VeitPhotoSource, VeitPickedPhoto } from './pick.types.js';
 import { photoTexts } from './texts.js';
@@ -56,7 +56,7 @@ export function VeitPhoto({ uri, label, size = 80, emptyIcon = ImagePlus, onPick
         onPress={() => (uri ? setOpen(true) : choose())}
         style={[box, uri ? { backgroundColor: colors.muted } : { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, backgroundColor: withAlpha(colors.primary, 0.08) }]}
       >
-        {uri ? <Image source={veitImageSource(uri)} alt="" style={{ width: size, height: size }} resizeMode="cover" /> : busy ? null : <VeitIcon icon={emptyIcon} size={Math.min(28, size * 0.4)} color={colors.primary} />}
+        {uri ? <VeitImage source={veitImageSource(uri)} alt="" style={{ width: size, height: size }} fit="cover" /> : busy ? null : <VeitIcon icon={emptyIcon} size={Math.min(28, size * 0.4)} color={colors.primary} />}
         {busy ? (
           <View style={[box, { position: 'absolute', backgroundColor: withAlpha(colors.background, 0.6) }]}>
             <ActivityIndicator color={colors.primary} />
@@ -84,11 +84,11 @@ export function VeitPhoto({ uri, label, size = 80, emptyIcon = ImagePlus, onPick
         }
       >
         {uri ? (
-          <Image
+          <VeitImage
             source={veitImageSource(uri)}
             alt={name}
-            resizeMode="contain"
-            onLoad={({ nativeEvent: { source } }) => source && source.height > 0 && setRatio(source.width / source.height)}
+            fit="contain"
+            onSize={({ width, height }) => height > 0 && setRatio(width / height)}
             style={{ width: '100%', aspectRatio: ratio, borderRadius: radius }}
           />
         ) : null}

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setApiBase } from './apiBase.js';
-import { VeitApiError, veitFetchJson } from './rest.js';
+import { VEIT_NETWORK_ERROR_STATUS, VeitApiError, veitFetchJson } from './rest.js';
 import { createSession } from './session';
 import type { VeitNativeSignIn, VeitSignInResult } from './session.types.js';
 
@@ -145,6 +145,8 @@ export function createVeitAuth<User extends VeitUser = VeitUser>({ apiBase: base
           await refresh();
         },
         signOut: async () => {
+          // Die Sitzung endet beim Server; ohne ihn bliebe man dort angemeldet.
+          if (state.offline) throw new VeitApiError(VEIT_NETWORK_ERROR_STATUS, 'network');
           await beforeSignOut?.().catch(() => undefined);
           rememberUser(null);
           onUser?.(null, { signedOut: true });

@@ -4,7 +4,7 @@ import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-n
 import { SPACE, TARGET, withAlpha } from '../core/theme.js';
 import { VeitIcon, type VeitIconType } from '../core/VeitIcon.js';
 import { VeitText } from '../core/VeitText.js';
-import { useVeitTexts, useVeitTheme } from '../core/VeitUiProvider.js';
+import { useBrandLoading, useVeitTexts, useVeitTheme } from '../core/VeitUiProvider.js';
 import { VeitPressable } from './VeitPressable.js';
 
 /** Fläche mit Rand, auf Wunsch mit Überschrift und Aktion rechts daneben. */
@@ -84,13 +84,13 @@ export function VeitEmptyState({ icon, tone, title, description, action }: { ico
   );
 }
 
-/** Ladeanzeige; mit `media` die eigene Animation der App. */
-export function VeitLoading({ label, media }: { label?: string; media?: ReactNode }) {
+/** Ladeanzeige, auf Wunsch mit der Animation der App (`loading` an `VeitUiProvider`). */
+export function VeitLoading({ label }: { label?: string }) {
   const { colors } = useVeitTheme();
   const texts = useVeitTexts();
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label ?? texts.loading} style={{ alignItems: 'center', justifyContent: 'center', gap: SPACE[3], padding: SPACE[6] }}>
-      {media ?? <ActivityIndicator size="large" color={colors.primary} />}
+      {useBrandLoading() ?? <ActivityIndicator size="large" color={colors.primary} />}
       <VeitText tone="muted">{label ?? texts.loading}</VeitText>
     </View>
   );

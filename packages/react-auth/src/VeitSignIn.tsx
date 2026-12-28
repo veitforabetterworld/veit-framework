@@ -1,4 +1,4 @@
-import { SPACE, useVeitTheme, useVeitUiLocale, VeitAlert, VeitButton, VeitField, VeitLoading, VeitPage, VeitPanel, VeitText } from '@veit/ui';
+import { SPACE, useVeitTheme, useVeitToast, useVeitUiLocale, VeitAlert, VeitButton, VeitField, VeitLoading, VeitPage, VeitPanel, VeitText } from '@veit/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { veitAuthErrorText, veitAuthText } from './messages.js';
@@ -128,4 +128,12 @@ export function VeitSignedIn({ fallback, children }: { fallback: ReactNode; chil
   }, [leave]);
   if (user) return <>{children}</>;
   return loading || leave ? <VeitLoading /> : <>{fallback}</>;
+}
+
+/** Abmelden für Knöpfe und Menüs; was nicht klappt (ohne Verbindung), steht im Toast. */
+export function useVeitSignOut(): (done?: () => void) => void {
+  const { signOut } = useVeitAuth();
+  const toast = useVeitToast();
+  const locale = useVeitUiLocale();
+  return (done) => void signOut().then(done, (error: unknown) => toast({ message: veitAuthErrorText(locale, error), tone: 'error' }));
 }

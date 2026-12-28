@@ -7,6 +7,7 @@ import { veitEnv } from './env';
 import { container, linkingFor, navigationReady, NOT_FOUND, veitNavigate } from './navigation.js';
 import { OfflineNotice } from './OfflineNotice.js';
 import { PageBoundary } from './PageBoundary.js';
+import { MainHeaderContext, type VeitMainHeaderOptions } from './VeitMainHeader.js';
 import { pageEntry, type VeitPages } from './pages.js';
 
 type Provider = ComponentType<{ children: ReactNode }>;
@@ -15,6 +16,8 @@ export type VeitAppOptions = {
   /** Name im Reiter des Browsers. */
   name: string;
   brand: VeitBrand;
+  /** Eigene Ladeanimation statt des Kreises. */
+  loading?: ReactNode;
   /** Von `createVeitAuth`. */
   AuthProvider: Provider;
   /** Von `createVeitI18n`. */
@@ -22,6 +25,8 @@ export type VeitAppOptions = {
   pages: VeitPages;
   /** Inhalt der Anmeldeseite `/anmelden` (`deniedPath` von `@veit/oidc-client`). */
   SignIn?: { logo?: ReactNode; useDescription?: () => string; footer?: ReactNode };
+  /** Inhalt von `VeitMainHeader`. */
+  MainHeader?: VeitMainHeaderOptions;
   /** Was auf jeder Seite läuft und nichts zeigt: Offline-Abgleich, `useVeitPushOpen(veitNavigate)`. */
   Background?: ComponentType;
 };
@@ -30,8 +35,9 @@ const SIGN_IN = '/anmelden';
 const Stack = createNativeStackNavigator<Record<string, Record<string, string | undefined> | undefined>>();
 
 /** Die ganze App aus ihren Seiten. Browser und Android nehmen dieselbe. */
-export function createVeitApp({ name, brand, AuthProvider, i18n, pages, SignIn = {}, Background }: VeitAppOptions): ComponentType {
+export function createVeitApp({ name, brand, loading, AuthProvider, i18n, pages, SignIn = {}, MainHeader = {}, Background }: VeitAppOptions): ComponentType {
   const { I18nProvider, useI18n } = i18n;
+  const mainHeader = { ...MainHeader, name };
 
   function SignInPage() {
     const { useDescription, ...frame } = SignIn;
@@ -84,9 +90,11 @@ export function createVeitApp({ name, brand, AuthProvider, i18n, pages, SignIn =
   function Ui() {
     const { locale } = useI18n();
     return (
-      <VeitUiProvider brand={brand} locale={locale}>
+      <VeitUiProvider brand={brand} locale={locale} loading={loading}>
         <OfflineNotice>
-          <Pages />
+          <MainHeaderContext.Provider value={mainHeader}>
+            <Pages />
+          </MainHeaderContext.Provider>
         </OfflineNotice>
       </VeitUiProvider>
     );

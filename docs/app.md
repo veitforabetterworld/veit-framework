@@ -21,6 +21,8 @@ const App = createVeitApp({
     '/datenschutz': PrivacyPage,
     '/privacy': '/datenschutz',
   },
+  loading: <FoldingMap />,
+  MainHeader: { logo: <Logo />, useNav, useAccountItems },
   SignIn: { logo: <Logo />, useDescription: () => useI18n().t('app.claim') },
   Background: Sync,
 });
@@ -36,6 +38,9 @@ export const auth = createVeitAuth({ apiBase: `${veitEnv.origin}/api/v1`, native
   es immer. Unbekannte Adressen führen zu `/`.
 - `veitNavigate('/maps/3?element=5')` öffnet eine Seite, von überall. Liegt sie schon darunter, geht es zu ihr zurück.
   `useVeitPage()` liefert `params` (Teile der Adresse und alles hinter `?`), `setParams` und `back`.
+- `VeitMainHeader` ist die Kopfzeile der Hauptseiten: Marke, `useNav` (`{ to, label, icon }`, auf dem Handy im Konto-Menü),
+  Darstellung, Sprache und Konto mit `useAccountItems` und Abmelden. Unterseiten nehmen `VeitPageHeader`.
+- `loading` ersetzt den Kreis in jedem `VeitLoading` durch die Animation der App.
 - `VeitPageHeader` statt `VeitHeader`: mit Zurück und dem Titel im Reiter des Browsers.
 - Seiten bleiben offen, wenn eine andere darüber liegt, samt Panels und Eingaben. Große Seiten mit `lazy()` laden.
 - `Background` zeigt nichts und läuft auf jeder Seite: Offline-Abgleich, `useVeitPushOpen((path) => void veitNavigate(path))`.

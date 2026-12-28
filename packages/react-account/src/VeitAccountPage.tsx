@@ -1,4 +1,4 @@
-import { useVeitAuth } from '@veit/react-auth/core';
+import { useVeitAuth, useVeitSignOut } from '@veit/react-auth';
 import { SPACE, useVeitUiLocale, VeitButton, VeitList, VeitListItem, VeitPage, VeitPanel, VeitText } from '@veit/ui';
 import { LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -14,7 +14,8 @@ import { VeitSessionsPanel } from './VeitSessions.js';
  * Kontoseite des zentralen Kontos, z. B. `https://account.plenivo.de/konto`.
  */
 export function VeitAccountPage({ client, manageUrl, header, onSignedOut, children }: { client: VeitAccountClient; manageUrl: string; header?: ReactNode; onSignedOut?: () => void; children?: ReactNode }) {
-  const { user, signOut } = useVeitAuth();
+  const { user } = useVeitAuth();
+  const signOut = useVeitSignOut();
   const texts = accountTexts(useVeitUiLocale());
   if (!user) return null;
   const base = manageUrl.replace(/\/+$/, '');
@@ -36,7 +37,7 @@ export function VeitAccountPage({ client, manageUrl, header, onSignedOut, childr
           <VeitList plain>
             <VeitListItem icon={ShieldCheck} title={texts.security} href={`${base}/sicherheit`} onPress={open('/sicherheit')} />
             <VeitListItem icon={MonitorSmartphone} title={texts.allDevices} href={`${base}/geraete`} onPress={open('/geraete')} />
-            <VeitListItem icon={LogOut} title={texts.signOut} destructive onPress={() => void signOut().then(onSignedOut)} />
+            <VeitListItem icon={LogOut} title={texts.signOut} destructive onPress={() => signOut(onSignedOut)} />
           </VeitList>
         </View>
       </VeitPanel>

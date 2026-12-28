@@ -1,6 +1,6 @@
 /**
  * GeoJSON lesen (FeatureCollection, Feature oder nackte Geometrie). Versteht die simplestyle-Eigenschaften und
- * `coordTimes`, die `toGeoJson` schreibt. Quelle: Plenivo `components/map/mapGeoJsonImport.ts` ohne Plenivo-Metadaten.
+ * `coordTimes`, die `toGeoJson` schreibt.
  */
 import type { VeitExportPoint } from '../export/types.js';
 import { cleanText, compact, finiteNumber, folderList, normalizeHexColor, openRing, primitiveProperties } from './common.js';

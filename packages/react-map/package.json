@@ -4,34 +4,77 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "React map component on MapLibre: basemap switching (vector first), globe, terrain, host layers that survive style changes, place search, location, drawing and print form.",
+  "description": "Map component for browser and Android app: basemaps, globe, content as data, markers, place search, location and drawing.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     }
   },
+  "bin": {
+    "veit-map-globe": "./scripts/build-globe.mjs"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import ./test/resolveTs.mjs --test src/*.test.ts"
+    "test": "node --import ../ui/test/resolve-ts.mjs --test src/*.test.ts src/globe/*.test.ts"
   },
   "peerDependencies": {
+    "@maplibre/maplibre-react-native": ">=11.5",
     "@veit/map": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo-file-system": ">=58",
+    "expo-location": ">=58",
+    "expo-print": ">=58",
+    "expo-sharing": ">=58",
+    "lucide-react-native": ">=1",
     "maplibre-gl": "^6.4.1",
-    "react": ">=18",
-    "react-dom": ">=18"
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-native": ">=0.88",
+    "react-native-webview": ">=14"
+  },
+  "peerDependenciesMeta": {
+    "@maplibre/maplibre-react-native": {
+      "optional": true
+    },
+    "expo-file-system": {
+      "optional": true
+    },
+    "expo-location": {
+      "optional": true
+    },
+    "expo-print": {
+      "optional": true
+    },
+    "expo-sharing": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-native-webview": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2"
   },
   "devDependencies": {
-    "@types/react": "^18.3.28",
-    "@types/react-dom": "^18.3.7",
+    "@maplibre/maplibre-react-native": "11.5.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
     "@veit/map": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo-file-system": "~58.0.18",
+    "expo-location": "~58.0.24",
+    "expo-print": "~58.0.9",
+    "expo-sharing": "~58.0.24",
+    "lucide-react-native": "^1.94.0",
     "maplibre-gl": "^6.4.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-webview": "14.0.1",
     "typescript": "^5.7.2"
   }
 }

@@ -53,17 +53,3 @@ export function exportFileName(title: string, format: VeitExportFormat): string 
       .slice(0, 80) || 'export';
   return `${base}.${exportFormatInfo(format).extension}`;
 }
-
-/** Erzeugt die Datei und lädt sie im Browser herunter. */
-export function downloadExport(doc: VeitExportDocument, format: VeitExportFormat, fileTitle = doc.name): void {
-  const info = exportFormatInfo(format);
-  const blob = new Blob([exportDocument(doc, format)], { type: `${info.mime};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = exportFileName(fileTitle, format);
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

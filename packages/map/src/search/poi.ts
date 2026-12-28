@@ -1,4 +1,4 @@
-/** POI-Kategorien im Umkreis über Overpass. Quelle: Plenivo `utils/osmSearch.ts` (`searchPoisInRadius`). */
+/** POI-Kategorien im Umkreis über Overpass. */
 import { VeitSearchError, type FetchLike, type VeitPlaceResult } from './types.js';
 
 export type VeitPoiCategory =

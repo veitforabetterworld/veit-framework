@@ -7,7 +7,6 @@ import {
   formatNominatimLabel,
   formatPhotonLabel,
   formatPhotonSubtitle,
-  navigateMapToSearchTarget,
   nominatimProvider,
   parseOverpassPois,
   parsePhotonFeatures,
@@ -44,7 +43,7 @@ const nominatimHit: NominatimRow[] = [
   },
 ];
 
-describe('Photon (aus Plenivo osmSearch.test)', () => {
+describe('Photon', () => {
   it('Beschriftungen', () => {
     assert.equal(formatPhotonLabel({ name: 'Zum Flughafen', city: 'Herzogenaurach' }), 'Zum Flughafen, Herzogenaurach');
     assert.equal(formatPhotonLabel({ name: 'Rathaus Erlangen', city: 'Erlangen' }), 'Rathaus Erlangen');
@@ -136,18 +135,14 @@ describe('POI und Navigation', () => {
     assert.deepEqual(r.map((x) => [x.id, x.label, x.kind]), [['ov-node-1', 'A', 'poi:bakery'], ['ov-way-2', '', 'poi:bakery']]);
   });
 
-  it('Ziele und Kartenbewegung', () => {
+  it('Ziele', () => {
     assert.deepEqual(searchTargetForResult({ lat: 1, lng: 2 }), { type: 'point', lat: 1, lng: 2 });
     assert.deepEqual(searchTargetForResult({ lat: 1, lng: 2, bbox: [0, 0, 3, 3] }), { type: 'bounds', west: 0, south: 0, east: 3, north: 3 });
     assert.deepEqual(searchTargetForCoordinates([{ lat: 1, lng: 2 }]), { type: 'point', lat: 1, lng: 2 });
-    const calls: string[] = [];
-    const map = { flyTo: () => calls.push('fly'), fitBounds: () => calls.push('fit') };
-    navigateMapToSearchTarget(map, { type: 'point', lat: 1, lng: 2 });
-    navigateMapToSearchTarget(map, searchTargetForCoordinates([[0, 0], [1, 1]])!);
-    assert.deepEqual(calls, ['fly', 'fit']);
+    assert.deepEqual(searchTargetForCoordinates([[0, 0], [1, 1]]), { type: 'bounds', west: 0, south: 0, east: 1, north: 1 });
   });
 
-  it('scoreTextMatch (aus Plenivo mapSearchSuggestions.test)', () => {
+  it('scoreTextMatch', () => {
     assert.ok(scoreTextMatch('Bauhof', null, 'bau') > scoreTextMatch('Neuer Bauhof', null, 'bau'));
     assert.equal(scoreTextMatch('X', 'am Bauhof', 'bau'), 20);
     assert.equal(scoreTextMatch('X', null, ''), 0);

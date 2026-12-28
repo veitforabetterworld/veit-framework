@@ -1,6 +1,6 @@
 /**
  * GPX 1.0/1.1 lesen: Wegpunkte, Tracks (mit Zeit → `track`, ohne Zeit → `line` je Segment) und Routen.
- * Quelle: Plenivo `components/map/mapGpxImport.ts` ohne Plenivo-Metadaten; `<extensions>` landen in `raw`.
+ * `<extensions>` landen in `raw`.
  */
 import type { VeitExportPoint } from '../export/types.js';
 import {

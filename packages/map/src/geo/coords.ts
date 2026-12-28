@@ -1,6 +1,6 @@
 /**
  * Koordinaten in `@veit/map/geo`: Tupel immer `[lng, lat]` wie GeoJSON und MapLibre. Messfunktionen nehmen zusätzlich
- * Objekte `{ lat, lng }` oder `{ lat, lon }` an (Plenivo-Koordinaten, Exportmodell), damit Hosts nicht umbauen müssen.
+ * Objekte `{ lat, lng }` oder `{ lat, lon }` an (Exportmodell), damit Hosts nicht umbauen müssen.
  */
 
 /** `[Längengrad, Breitengrad]` in Grad (WGS84). */
@@ -14,7 +14,7 @@ export type LngLatInput = LngLat | readonly [number, number] | LatLngObject | { 
 /** Begrenzungsrahmen in Grad. */
 export type GeoBounds = { south: number; west: number; north: number; east: number };
 
-/** Mittlerer Erdradius für Haversine (m), wie bisher in Plenivo-Routen und -Längen. */
+/** Mittlerer Erdradius für Haversine (m). */
 export const EARTH_MEAN_RADIUS_M = 6371000;
 /** Große Halbachse WGS84 (m); Kugelmodell für geodätische Kreise, Rechtecke und Flächen. */
 export const WGS84_RADIUS_M = 6378137;

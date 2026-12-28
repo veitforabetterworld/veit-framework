@@ -92,7 +92,7 @@ export function nearestWithin<T extends LngLatInput>(
   return best;
 }
 
-/** Fangradius für Stützpunkte an Punktobjekten (m), wie in Plenivo. */
+/** Fangradius für Stützpunkte an Punktobjekten (m). */
 export const VERTEX_SNAP_RADIUS_M = 20;
 
 /**

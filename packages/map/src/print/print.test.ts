@@ -1,85 +1,45 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { jsPDF } from 'jspdf';
-import {
-  captureScaleForPage,
-  cropRectForPageAspect,
-  drawFooters,
-  drawInfoBox,
-  drawLegendBox,
-  drawNorthAndScale,
-  hexToRgb,
-  pageDimensionsMm,
-  pickScaleBar,
-  printRegionFractions,
-  sanitizePdfFileName,
-  scaleBarForPage,
-  scaleBarSegmentCount,
-  veitMapPrintTextsFor,
-} from './index.js';
+import { it } from 'node:test';
+import { fitMapAspect, mapAspect, printFileName, printHtml, printImageSize, printMarkPosition, printPage, printScale } from './index.js';
 
-describe('Seiten und Zuschnitt', () => {
-  it('Formate und Ausrichtung', () => {
-    assert.deepEqual(pageDimensionsMm('a4', 'landscape'), { widthMm: 297, heightMm: 210 });
-    assert.deepEqual(pageDimensionsMm('a3', 'portrait'), { widthMm: 297, heightMm: 420 });
-    const cv = pageDimensionsMm('current_view', 'landscape', { width: 96, height: 192 });
-    assert.ok(Math.abs(cv.widthMm - 25.4) < 1e-9 && Math.abs(cv.heightMm - 50.8) < 1e-9);
-    assert.deepEqual(pageDimensionsMm('current_view', 'landscape', null), { widthMm: 210, heightMm: 297 });
-  });
+const bounds: [number, number, number, number] = [11, 49, 11.1, 49.05];
 
-  it('zentrierter Ausschnitt im Seitenverhältnis', () => {
-    assert.deepEqual(cropRectForPageAspect(2000, 1000, 1), { sx: 500, sy: 0, sw: 1000, sh: 1000 });
-    assert.deepEqual(cropRectForPageAspect(1000, 2000, 1), { sx: 0, sy: 500, sw: 1000, sh: 1000 });
-    assert.deepEqual(printRegionFractions(2000, 1000, 1), [0.25, 0, 0.75, 1]);
-  });
-
-  it('Aufnahmeskala: 300 ppi, begrenzt durch die Kantenlänge', () => {
-    const s = captureScaleForPage({ width: 1000, height: 707 }, { widthMm: 297, heightMm: 210 });
-    assert.ok(s > 3.4 && s < 3.6, String(s));
-    assert.equal(captureScaleForPage({ width: 1000, height: 707 }, { widthMm: 297, heightMm: 210 }, { maxEdgePx: 2000 }), 2);
-  });
+it('Seitenmaße, auch nach der Form des Ausschnitts', () => {
+  assert.deepEqual(printPage('a4', 'landscape', bounds), { widthMm: 297, heightMm: 210 });
+  assert.deepEqual(printPage('a3', 'portrait', bounds), { widthMm: 297, heightMm: 420 });
+  const view = printPage('view', 'portrait', bounds);
+  assert.equal(view.widthMm, 297);
+  assert.ok(Math.abs(view.widthMm / view.heightMm - mapAspect(bounds)) < 1e-9);
+  assert.deepEqual(printImageSize({ widthMm: 420, heightMm: 297 }), { width: 1600, height: 1131 });
 });
 
-describe('Maßstab', () => {
-  it('runde Strecke und ruhige Teilung', () => {
-    assert.deepEqual(pickScaleBar(600), { meters: 500, label: '500 m', segmentCount: 5 });
-    assert.deepEqual(pickScaleBar(2500), { meters: 2000, label: '2 km', segmentCount: 5 });
-    assert.equal(scaleBarSegmentCount(25), 5);
-    assert.equal(scaleBarSegmentCount(2), 2);
-    assert.equal(scaleBarSegmentCount(0), 4);
-    assert.equal(pickScaleBar(0.5).meters, 1);
-  });
-
-  it('Balkenbreite entspricht der Strecke', () => {
-    const bar = scaleBarForPage({ west: 11, east: 11.1, centerLat: 49 }, 297);
-    // 0,1° bei 49° ≈ 7,29 km auf 297 mm; Balken bis 45 mm ≈ 1,1 km → 1 km
-    assert.equal(bar.label, '1 km');
-    assert.ok(bar.widthMm > 40 && bar.widthMm <= 45, String(bar.widthMm));
-  });
+it('bringt den Ausschnitt mittig in Form', () => {
+  for (const aspect of [0.5, 2]) {
+    const cropped = fitMapAspect(bounds, aspect, 'crop');
+    const extended = fitMapAspect(bounds, aspect, 'extend');
+    assert.ok(Math.abs(mapAspect(cropped) - aspect) < 1e-6 && Math.abs(mapAspect(extended) - aspect) < 1e-6);
+    assert.ok(cropped[0] >= bounds[0] - 1e-9 && cropped[1] >= bounds[1] - 1e-9);
+    assert.ok(extended[0] <= bounds[0] + 1e-9 && extended[1] <= bounds[1] + 1e-9);
+    assert.ok(Math.abs(cropped[0] + cropped[2] - 22.1) < 1e-9);
+  }
 });
 
-describe('Zeichnen mit jsPDF', () => {
-  it('Kästen, Nordpfeil, Maßstab und Fußzeilen auf mehreren Seiten', () => {
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
-    const infoBottom = drawInfoBox(doc, 297, { title: 'Plan', description: 'Zeile 1\nZeile 2', organization: 'Verein', author: 'Jemand' });
-    assert.ok(infoBottom > 20);
-    const legendBottom = drawLegendBox(doc, 6, 6, 58, [{ label: 'Absperrung', color: '#e11d48' }, { label: 'Umleitung', color: 'abc' }], 'Legende');
-    assert.ok(legendBottom > 6);
-    assert.equal(drawLegendBox(doc, 6, 6, 58, [], 'Legende'), 6);
-    drawNorthAndScale(doc, 8, 202, { widthMm: 40, label: '1 km', segmentCount: 5 });
-    doc.addPage('a4', 'p');
-    drawFooters(doc, { footerPage: 'Seite {{n}} von {{m}}', footerGenerated: 'Erstellt mit Mapvesa' }, '© OpenStreetMap');
-    assert.equal(doc.getNumberOfPages(), 2);
-    const out = doc.output();
-    assert.match(out, /Seite 2 von 2/);
-    assert.match(out, /Plan/);
-  });
+it('Maßstab über eine runde Strecke', () => {
+  // 0,1° sind auf 49° rund 7,3 km auf 297 mm; auf 45 mm passt gut 1 km.
+  const scale = printScale(bounds, 297);
+  assert.deepEqual([scale.label, scale.parts], ['1 km', 5]);
+  assert.ok(scale.widthMm > 38 && scale.widthMm < 45);
+});
 
-  it('Hilfen', () => {
-    assert.deepEqual(hexToRgb('#abc'), [170, 187, 204]);
-    assert.deepEqual(hexToRgb('x'), [100, 116, 139]);
-    assert.equal(sanitizePdfFileName(' a/b:c '), 'a_b_c');
-    assert.equal(veitMapPrintTextsFor('en-GB').legendTitle, 'Legend');
-    assert.equal(veitMapPrintTextsFor('de', { footerGenerated: 'X' }).footerGenerated, 'X');
-  });
+it('Marker nur im Ausschnitt', () => {
+  assert.deepEqual(printMarkPosition(bounds, [12, 49]), null);
+  const corner = printMarkPosition(bounds, [11, 49.05])!;
+  assert.ok(Math.abs(corner.x) < 1e-9 && Math.abs(corner.y) < 1e-9);
+});
+
+it('maskiert fremden Text', () => {
+  const html = printHtml({ locale: 'de', page: { widthMm: 297, heightMm: 210 }, image: 'data:,', info: { title: '<b>"A"</b>', author: 'B & C' }, legend: [{ label: '<i>', color: '"red' }], scale: printScale(bounds, 297), credits: ['© <x>'] });
+  for (const bad of ['<b>', '"A"', '<i>&', '"red', '<x>', 'B & C']) assert.ok(!html.includes(bad), bad);
+  assert.ok(html.includes('Legende') && html.includes('© B &#38; C'));
+  assert.equal(printFileName(' a/b: c '), 'a b c.pdf');
 });

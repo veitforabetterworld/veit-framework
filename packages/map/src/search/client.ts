@@ -51,14 +51,14 @@ export function createPlaceSearch<T = unknown>(
   };
 }
 
-/** Standard wie in Plenivo: Photon, ohne Treffer Nominatim. */
+/** Standard: Photon, ohne Treffer Nominatim. */
 export function createOsmPlaceSearch(opts: { lang?: string; email?: string } = {}): VeitPlaceSearch {
   return createPlaceSearch([photonProvider({ lang: opts.lang }), nominatimProvider({ lang: opts.lang, email: opts.email })]);
 }
 
 /**
  * Bewertung eines Textes für lokale Suche (eigene Kartenobjekte): Anfang des Namens > im Namen > in der Beschreibung;
- * 0 = kein Treffer. Quelle: Plenivo `scoreMapElementMatch`.
+ * 0 = kein Treffer.
  */
 export function scoreTextMatch(name: string | null | undefined, description: string | null | undefined, query: string): number {
   const q = query.trim().toLowerCase();

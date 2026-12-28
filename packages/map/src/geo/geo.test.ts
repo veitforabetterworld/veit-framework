@@ -58,7 +58,7 @@ describe('distance', () => {
   });
 });
 
-describe('geodesic (aus Plenivo mapGeodesic.test)', () => {
+describe('geodesic', () => {
   it('Rechteck ist ein geschlossener Ring mit mindestens 4 Ecken', () => {
     const ring = geodesicRectangleToRing([11, 49], 100, 50, 0, { maxSegmentMeters: 200_000 });
     assert.ok(ring.length >= 5);
@@ -91,7 +91,7 @@ describe('geodesic (aus Plenivo mapGeodesic.test)', () => {
     assert.ok(ring.length > 4);
   });
 
-  it('swapLngLat wandelt Plenivo-[lat, lng]', () => {
+  it('swapLngLat wandelt [lat, lng]', () => {
     assert.deepEqual(swapLngLat([[49, 11]]), [[11, 49]]);
   });
 });

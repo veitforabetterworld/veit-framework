@@ -1,6 +1,6 @@
 /**
  * KML 2.2 lesen: Punkte, Linien, Flächen (Außenring), MultiGeometry, gx:Track, Ordner und Stile (Style, StyleMap,
- * Inline-Style). Quelle: Plenivo `components/map/mapKmlImport.ts` ohne Plenivo-Metadaten; `ExtendedData` landet in
+ * Inline-Style). `ExtendedData` landet in
  * `raw`. Höhen nur bei `altitudeMode` absolute (sonst sind sie keine Meereshöhe).
  */
 import type { VeitExportPoint } from '../export/types.js';
@@ -59,7 +59,7 @@ function styleId(url: string): string {
   return hash >= 0 ? t.slice(hash + 1).trim() : t;
 }
 
-/** Stile nach ID; StyleMap-IDs zeigen auf ihren `normal`-Stil (wie im Plenivo-Export). */
+/** Stile nach ID; StyleMap-IDs zeigen auf ihren `normal`-Stil. */
 function collectStyles(doc: Document): Map<string, KmlStyle> {
   const byId = new Map<string, KmlStyle>();
   for (const s of descendants(doc, 'Style')) {

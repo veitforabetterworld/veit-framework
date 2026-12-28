@@ -85,7 +85,7 @@ describe('Rundreise Export → Import', () => {
   });
 });
 
-describe('GPX (aus Plenivo mapGpxImport.test)', () => {
+describe('GPX', () => {
   it('liest Wegpunkte und Tracks ohne Namensraum, Extensions in raw', () => {
     const gpx = `<?xml version="1.0"?><gpx version="1.0"><name>Tour</name>
       <wpt lat="49.1" lon="11.1"><name>A</name><cmt>Notiz</cmt><extensions><plenivo_element_type>traffic_post</plenivo_element_type></extensions></wpt>
@@ -107,7 +107,7 @@ describe('GPX (aus Plenivo mapGpxImport.test)', () => {
   });
 });
 
-describe('GeoJSON (aus Plenivo mapGeoJsonImport.test)', () => {
+describe('GeoJSON', () => {
   it('Multi-Geometrien werden einzeln, Namen nummeriert; layer als Ordner', () => {
     const d = parseGeoJson(
       JSON.stringify({

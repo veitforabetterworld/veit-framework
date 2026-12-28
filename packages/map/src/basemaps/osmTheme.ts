@@ -1,6 +1,4 @@
-import type { Map as MapLibreMap } from "maplibre-gl";
-import { getMapConfig } from "../config.js";
-import { attachEarlierWaterways } from "../earlierWaterways.js";
+import type { StyleSpecification } from "maplibre-gl";
 import type { MapTheme } from "../types.js";
 
 const LABEL = "#e8eaef";
@@ -38,59 +36,54 @@ const WATERWAY_WIDTH: unknown[] = [
   ["match", ["get", "class"], "river", 9, "canal", 5.5, 2.8],
 ];
 
-function setPaint(map: MapLibreMap, layerId: string, prop: string, value: string | number | unknown[]): void {
-  if (!map.getLayer(layerId)) return;
-  map.setPaintProperty(layerId, prop as "line-color", value as never);
+function set(style: StyleSpecification, group: "paint" | "layout", layerId: string, prop: string, value: string | number | unknown[]): void {
+  const layer = style.layers.find((l) => l.id === layerId) as Record<string, unknown> | undefined;
+  if (layer) layer[group] = { ...(layer[group] as object | undefined), [prop]: value };
 }
 
-function setLayout(map: MapLibreMap, layerId: string, prop: string, value: string | number | unknown[]): void {
-  if (!map.getLayer(layerId)) return;
-  map.setLayoutProperty(layerId, prop as "text-size", value as never);
-}
+const setPaint = (style: StyleSpecification, layerId: string, prop: string, value: string | number | unknown[]) => set(style, "paint", layerId, prop, value);
+const setLayout = (style: StyleSpecification, layerId: string, prop: string, value: string | number | unknown[]) => set(style, "layout", layerId, prop, value);
 
-function emphasizeWater(map: MapLibreMap, theme: MapTheme): void {
+/** Farbe der Flusslinien von `emphasizeOsmWater`, auch für `earlierWaterwayLayers`. */
+export const osmWaterLineColor = (theme: MapTheme) => (theme === "dark" ? WATER_LINE : LIGHT_WATER_LINE);
+
+/** Gewässer der Standardkarte kräftig blau und breiter, für Apps, in denen Gewässer das Thema sind. */
+export function emphasizeOsmWater(style: StyleSpecification, theme: MapTheme): StyleSpecification {
   const dark = theme === "dark";
-  const line = dark ? WATER_LINE : LIGHT_WATER_LINE;
-  setPaint(map, "water", "fill-color", dark ? WATER : LIGHT_WATER);
-  setPaint(map, "water", "fill-opacity", 1);
-  setPaint(map, "waterway", "line-color", line);
-  setPaint(map, "waterway", "line-width", WATERWAY_WIDTH);
-  setPaint(map, "waterway", "line-opacity", 1);
-  attachEarlierWaterways(map, line);
+  setPaint(style, "water", "fill-color", dark ? WATER : LIGHT_WATER);
+  setPaint(style, "water", "fill-opacity", 1);
+  setPaint(style, "waterway", "line-color", osmWaterLineColor(theme));
+  setPaint(style, "waterway", "line-width", WATERWAY_WIDTH);
+  setPaint(style, "waterway", "line-opacity", 1);
   if (dark) {
-    setPaint(map, "water_name", "text-color", WATER_LABEL);
-    setPaint(map, "water_name", "text-halo-color", LABEL_HALO);
-    setPaint(map, "water_name", "text-halo-width", 1.2);
-    return;
+    setPaint(style, "water_name", "text-color", WATER_LABEL);
+    setPaint(style, "water_name", "text-halo-color", LABEL_HALO);
+    setPaint(style, "water_name", "text-halo-width", 1.2);
+    return style;
   }
   for (const id of ["water_name_point_label", "water_name_line_label", "waterway_line_label"]) {
-    setPaint(map, id, "text-color", LIGHT_WATER_LABEL);
-    setPaint(map, id, "text-halo-color", "#ffffff");
-    setPaint(map, id, "text-halo-width", 1.6);
+    setPaint(style, id, "text-color", LIGHT_WATER_LABEL);
+    setPaint(style, id, "text-halo-color", "#ffffff");
+    setPaint(style, id, "text-halo-width", 1.6);
   }
+  return style;
 }
 
-/**
- * OpenFreeMap Dark hält Ortsnamen auf einer Schriftgröße und zeichnet Wasser fast wie den Hintergrund.
- * Positron zeichnet Wasser grau. Ortsnamen werden an die helle Stufung angeglichen, Gewässer nur mit `waterEmphasis`
- * an ein kräftiges Blau.
- */
-export function applyOsmTheme(map: MapLibreMap, theme: MapTheme): void {
-  // Gewässer nur hervorheben, wo die App es will (`configureMap({ waterEmphasis: true })`, Hochwasserdienst).
-  if (getMapConfig(map).waterEmphasis) emphasizeWater(map, theme);
-  if (theme !== "dark") return;
-  setPaint(map, "background", "background-color", "#10141a");
+/** OpenFreeMap Dark hält Ortsnamen auf einer Schriftgröße; hier bekommen sie die Stufung der hellen Karte und mehr Kontrast. */
+export function adaptOsmStyle(style: StyleSpecification, theme: MapTheme): StyleSpecification {
+  if (theme !== "dark") return style;
+  setPaint(style, "background", "background-color", "#10141a");
   for (const [id, size] of Object.entries(PLACE_TEXT_SIZE)) {
-    setLayout(map, id, "text-size", size);
+    setLayout(style, id, "text-size", size);
   }
   for (const id of ["place_village", "place_town", "place_city", "place_city_large"]) {
-    setLayout(map, id, "text-transform", "none");
+    setLayout(style, id, "text-transform", "none");
   }
-  setLayout(map, "place_city_large", "text-font", ["Noto Sans Bold"]);
+  setLayout(style, "place_city_large", "text-font", ["Noto Sans Bold"]);
   for (const id of ["highway_name_other", "highway_name_motorway"]) {
-    setPaint(map, id, "text-color", LABEL);
-    setPaint(map, id, "text-halo-color", LABEL_HALO);
-    setPaint(map, id, "text-halo-width", 1.4);
+    setPaint(style, id, "text-color", LABEL);
+    setPaint(style, id, "text-halo-color", LABEL_HALO);
+    setPaint(style, id, "text-halo-width", 1.4);
   }
   for (const id of [
     "place_other",
@@ -104,18 +97,18 @@ export function applyOsmTheme(map: MapLibreMap, theme: MapTheme): void {
     "place_country_minor",
     "place_country_major",
   ]) {
-    setPaint(map, id, "text-color", LABEL);
-    setPaint(map, id, "text-halo-color", LABEL_HALO);
-    setPaint(map, id, "text-halo-width", 1.5);
+    setPaint(style, id, "text-color", LABEL);
+    setPaint(style, id, "text-halo-color", LABEL_HALO);
+    setPaint(style, id, "text-halo-width", 1.5);
   }
   for (const id of ["highway_path", "highway_minor", "highway_major_subtle", "highway_motorway_subtle"]) {
-    setPaint(map, id, "line-color", ROAD);
+    setPaint(style, id, "line-color", ROAD);
   }
   for (const id of ["highway_major_casing", "highway_motorway_casing"]) {
-    setPaint(map, id, "line-color", CASING);
+    setPaint(style, id, "line-color", CASING);
   }
-  setPaint(map, "highway_major_inner", "line-color", ROAD_STRONG);
-  setPaint(map, "highway_motorway_inner", "line-color", [
+  setPaint(style, "highway_major_inner", "line-color", ROAD_STRONG);
+  setPaint(style, "highway_motorway_inner", "line-color", [
     "interpolate",
     ["linear"],
     ["zoom"],
@@ -125,13 +118,14 @@ export function applyOsmTheme(map: MapLibreMap, theme: MapTheme): void {
     ROAD_STRONG,
   ]);
   for (const id of ["railway", "railway_minor", "railway_transit"]) {
-    setPaint(map, id, "line-color", ROAD);
+    setPaint(style, id, "line-color", ROAD);
   }
   for (const id of ["boundary_state", "boundary_country_z0-4", "boundary_country_z5-"]) {
-    setPaint(map, id, "line-color", BOUNDARY);
+    setPaint(style, id, "line-color", BOUNDARY);
   }
-  setPaint(map, "landuse_residential", "fill-color", "#222833");
-  setPaint(map, "landcover_wood", "fill-color", "#1c3330");
-  setPaint(map, "landuse_park", "fill-color", "#1a302c");
-  setPaint(map, "building", "fill-outline-color", "#3c4656");
+  setPaint(style, "landuse_residential", "fill-color", "#222833");
+  setPaint(style, "landcover_wood", "fill-color", "#1c3330");
+  setPaint(style, "landuse_park", "fill-color", "#1a302c");
+  setPaint(style, "building", "fill-outline-color", "#3c4656");
+  return style;
 }

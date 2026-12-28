@@ -1,198 +1,115 @@
-import {
-  buildMapPdf,
-  printRegionBounds,
-  savePdf,
-  veitMapPrintTextsFor,
-  type VeitMapPdfContext,
-  type VeitMapPrintTexts,
-  type VeitPrintLegendRow,
-} from '@veit/map/print';
-import { ChoiceButton, ChoiceButtonGroup, VeitDialogDetailField, VeitInput, VeitSwitch, veitDialogFormStackClass } from '@veit/react-controls';
-import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { anchoredMapStyle, attributionParts, basemapAttribution, BUILTIN_BASEMAPS, loadBasemapStyle, mapContentAttribution, mapStyleWithContent, type BasemapDefinition, type VeitMapContent, type VeitMapView } from '@veit/map';
+import { fitMapAspect, printFileName, printHtml, printImageSize, printPage, printScale, type VeitPrintDocument, type VeitPrintInfo, type VeitPrintOrientation, type VeitPrintPaper } from '@veit/map/print';
+import { useVeitUiLocale, VeitChoice, VeitField, VeitFormRow, VeitPopup, VeitSwitch } from '@veit/ui';
+import type { StyleSpecification } from 'maplibre-gl';
+import { useRef, useState, type ReactNode } from 'react';
+import type { VeitMapController } from './controller.js';
+import { mapOutput } from './output';
+import { mapTexts } from './texts.js';
 
-import { useMap, useVeitMapOptional } from './MapContext.js';
-import { useVeitMapInteractionTick } from './useVeitMapInteractionTick.js';
-import { VeitMaskPolygon } from './VeitMaskPolygon.js';
-import {
-  VEIT_MAP_PRINT_FIELD_MAX,
-  VEIT_MAP_PRINT_PAPERS,
-  veitBboxRing,
-  veitMapPrintAspect,
-  veitMapPrintFormTextsFor,
-  veitMapPrintHasOrientation,
-  veitMapPrintTitle,
-  type VeitMapPrintFormTexts,
-  type VeitMapPrintSettings,
-} from './veitMapPrintFormLogic.js';
+/** Was die App zum gedruckten Ausschnitt `bounds` beisteuert. */
+export type VeitMapPrintParts = Partial<Pick<VeitPrintDocument, 'legend' | 'marks' | 'sheets' | 'credits'>>;
 
-export type UseVeitMapPrintOptions = {
-  /** Karte; Standard: die umgebende `<VeitMap>`. */
-  map?: MapLibreMap | null;
-  /** Legendenzeilen, auch abhängig vom gedruckten Ausschnitt (nur sichtbare Einträge). */
-  legend?: readonly VeitPrintLegendRow[] | ((bounds: [number, number, number, number]) => readonly VeitPrintLegendRow[]);
-  /** Quellenangabe der Karte. */
-  attribution?: string;
-  /** Titel, wenn das Feld leer ist (z. B. Name der Karte), auch Dateiname. */
-  fallbackTitle: string;
-  /** Texte im PDF (`@veit/map/print`); Standard nach `locale`. */
-  pdfTexts?: Partial<VeitMapPrintTexts>;
-  locale?: string;
-  /** PDF-Metadatum `creator` ohne Urheber (App-Name). */
-  creator?: string;
-  /** Anhänge des Hosts (z. B. Verkehrszeichen-Liste) oder Zeichnungen auf Seite 1. */
-  extraPages?: (ctx: VeitMapPdfContext) => void | Promise<void>;
+export type VeitMapPrintProps = {
+  open: boolean;
+  onClose: () => void;
+  map: VeitMapController;
+  basemap: string;
+  basemaps?: readonly BasemapDefinition[];
+  /** Eigener Stil wie bei `VeitMap`, dann in der hellen Fassung. */
+  style?: StyleSpecification | null;
+  content?: readonly VeitMapContent[];
+  /** Vorbelegte Felder; `title` ist auch der Dateiname. */
+  info: VeitPrintInfo;
+  parts?: (bounds: VeitMapView['bounds']) => VeitMapPrintParts | Promise<VeitMapPrintParts>;
+  /** Es gibt eine Legende, also auch einen Schalter dafür. */
+  hasLegend?: boolean;
+  /** Eigene Auswahl der App unter den Feldern, z. B. welche Ebenen gedruckt werden. */
+  children?: ReactNode;
 };
 
-export type VeitMapPrintState = {
-  busy: boolean;
-  failed: boolean;
-  /** Baut das PDF und lädt es herunter; `false` bei Fehler. */
-  print: (settings: VeitMapPrintSettings) => Promise<boolean>;
-};
-
-/** PDF-Druck der Karte mit `buildMapPdf` (`@veit/map/print`); Anhänge über `extraPages`. */
-export function useVeitMapPrint(options: UseVeitMapPrintOptions): VeitMapPrintState {
-  const ctx = useVeitMapOptional();
-  const latest = useRef(options);
-  latest.current = options;
-  const mapRef = useRef(options.map ?? ctx?.map ?? null);
-  mapRef.current = options.map ?? ctx?.map ?? null;
-  const [busy, setBusy] = useState(false);
+/** Popup zum Drucken des sichtbaren Ausschnitts, auch als PDF. Gedruckt wird immer hell, genordet und ohne Neigung. */
+export function VeitMapPrint({ open, onClose, map, basemap, basemaps = BUILTIN_BASEMAPS, style, content = [], info: initial, parts, hasLegend = false, children }: VeitMapPrintProps) {
+  const locale = useVeitUiLocale();
+  const texts = mapTexts(locale);
+  const [paper, setPaper] = useState<VeitPrintPaper>('a4');
+  const [orientation, setOrientation] = useState<VeitPrintOrientation>('landscape');
+  const [info, setInfo] = useState(initial);
+  const [legend, setLegend] = useState(true);
   const [failed, setFailed] = useState(false);
+  const wasOpen = useRef(open);
+  if (wasOpen.current !== open) {
+    wasOpen.current = open;
+    if (open) {
+      setInfo(initial);
+      setFailed(false);
+    }
+  }
 
-  const print = useCallback(async (settings: VeitMapPrintSettings) => {
-    const map = mapRef.current;
-    const o = latest.current;
-    if (!map) return false;
-    setBusy(true);
+  const print = async () => {
     setFailed(false);
     try {
-      const title = veitMapPrintTitle(settings, o.fallbackTitle);
-      const doc = await buildMapPdf({
-        map,
-        format: settings.paper,
-        orientation: settings.orientation,
-        info: { title, description: settings.description, organization: settings.organization, author: settings.author },
-        legend: settings.legend ? o.legend : undefined,
-        attribution: o.attribution,
-        texts: veitMapPrintTextsFor(o.locale, o.pdfTexts),
-        creator: o.creator,
-        extraPages: o.extraPages,
+      const view = map.restingView();
+      if (!view) throw new Error('no map');
+      const chosen = basemaps.find((item) => item.id === basemap) ?? basemaps[0]!;
+      const page = printPage(paper, orientation, view.bounds);
+      const bounds = fitMapAspect(view.bounds, page.widthMm / page.heightMm, 'crop');
+      const all = [...(style ? [] : (chosen.tilesAt?.(view) ?? [])), ...content];
+      const [base, own] = await Promise.all([style ?? loadBasemapStyle(chosen, 'light'), parts?.(bounds) ?? {}]);
+      const image = await mapOutput.image(mapStyleWithContent(anchoredMapStyle(base), all), bounds, printImageSize(page));
+      const title = info.title.trim() || initial.title;
+      const html = printHtml({
+        locale,
+        page,
+        image,
+        info: { ...info, title },
+        scale: printScale(bounds, page.widthMm),
+        ...own,
+        legend: legend ? own.legend : [],
+        credits: attributionParts([basemapAttribution(chosen, { long: true }), ...mapContentAttribution(all), ...(own.credits ?? [])]),
       });
-      savePdf(doc, title);
-      return true;
-    } catch {
+      await mapOutput.print(html, page, printFileName(title));
+    } catch (error) {
+      console.warn('[map] Druck:', error);
       setFailed(true);
-      return false;
-    } finally {
-      setBusy(false);
+      throw error;
     }
-  }, []);
+  };
 
-  return { busy, failed, print };
-}
-
-export type VeitMapPrintFormProps = {
-  value: VeitMapPrintSettings;
-  onChange: (next: VeitMapPrintSettings) => void;
-  disabled?: boolean;
-  /** Legendenschalter zeigen (nur wenn der Host Legendenzeilen hat). Standard `true`. */
-  legend?: boolean;
-  /** Fehlertext unter den Feldern (z. B. `failed` aus `useVeitMapPrint`). */
-  failed?: boolean;
-  locale?: string;
-  texts?: Partial<VeitMapPrintFormTexts>;
-};
-
-/**
- * Felder des Kartendrucks: Format, Ausrichtung, Titel, Beschreibung, Organisation, Urheber, Legende. Der Host legt es
- * in sein Popup (z. B. `VeitPopup` mit `print(value)` als Aktion) und hängt Fachliches an.
- */
-export function VeitMapPrintForm({ value, onChange, disabled, legend = true, failed, locale, texts }: VeitMapPrintFormProps) {
-  const t = veitMapPrintFormTextsFor(locale, texts);
-  const id = useId();
-  const set = <K extends keyof VeitMapPrintSettings>(key: K, v: VeitMapPrintSettings[K]) => onChange({ ...value, [key]: v });
-  const paperLabel = { a4: t.paperA4, a3: t.paperA3, current_view: t.paperCurrentView } as const;
-  const text = (key: 'title' | 'description' | 'organization' | 'author', autoComplete?: string) => (
-    <VeitDialogDetailField label={t[key]} htmlFor={`${id}-${key}`}>
-      <VeitInput
-        id={`${id}-${key}`}
-        type="text"
-        value={value[key]}
-        maxLength={VEIT_MAP_PRINT_FIELD_MAX}
-        autoComplete={autoComplete ?? 'off'}
-        disabled={disabled}
-        onChange={(e) => set(key, e.target.value)}
-      />
-    </VeitDialogDetailField>
-  );
+  const field = (key: keyof VeitPrintInfo, multiline = false) => <VeitField label={texts[key]} value={info[key] ?? ''} maxLength={multiline ? 1000 : 200} multiline={multiline} onChangeText={(value) => setInfo({ ...info, [key]: value })} />;
   return (
-    <div className={`${veitDialogFormStackClass} text-sm`}>
-      <VeitDialogDetailField label={t.paper} hint={value.paper === 'current_view' ? t.paperCurrentViewHint : undefined}>
-        <ChoiceButtonGroup ariaLabel={t.paper}>
-          {VEIT_MAP_PRINT_PAPERS.map((paper) => (
-            <ChoiceButton key={paper} active={value.paper === paper} aria-pressed={value.paper === paper} disabled={disabled} onClick={() => set('paper', paper)}>
-              {paperLabel[paper]}
-            </ChoiceButton>
-          ))}
-        </ChoiceButtonGroup>
-      </VeitDialogDetailField>
-      {veitMapPrintHasOrientation(value.paper) ? (
-        <VeitDialogDetailField label={t.orientation}>
-          <ChoiceButtonGroup ariaLabel={t.orientation}>
-            {(['landscape', 'portrait'] as const).map((o) => (
-              <ChoiceButton key={o} active={value.orientation === o} aria-pressed={value.orientation === o} disabled={disabled} onClick={() => set('orientation', o)}>
-                {t[o]}
-              </ChoiceButton>
-            ))}
-          </ChoiceButtonGroup>
-        </VeitDialogDetailField>
-      ) : null}
-      {text('title')}
-      {text('description')}
-      {text('organization', 'organization')}
-      {text('author', 'name')}
-      {legend ? (
-        <div className="flex items-center justify-between gap-3">
-          <label id={`${id}-legend`} htmlFor={`${id}-legend-switch`}>
-            {t.legend}
-          </label>
-          <VeitSwitch
-            id={`${id}-legend-switch`}
-            aria-labelledby={`${id}-legend`}
-            checked={value.legend}
-            disabled={disabled}
-            onCheckedChange={(v) => set('legend', v)}
+    <VeitPopup open={open} onClose={onClose} title={texts.printMap} error={failed ? texts.printFailed : null} save={{ label: texts.print, onSave: print }}>
+      <VeitFormRow label={texts.paper}>
+        <VeitChoice
+          label={texts.paper}
+          value={paper}
+          options={[
+            { value: 'a4', label: 'A4' },
+            { value: 'a3', label: 'A3' },
+            { value: 'view', label: texts.paperView },
+          ]}
+          onChange={setPaper}
+        />
+      </VeitFormRow>
+      {paper === 'view' ? null : (
+        <VeitFormRow label={texts.orientation}>
+          <VeitChoice
+            label={texts.orientation}
+            value={orientation}
+            options={[
+              { value: 'landscape', label: texts.landscape },
+              { value: 'portrait', label: texts.portrait },
+            ]}
+            onChange={setOrientation}
           />
-        </div>
-      ) : null}
-      {failed ? (
-        <p role="alert" className="text-destructive">
-          {t.error}
-        </p>
-      ) : null}
-    </div>
+        </VeitFormRow>
+      )}
+      {field('title')}
+      {field('description', true)}
+      {field('organization')}
+      {field('author')}
+      {hasLegend ? <VeitSwitch label={texts.legend} value={legend} onChange={setLegend} /> : null}
+      {children}
+    </VeitPopup>
   );
-}
-
-export type VeitMapPrintRegionProps = Pick<VeitMapPrintSettings, 'paper' | 'orientation'> & {
-  /** Abdunklung außerhalb; Standard 0,35. */
-  fillOpacity?: number;
-};
-
-/**
- * Vorschau des Druckausschnitts auf der Karte: alles außerhalb der gedruckten Fläche abgedunkelt (wie
- * `buildMapPdf` zuschneidet). Nur in `<VeitMap>`, z. B. solange der Druckdialog offen ist.
- */
-export function VeitMapPrintRegion({ paper, orientation, fillOpacity = 0.35 }: VeitMapPrintRegionProps) {
-  const map = useMap();
-  const tick = useVeitMapInteractionTick(map);
-  const hole = useMemo(() => {
-    void tick;
-    const viewport = map.getContainer().parentElement?.getBoundingClientRect() ?? null;
-    const aspect = veitMapPrintAspect({ paper, orientation }, viewport);
-    return veitBboxRing(printRegionBounds(map, aspect));
-  }, [map, paper, orientation, tick]);
-  return <VeitMaskPolygon hole={hole} paint={{ color: '#000000', fillColor: '#000000', fillOpacity, weight: 1, opacity: 0.6 }} />;
 }

@@ -1,173 +1,99 @@
-import { toLngLat, type LngLat, type LngLatInput } from '@veit/map/geo';
-import type { MapMouseEvent } from 'maplibre-gl';
+import type { VeitMapContent, VeitMapLngLat, VeitMapPress } from '@veit/map';
+import { maxEdgeMetersForMapZoom } from '@veit/map/geo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import type { VeitMapController } from './controller.js';
+import { drawContent } from './drawContent.js';
+import { veitDrawAddVertex, veitDrawCanFinish, veitDrawFinish, veitDrawKeyAction, veitDrawSnap, type VeitDrawGeometry, type VeitDrawMode, type VeitDrawVertex, type VeitSnapId, type VeitSnapPoint } from './drawLogic.js';
+import { useVeitMapView } from './useMapController.js';
 
-import { useMap } from './MapContext.js';
-import {
-  veitDrawAddVertex,
-  veitDrawCanFinish,
-  veitDrawFinish,
-  veitDrawKeyAction,
-  veitDrawPreview,
-  veitDrawSnap,
-  type VeitDrawGeometry,
-  type VeitDrawMode,
-  type VeitDrawPreviewShapes,
-  type VeitDrawVertex,
-  type VeitSnapId,
-  type VeitSnapPoint,
-} from './veitMapDrawLogic.js';
-
-export type UseVeitMapDrawOptions = {
-  /** Aktiver Modus; `null` = nicht zeichnen. Ein Wechsel verwirft angefangene Stützpunkte. */
+export type VeitMapDrawOptions = {
+  map: VeitMapController;
+  /** Was gezeichnet wird; `null` = nichts. Ein Wechsel verwirft Angefangenes. */
   mode: VeitDrawMode | null;
-  /** Fertige Geometrie. Der Modus bleibt aktiv (der Host setzt `mode` auf `null`, wenn er fertig ist). */
+  /** Fertige Form. Die App beendet den Modus selbst. */
   onComplete: (geometry: VeitDrawGeometry) => void;
-  /** Escape oder Enter ohne Stützpunkte: der Host beendet den Modus. */
-  onCancel?: () => void;
-  /** Punkte des Hosts, an denen Stützpunkte fangen (z. B. Punktelemente). */
+  /** Escape oder „Abbrechen“. */
+  onCancel: () => void;
+  /** Punkte, an denen Stützpunkte fangen. */
   snapPoints?: readonly VeitSnapPoint[];
-  /** Tastatur (Escape, Enter, Rücktaste) auf dem Fenster. Standard `true`. */
-  keyboard?: boolean;
+  color: string;
 };
 
-export type VeitMapDrawState = {
-  mode: VeitDrawMode | null;
+export type VeitMapDraw = {
+  active: boolean;
   vertices: readonly VeitDrawVertex[];
-  /** Cursor (gefangen), solange die Maus über der Karte ist. */
-  cursor: LngLat | null;
-  preview: VeitDrawPreviewShapes;
+  /** Vorschau, ganz oben in `content`. */
+  content: VeitMapContent;
+  /** An `onPress` und `onHover` der Karte geben, solange `active`. */
+  press: (press: VeitMapPress) => void;
+  hover: (at: VeitMapLngLat | null) => void;
+  /** Stützpunkt von außen, z. B. der eigene Standort oder ein vorhandener Punkt. */
+  add: (position: VeitMapLngLat, snapId?: VeitSnapId | null) => void;
   canFinish: boolean;
-  /** Abschließen; liefert die Geometrie (auch an `onComplete`) oder `null`. */
-  finish: () => VeitDrawGeometry | null;
-  /** Angefangene Stützpunkte verwerfen und `onCancel` rufen. */
-  cancel: () => void;
+  /** Kreis und Rechteck gehen schon nach einem Tipp fertig, dann in Standardgröße. */
+  finish: () => void;
   undo: () => void;
-  /** Stützpunkt von außen setzen (z. B. Klick auf ein vorhandenes Punktelement mit dessen ID). */
-  addVertex: (position: LngLatInput, snapId?: VeitSnapId | null) => void;
+  cancel: () => void;
 };
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || typeof el.closest !== 'function') return false;
-  return el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') != null;
-}
+const typing = (target: EventTarget | null) => target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]') !== null;
 
-/**
- * Zeichnen auf der Karte ohne Elementmodell: Klicks setzen Stützpunkte (mit Fangen), die Maus zieht eine
- * Live-Vorschau, Enter schließt ab, Escape bricht ab, Rücktaste nimmt zurück. Das Ergebnis ist eine Geometrie in
- * `[lng, lat]`; Formular, Ebene und Speichern bleiben im Host. Nur unter `<VeitMap>`. Vorschau: `<VeitDrawPreview>`.
- */
-export function useVeitMapDraw(options: UseVeitMapDrawOptions): VeitMapDrawState {
-  const { mode, keyboard = true } = options;
-  const map = useMap();
-  const [vertices, setVertices] = useState<VeitDrawVertex[]>([]);
-  const [cursor, setCursor] = useState<LngLat | null>(null);
-  const latest = useRef({ options, vertices });
-  latest.current = { options, vertices };
+/** Zeichnen mit Tippen: Stützpunkte setzen, fangen, zurücknehmen, abschließen. Speichern ist Sache der App. */
+export function useVeitMapDraw(options: VeitMapDrawOptions): VeitMapDraw {
+  const { map, mode, color } = options;
+  const [vertices, setVertices] = useState<readonly VeitDrawVertex[]>([]);
+  const [cursor, setCursor] = useState<VeitMapLngLat | null>(null);
+  const zoom = useVeitMapView(map)?.zoom ?? 10;
+  const now = useRef({ options, vertices });
+  now.current = { options, vertices };
 
-  useEffect(() => {
-    setVertices([]);
-    setCursor(null);
-  }, [mode]);
-
-  const apply = useCallback((vertex: VeitDrawVertex) => {
-    const { options: o, vertices: current } = latest.current;
-    if (o.mode == null) return;
-    const step = veitDrawAddVertex(o.mode, current, vertex);
-    latest.current.vertices = step.vertices;
-    setVertices(step.vertices);
-    if (step.complete) o.onComplete(step.complete);
+  const keep = useCallback((next: readonly VeitDrawVertex[]) => {
+    now.current.vertices = next;
+    setVertices(next);
   }, []);
-
-  const addVertex = useCallback(
-    (position: LngLatInput, snapId: VeitSnapId | null = null) => {
-      apply({ position: toLngLat(position), snapId });
-    },
-    [apply],
+  const place = useCallback((vertex: VeitDrawVertex) => {
+    const { mode: current, onComplete } = now.current.options;
+    if (!current) return;
+    const step = veitDrawAddVertex(current, now.current.vertices, vertex);
+    keep(step.vertices);
+    if (step.complete) onComplete(step.complete);
+  }, [keep]);
+  const actions = useMemo(
+    () => ({
+      press: ({ lngLat }: VeitMapPress) => place(veitDrawSnap(lngLat, now.current.options.snapPoints)),
+      hover: (at: VeitMapLngLat | null) => setCursor(at && veitDrawSnap(at, now.current.options.snapPoints).position),
+      add: (position: VeitMapLngLat, snapId: VeitSnapId | null = null) => place({ position, snapId }),
+      finish: () => {
+        const { mode: current, onComplete } = now.current.options;
+        const geometry = current && veitDrawFinish(current, now.current.vertices);
+        if (!geometry) return;
+        keep([]);
+        onComplete(geometry);
+      },
+      undo: () => keep(now.current.vertices.slice(0, -1)),
+      cancel: () => {
+        keep([]);
+        now.current.options.onCancel();
+      },
+    }),
+    [keep, place],
   );
 
-  const finish = useCallback(() => {
-    const { options: o, vertices: current } = latest.current;
-    if (o.mode == null) return null;
-    const geometry = veitDrawFinish(o.mode, current);
-    if (geometry) {
-      latest.current.vertices = [];
-      setVertices([]);
-      o.onComplete(geometry);
-    } else if (current.length === 0) {
-      o.onCancel?.();
-    }
-    return geometry;
-  }, []);
-
-  const cancel = useCallback(() => {
-    latest.current.vertices = [];
-    setVertices([]);
-    latest.current.options.onCancel?.();
-  }, []);
-
-  const undo = useCallback(() => {
-    setVertices((prev) => {
-      const next = prev.slice(0, -1);
-      latest.current.vertices = next;
-      return next;
-    });
-  }, []);
-
-  // Klicks und Mausbewegung auf der Karte; Fadenkreuz, solange gezeichnet wird.
   useEffect(() => {
-    if (mode == null) return;
-    const canvas = map.getCanvas();
-    const previousCursor = canvas.style.cursor;
-    canvas.style.cursor = 'crosshair';
-    let raf = 0;
-    let pending: LngLat | null = null;
-    const onClick = (event: MapMouseEvent) => {
-      apply(veitDrawSnap([event.lngLat.lng, event.lngLat.lat], latest.current.options.snapPoints));
-    };
-    const onMove = (event: MapMouseEvent) => {
-      pending = [event.lngLat.lng, event.lngLat.lat];
-      if (raf !== 0) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        if (pending) setCursor(veitDrawSnap(pending, latest.current.options.snapPoints).position);
-      });
-    };
-    const onOut = () => {
-      pending = null;
-      setCursor(null);
-    };
-    map.on('click', onClick);
-    map.on('mousemove', onMove);
-    map.on('mouseout', onOut);
-    return () => {
-      if (raf !== 0) cancelAnimationFrame(raf);
-      map.off('click', onClick);
-      map.off('mousemove', onMove);
-      map.off('mouseout', onOut);
-      canvas.style.cursor = previousCursor === 'crosshair' ? '' : previousCursor;
-    };
-  }, [map, mode, apply]);
-
-  useEffect(() => {
-    if (mode == null || !keyboard) return;
+    keep([]);
+    setCursor(null);
+    if (!mode || Platform.OS !== 'web') return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isTypingTarget(event.target)) return;
-      const action = veitDrawKeyAction(event.key);
-      if (action == null) return;
-      if (action === 'undo' && latest.current.vertices.length === 0) return;
+      const action = event.defaultPrevented || typing(event.target) ? null : veitDrawKeyAction(event.key);
+      if (!action) return;
       event.preventDefault();
-      if (action === 'cancel') cancel();
-      else if (action === 'finish') finish();
-      else undo();
+      actions[action]();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, keyboard, cancel, finish, undo]);
+  }, [mode, actions, keep]);
 
-  const preview = useMemo(() => veitDrawPreview(mode, vertices, cursor), [mode, vertices, cursor]);
-  const canFinish = mode != null && veitDrawCanFinish(mode, vertices);
-
-  return { mode, vertices, cursor, preview, canFinish, finish, cancel, undo, addVertex };
+  const content = useMemo(() => drawContent(mode, vertices, cursor, color, maxEdgeMetersForMapZoom(zoom)), [mode, vertices, cursor, color, zoom]);
+  return { active: mode !== null, vertices, content, canFinish: mode !== null && veitDrawCanFinish(mode, vertices), ...actions };
 }

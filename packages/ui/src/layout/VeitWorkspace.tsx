@@ -79,6 +79,7 @@ function WorkspaceBody({ surface, topStart, topEnd, bottom, panel }: Omit<VeitWo
   const heights = veitDockSnapHeights((box?.height ?? 0) - SPACE[4], 96 + insets.bottom);
   const covered = panel && sheet ? heights[snap] : 0;
   const inset = useMemo<VeitDockInset>(() => ({ ...VEIT_DOCK_INSET_NONE, right: side, bottom: covered }), [side, covered]);
+  // Unter den Werkzeugen bleibt eine Zeile für Maßstab und Quellen der Karte.
   const edge = SPACE[3];
   return (
     <View onLayout={onLayout} style={{ flex: 1, overflow: 'hidden' }}>
@@ -88,7 +89,7 @@ function WorkspaceBody({ surface, topStart, topEnd, bottom, panel }: Omit<VeitWo
         </View>
         <View
           pointerEvents="box-none"
-          style={{ position: 'absolute', top: edge, left: edge + insets.left, right: edge + side + (side ? 0 : insets.right), bottom: edge + (covered || insets.bottom), gap: SPACE[2] }}
+          style={{ position: 'absolute', top: edge, left: edge + insets.left, right: edge + side + (side ? 0 : insets.right), bottom: (bottom ? SPACE[8] : edge) + (covered || insets.bottom), gap: SPACE[2] }}
         >
           <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0, flexDirection: 'row', justifyContent: 'space-between', gap: SPACE[2] }}>
             <View pointerEvents="box-none" style={{ flexShrink: 1, flexGrow: 1, maxWidth: 420, minWidth: 0 }}>

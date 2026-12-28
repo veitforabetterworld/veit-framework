@@ -1,6 +1,6 @@
 import { Eye, EyeOff, Search, X } from 'lucide-react-native';
 import { useId, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { SPACE, TARGET } from '../core/theme.js';
 import { VeitIcon } from '../core/VeitIcon.js';
 import { VeitText } from '../core/VeitText.js';
@@ -86,7 +86,8 @@ export function VeitField({ label, labelHidden, hint, error, disabled, password,
           style={[
             { flex: 1, minWidth: 0, minHeight: multiline ? 96 : TARGET, paddingHorizontal: SPACE[3], paddingVertical: SPACE[2], fontSize: 16, fontFamily, color: colors.foreground },
             multiline ? { textAlignVertical: 'top' } : null,
-            { outlineWidth: 0 },
+            // Den Fokus zeigt der Rahmen um das Feld.
+            Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null,
           ]}
         />
         {password ? <VeitIconButton icon={shown ? EyeOff : Eye} label={shown ? texts.hidePassword : texts.showPassword} onPress={() => void (onReveal && !shown ? onReveal() : Promise.resolve()).then(() => setShown(!shown), () => undefined)} /> : null}

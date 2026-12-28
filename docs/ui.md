@@ -83,3 +83,32 @@ zoomt. Punkte kommen in Koordinaten der Zeichnung; `veitToScreen` und `veitToWor
 Der Verlauf bleibt am Ende, solange man unten ist; sonst erscheint „Neue Nachrichten“. Ältere Nachrichten oben
 einzufügen verschiebt nichts. Jedes Kind braucht einen `key`. `veitChatGroupPositions` fasst Nachrichten einer Person
 innerhalb von fünf Minuten zusammen. `VeitChatToolCalls` zeigt, was ein Assistent getan hat.
+
+## Karte (`@veit/react-map`)
+
+```tsx
+const map = useVeitMapController();
+const location = useVeitMapLocation(map);
+const draw = useVeitMapDraw({ map, mode, color, onComplete, onCancel });
+const content = useMemo(() => [...shapes, location.content, draw.content], [shapes, location.content, draw.content]);
+
+<VeitWorkspace
+  surface={
+    <VeitMap map={map} basemap={basemap} content={content} onPress={draw.active ? draw.press : ({ hits }) => open(hits[0])} onHover={draw.active ? draw.hover : undefined}>
+      <VeitMapMarker position={position} label={name} onPress={open}><Sign /></VeitMapMarker>
+      {editing ? <VeitMapHandles points={editing.points} color={color} onMove={movePoint} onMoveAll={moveAll} /> : null}
+    </VeitMap>
+  }
+  topStart={<VeitMapSearch map={map} search={search} local={findOwn} onSelect={openHit} />}
+  topEnd={<VeitMapControls map={map} location={location} basemap={{ value: basemap, onChange: setBasemap }} />}
+/>
+```
+
+- Was auf der Karte liegt, steht als Daten in `content` (`VeitMapContent` aus `@veit/map`), von unten nach oben.
+  Unverändertes behält sein Objekt. Marker sind für wenige Ansichten da, die sich nicht zeichnen lassen.
+- `map.move` und `map.frame` bewegen die Karte; ein offenes Panel rückt den Ausschnitt von selbst zur Seite.
+- `VeitMapPrint` druckt den Ausschnitt mit denselben Inhalten, `VeitMapExport` gibt KML, GPX und GeoJSON aus. Im Browser
+  öffnet Drucken den Druckdialog, die App erzeugt ein PDF zum Teilen.
+- Die App zeichnet mit MapLibre Native, weit draußen mit einem Globus in einer WebView. Dessen Seite baut
+  `veit-map-globe`; das Skript läuft vor `expo start` und `expo prebuild`. Gelände gibt es nur im Browser.
+- Nur für die 3D-Welt: `useVeitWebMap()` liefert in Kindern der Karte die MapLibre-Instanz, in der App `null`.

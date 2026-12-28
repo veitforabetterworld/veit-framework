@@ -1,6 +1,6 @@
 /**
  * OSRM-Client (Route und Distanzmatrix) mit Zeitlimit. Bei Fehler, Zeitüberschreitung oder CORS liefert er `null`
- * (der Host zeigt dann die Luftlinie). Quelle: Plenivo `components/map/routeService.ts`.
+ * (der Host zeigt dann die Luftlinie).
  */
 import { toLngLat, type LngLat, type LngLatInput } from '../geo/coords.js';
 

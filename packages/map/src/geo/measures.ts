@@ -1,5 +1,5 @@
 /**
- * Längen und Flächen auf der Kugel. Quelle: Plenivo `utils/mapGeometryMeasures.ts`.
+ * Längen und Flächen auf der Kugel.
  * Flächen nutzen eine Kugel mit WGS84-Halbachse (keine exakte Ellipsoidfläche); Kanten sind Großkreisbögen.
  */
 import { WGS84_RADIUS_M, toLngLat, type LngLat, type LngLatInput } from './coords.js';

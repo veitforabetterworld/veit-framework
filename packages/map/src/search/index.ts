@@ -4,12 +4,9 @@
  */
 export { createOsmPlaceSearch, createPlaceSearch, scoreTextMatch, type VeitPlaceSearch, type VeitPlaceSearchOptions } from './client.js';
 export {
-  navigateMapToSearchTarget,
-  SEARCH_FIT_PADDING_PX,
   SEARCH_POINT_ZOOM,
   searchTargetForCoordinates,
   searchTargetForResult,
-  type SearchNavigableMap,
   type VeitSearchTarget,
 } from './navigation.js';
 export {

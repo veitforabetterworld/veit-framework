@@ -1,6 +1,6 @@
 /**
  * Nominatim (OSM) als Rückfall, höchstens eine Anfrage je Sekunde
- * (https://operations.osmfoundation.org/policies/nominatim/). Quelle: Plenivo `utils/osmSearch.ts`.
+ * (https://operations.osmfoundation.org/policies/nominatim/).
  */
 import { clampLimit, dedupeResults, VeitSearchError, type FetchLike, type VeitPlaceResult, type VeitPlaceSearchProvider } from './types.js';
 

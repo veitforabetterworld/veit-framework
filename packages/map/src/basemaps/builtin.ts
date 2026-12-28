@@ -1,7 +1,7 @@
-import { syncCadastralLayer } from '../cadastral/cadastralLayer.js';
+import { cadastralTiles } from '../cadastral/tiles.js';
 import { getCadastralPreviewUrl } from '../cadastral/sources.js';
 import type { MapTheme } from '../types.js';
-import { applyOsmTheme } from './osmTheme.js';
+import { adaptOsmStyle } from './osmTheme.js';
 import { rasterBasemap } from './raster.js';
 import { SATELLITE_OVERLAY } from './satelliteOverlay.js';
 import type { BasemapDefinition } from './types.js';
@@ -24,7 +24,7 @@ export const osmBasemap: BasemapDefinition = {
   attribution: '© OpenFreeMap · © OpenMapTiles · © OpenStreetMap',
   attributionLong: '© OpenFreeMap · © OpenStreetMap-Mitwirkende',
   preview: 'https://tile.openstreetmap.org/10/541/343.png',
-  attach: (map, ctx) => applyOsmTheme(map, ctx.theme),
+  adapt: (style, theme) => adaptOsmStyle(style, theme),
 };
 
 /** Esri World Imagery raster with roads, borders and place names as a vector overlay. */
@@ -76,15 +76,7 @@ export const cadastralBasemap: BasemapDefinition = {
   style: () => BASEMAP_DE_VECTOR_STYLE,
   attribution: BASEMAP_DE_ATTRIBUTION,
   attributionLong: '© Amtliche Flurkarte der Länder · © GeoBasis-DE / BKG',
-  attach: (map, ctx) => {
-    const sync = () => syncCadastralLayer(map, true, ctx.beforeId(map));
-    sync();
-    map.on('moveend', sync);
-    return () => {
-      map.off('moveend', sync);
-      syncCadastralLayer(map, false, undefined);
-    };
-  },
+  tilesAt: ({ center, zoom }) => cadastralTiles(center, zoom),
 };
 
 export const BUILTIN_BASEMAPS: readonly BasemapDefinition[] = [

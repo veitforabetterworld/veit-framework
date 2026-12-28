@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl';
+import type { LightSpecification } from 'maplibre-gl';
 
 /** Fixed daylight for 3D buildings once the globe has flattened (matches the world3d scene). */
 export const FIXED_LIGHT = {
@@ -10,11 +10,8 @@ export const FIXED_LIGHT = {
 
 /** Below this zoom the live sun drives the globe shading; above it the fixed building light applies. */
 const LIVE_SUN_MAX_ZOOM = 7;
-const REFRESH_MS = 60_000;
 
 const RAD = Math.PI / 180;
-const refreshers = new WeakMap<MapLibreMap, () => void>();
-const wantLiveSun = new WeakMap<MapLibreMap, boolean>();
 
 /** Subsolar point (where the sun stands at the zenith) for a given instant. */
 export function subsolarPoint(date: Date): { lat: number; lng: number } {
@@ -41,65 +38,9 @@ export function lightPositionForSun(lat: number, lng: number): [number, number, 
   return [1, azimuth, polar];
 }
 
-function liveSunLight(date: Date) {
+/** Licht der Karte: weit draußen steht die Sonne, wo sie gerade steht (Tag und Nacht auf dem Globus), sonst festes Tageslicht für Gebäude. */
+export function mapLight(zoom: number, date: Date): LightSpecification {
+  if (zoom >= LIVE_SUN_MAX_ZOOM) return { ...FIXED_LIGHT, position: [...FIXED_LIGHT.position] };
   const { lat, lng } = subsolarPoint(date);
-  return {
-    anchor: 'map',
-    color: '#ffffff',
-    intensity: 0.5,
-    position: lightPositionForSun(lat, lng),
-  } as const;
-}
-
-/**
- * Keeps the globe's day/night shading on the real sun: live light when zoomed out,
- * the fixed building light once the 3D city view takes over.
- */
-/** Stop the live sun and keep the fixed building light, including after a later zoom. */
-export function setFixedLight(map: MapLibreMap): void {
-  wantLiveSun.set(map, false);
-  try {
-    map.setLight({ ...FIXED_LIGHT, position: [...FIXED_LIGHT.position] });
-  } catch {
-    /* older maplibre */
-  }
-}
-
-export function bindLiveSunLight(map: MapLibreMap): void {
-  wantLiveSun.set(map, true);
-  // A style swap resets the light, so a repeated call only re-applies it.
-  const bound = refreshers.get(map);
-  if (bound) {
-    bound();
-    return;
-  }
-  let mode: 'sun' | 'fixed' | null = null;
-  const apply = (force = false) => {
-    if (wantLiveSun.get(map) === false) {
-      if (!force && mode === 'fixed') return;
-      mode = 'fixed';
-      try {
-        map.setLight({ ...FIXED_LIGHT, position: [...FIXED_LIGHT.position] });
-      } catch {
-        /* older maplibre */
-      }
-      return;
-    }
-    const next = map.getZoom() < LIVE_SUN_MAX_ZOOM ? 'sun' : 'fixed';
-    if (!force && next === mode) return;
-    mode = next;
-    try {
-      map.setLight(next === 'sun' ? liveSunLight(new Date()) : { ...FIXED_LIGHT, position: [...FIXED_LIGHT.position] });
-    } catch {
-      /* older maplibre */
-    }
-  };
-  refreshers.set(map, () => apply(true));
-  apply(true);
-  map.on('zoom', () => apply());
-  map.on('style.load', () => apply(true));
-  const timer = window.setInterval(() => {
-    if (mode === 'sun') apply(true);
-  }, REFRESH_MS);
-  map.once('remove', () => window.clearInterval(timer));
+  return { anchor: 'map', color: '#ffffff', intensity: 0.5, position: lightPositionForSun(lat, lng) };
 }

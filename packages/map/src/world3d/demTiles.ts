@@ -1,4 +1,4 @@
-import { terrainTilesUrl } from '../terrain.js';
+import { getMapConfig } from '../config.js';
 import { coveringTiles, tileKey, type TileId } from './tileMath.js';
 
 const DEM_ZOOM = 12;
@@ -15,7 +15,7 @@ function terrariumMeters(r: number, g: number, b: number): number {
 }
 
 async function loadTerrarium(tile: TileId): Promise<Float32Array> {
-  const tmpl = terrainTilesUrl();
+  const tmpl = getMapConfig().terrain.tilesUrl;
   const url = tmpl.replace('{z}', String(tile.z)).replace('{x}', String(tile.x)).replace('{y}', String(tile.y));
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();

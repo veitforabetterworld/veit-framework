@@ -1,7 +1,4 @@
-/**
- * Format erkennen, KMZ entpacken und Dateien lesen. Quelle: Plenivo `components/map/mapImportFile.ts` und
- * `readKmlOrKmzFromFile`.
- */
+/** Format erkennen, KMZ entpacken und Dateien lesen. */
 import { parseGeoJson } from './geojson.js';
 import { parseGpx } from './gpx.js';
 import { parseKml } from './kml.js';

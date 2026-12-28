@@ -1,4 +1,4 @@
-/** Karte auf einen Treffer bewegen. Quelle: Plenivo `utils/mapSearchNavigation.ts`. */
+/** Karte auf einen Treffer bewegen. */
 import { boundsFromCoordinates } from '../geo/distance.js';
 import type { LngLatInput } from '../geo/coords.js';
 import type { VeitPlaceResult } from './types.js';
@@ -9,9 +9,6 @@ export type VeitSearchTarget =
 
 /** Zoom für Punkttreffer. */
 export const SEARCH_POINT_ZOOM = 18;
-/** Rand in Pixeln beim Einpassen einer Fläche. */
-export const SEARCH_FIT_PADDING_PX = 52;
-const DURATION_MS = 350;
 
 /** Ziel eines Treffers: Fläche, wenn der Dienst eine Ausdehnung liefert, sonst Punkt. */
 export function searchTargetForResult(r: Pick<VeitPlaceResult, 'lat' | 'lng' | 'bbox'>): VeitSearchTarget {
@@ -26,29 +23,4 @@ export function searchTargetForCoordinates(coords: readonly LngLatInput[], paddi
   if (!b) return null;
   if (b.south === b.north && b.west === b.east) return { type: 'point', lat: b.south, lng: b.west };
   return { type: 'bounds', ...b };
-}
-
-/** Das Nötigste einer MapLibre-Karte (ohne Import von maplibre-gl). */
-export type SearchNavigableMap = {
-  flyTo(o: { center: [number, number]; zoom: number; duration: number; essential: boolean }): unknown;
-  fitBounds(
-    b: [[number, number], [number, number]],
-    o: { duration: number; maxZoom: number; padding: { top: number; bottom: number; left: number; right: number } },
-  ): unknown;
-};
-
-/** Punkte mit festem Zoom anfliegen, Flächen einpassen. */
-export function navigateMapToSearchTarget(map: SearchNavigableMap, nav: VeitSearchTarget): void {
-  if (nav.type === 'point') {
-    map.flyTo({ center: [nav.lng, nav.lat], zoom: SEARCH_POINT_ZOOM, duration: DURATION_MS, essential: true });
-    return;
-  }
-  const p = SEARCH_FIT_PADDING_PX;
-  map.fitBounds(
-    [
-      [nav.west, nav.south],
-      [nav.east, nav.north],
-    ],
-    { duration: DURATION_MS, maxZoom: 20, padding: { top: p, bottom: p, left: p, right: p } },
-  );
 }

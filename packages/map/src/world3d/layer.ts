@@ -2,7 +2,6 @@ import * as maplibregl from 'maplibre-gl';
 import type { CustomLayerInterface, Map as MapLibreMap } from 'maplibre-gl';
 import * as THREE from 'three';
 import { getMapConfig } from '../config.js';
-import { terrainExaggeration } from '../terrain.js';
 import {
   WORLD3D_LAYER_ID,
   WORLD3D_MIN_ZOOM,
@@ -93,7 +92,7 @@ export class World3dController {
       }
     }
     const raw = this.dem?.sample(lng, lat);
-    if (raw != null && Number.isFinite(raw)) return raw * terrainExaggeration(map ?? undefined);
+    if (raw != null && Number.isFinite(raw)) return raw * getMapConfig().terrain.exaggeration;
     return Number.NaN;
   };
 
@@ -122,7 +121,7 @@ export class World3dController {
       this.dem = new DemCache();
       this.osm = new OsmTileStream(this.sampleAlt, () => this.map?.triggerRepaint());
       this.details = new DetailLod(this.sampleAlt, () => this.map?.triggerRepaint(), () =>
-        getMapConfig(this.map ?? undefined).world3d.detailUrl,
+        getMapConfig().world3d.detailUrl,
       );
       this.plugins = (this.options.plugins ?? []).map((make) => make(this.sampleAlt));
       this.ground.add(this.osm.group, this.details.group, ...this.plugins.map((plugin) => plugin.group));
@@ -251,7 +250,7 @@ export class World3dController {
   };
 
   private trafficActive(): boolean {
-    return world3dTrafficEnabled(this.map ?? undefined) && (this.map?.getZoom() ?? 0) >= WORLD3D_TRAFFIC_MIN_ZOOM && !document.hidden;
+    return world3dTrafficEnabled() && (this.map?.getZoom() ?? 0) >= WORLD3D_TRAFFIC_MIN_ZOOM && !document.hidden;
   }
 
   /** MapLibre stops drawing when the camera is idle. Traffic still needs frames, but not at 60 fps. */

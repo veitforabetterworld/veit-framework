@@ -1,122 +1,92 @@
-import type { BasemapDefinition } from '@veit/map';
-import { VeitStageButton, VeitStageGroup } from '@veit/react-controls';
-import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useEffect, useRef, useState } from 'react';
-import { useVeitPopupHistory } from '@veit/react-dialog';
-
-import { BasemapSwitcher } from './BasemapSwitcher.js';
-import { CompassIcon, LayersIcon, LocateIcon, MinusIcon, PlusIcon } from './VeitMapIcons.js';
-import { VEIT_LOCATE_MIN_ZOOM, requestVeitGeolocation, type VeitGeoPosition } from './veitGeolocationLogic.js';
-import type { VeitMapTexts } from './veitMapTexts.js';
+import { BUILTIN_BASEMAPS, getMapConfig, type BasemapDefinition } from '@veit/map';
+import { useVeitTheme, useVeitUiLocale, VeitList, VeitListItem, VeitPopup, VeitToolbar, type VeitIconType, type VeitTool } from '@veit/ui';
+import { Layers, LocateFixed, Minus, Navigation2, Plus } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Image, Platform, View } from 'react-native';
+import { basemapText } from './basemapTexts.js';
+import type { VeitMapController } from './controller.js';
+import { mapTexts } from './texts.js';
+import { useMovingMap } from './useMapController.js';
+import type { VeitMapLocation } from './useVeitMapLocation.js';
 
 export type VeitMapControlsProps = {
-  map: MapLibreMap | null;
-  locate: boolean;
-  /** Nach „Mein Standort“; `position` mit Genauigkeit und Richtung. */
-  onLocated?: (lngLat: [lng: number, lat: number], position: VeitGeoPosition) => void;
-  basemaps: readonly BasemapDefinition[];
-  basemap: string;
-  onBasemapChange?: (id: string) => void;
-  texts: VeitMapTexts;
+  map: VeitMapController;
+  /** Knopf „Mein Standort“, aus `useVeitMapLocation`. */
+  location?: Pick<VeitMapLocation, 'locate' | 'locating'>;
+  /** Knopf für den Kartenhintergrund. Merken ist Sache der App. */
+  basemap?: { value: string; onChange: (id: string) => void; basemaps?: readonly BasemapDefinition[] };
+  /** Weitere Knöpfe über den eingebauten. */
+  tools?: readonly VeitTool[];
 };
 
-/** Eingebaute Kartenknöpfe als Glas-Overlays von `VeitStage` (statt der MapLibre-Steuerelemente). */
-export function VeitMapControls({ map, locate, onLocated, basemaps, basemap, onBasemapChange, texts }: VeitMapControlsProps) {
-  const [bearing, setBearing] = useState(0);
-  const [basemapOpen, setBasemapOpen] = useState(false);
-  const basemapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (map == null) return;
-    const sync = () => setBearing(map.getBearing());
-    sync();
-    map.on('rotate', sync);
-    return () => {
-      map.off('rotate', sync);
-    };
-  }, [map]);
-
-  useVeitPopupHistory(basemapOpen, () => setBasemapOpen(false));
-  useEffect(() => {
-    if (!basemapOpen) return;
-    const onDown = (e: Event) => {
-      if (!basemapRef.current?.contains(e.target as Node)) setBasemapOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setBasemapOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [basemapOpen]);
-
-  const [locating, setLocating] = useState(false);
-  // Standort über `requestVeitGeolocation` (erst schnell, dann genau); Hosts brauchen kein eigenes `navigator.geolocation`.
-  const locateMe = async () => {
-    if (map == null || locating) return;
-    setLocating(true);
-    try {
-      const pos = await requestVeitGeolocation('interactive');
-      if (pos == null) return;
-      const lngLat: [number, number] = [pos.lng, pos.lat];
-      map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), VEIT_LOCATE_MIN_ZOOM) });
-      onLocated?.(lngLat, pos);
-    } finally {
-      setLocating(false);
-    }
-  };
-
-  const showBasemap = onBasemapChange != null && basemaps.length > 1;
-
+/** Kartenknöpfe untereinander, z. B. in `topEnd` von `VeitWorkspace`. Wird es eng, rücken Zoom und Weiteres in „Mehr“. */
+export function VeitMapControls({ map, location, basemap, tools = [] }: VeitMapControlsProps) {
+  const texts = mapTexts(useVeitUiLocale());
+  const [choosing, setChoosing] = useState(false);
+  const compass = useMemo(() => compassIcon(map), [map]);
+  const all: VeitTool[] = [
+    ...tools,
+    ...(basemap ? [{ id: 'basemap', group: 'map', label: texts.basemap, icon: Layers, onPress: () => setChoosing(true), priority: 3 }] : []),
+    { id: 'north', group: 'view', label: texts.north, icon: compass, onPress: () => map.move({ bearing: 0, pitch: 0 }), priority: 2 },
+    ...(location ? [{ id: 'locate', group: 'view', label: texts.locate, icon: LocateFixed, onPress: () => void location.locate(), busy: location.locating, priority: 4 }] : []),
+    { id: 'in', group: 'zoom', label: texts.zoomIn, icon: Plus, onPress: () => map.zoomBy(1), priority: 1 },
+    { id: 'out', group: 'zoom', label: texts.zoomOut, icon: Minus, onPress: () => map.zoomBy(-1), priority: 1 },
+  ];
   return (
-    <div role="group" aria-label={texts.controls} className="flex flex-col items-end gap-2">
-      {/* Überall gleich: Zoom und Kompass, nicht abschaltbar. */}
-      <VeitStageGroup ariaLabel={texts.controls}>
-        <VeitStageButton label={texts.zoomIn} icon={<PlusIcon />} onClick={() => map?.zoomIn()} />
-        <VeitStageButton label={texts.zoomOut} icon={<MinusIcon />} onClick={() => map?.zoomOut()} />
-        <VeitStageButton
-          label={texts.north}
-          icon={<CompassIcon bearing={bearing} />}
-          onClick={() => map?.easeTo({ bearing: 0, pitch: 0 })}
-        />
-      </VeitStageGroup>
-      {locate ? (
-        <VeitStageButton
-          label={texts.locate}
-          icon={<LocateIcon />}
-          aria-busy={locating}
-          pressed={locating}
-          onClick={() => void locateMe()}
-        />
-      ) : null}
-      {showBasemap ? (
-        <div ref={basemapRef} className="relative">
-          <VeitStageButton
-            label={texts.basemap}
-            icon={<LayersIcon />}
-            aria-expanded={basemapOpen}
-            pressed={basemapOpen}
-            onClick={() => setBasemapOpen((v) => !v)}
+    <>
+      <VeitToolbar label={texts.controls} tools={all} vertical />
+      {basemap ? (
+        <VeitPopup open={choosing} onClose={() => setChoosing(false)} title={texts.basemap}>
+          <VeitBasemapList
+            {...basemap}
+            map={map}
+            onChange={(id) => {
+              basemap.onChange(id);
+              setChoosing(false);
+            }}
           />
-          {basemapOpen ? (
-            <div className="absolute end-0 top-full z-10 mt-2 w-max rounded-xl border border-glass-border bg-glass p-2 text-glass-foreground shadow-glass backdrop-blur-glass">
-              <BasemapSwitcher
-                basemaps={basemaps}
-                value={basemap}
-                label={texts.basemap}
-                center={map ? (map.getCenter().toArray() as [number, number]) : undefined}
-                onChange={(id) => {
-                  onBasemapChange?.(id);
-                  setBasemapOpen(false);
-                }}
-              />
-            </div>
-          ) : null}
-        </div>
+        </VeitPopup>
       ) : null}
-    </div>
+    </>
+  );
+}
+
+/** Nadel, die immer nach Norden zeigt. */
+function compassIcon(map: VeitMapController): VeitIconType {
+  return function Compass(props) {
+    const turn = useMovingMap(map, (view) => Math.round(view?.bearing ?? 0));
+    return (
+      <View style={{ transform: [{ rotate: `${-turn}deg` }] }}>
+        <Navigation2 {...props} />
+      </View>
+    );
+  } as VeitIconType;
+}
+
+/** Hintergründe mit Vorschaubild; die Flurkarte zeigt die des Bundeslands in der Kartenmitte. */
+export function VeitBasemapList({ map, value, onChange, basemaps = BUILTIN_BASEMAPS }: { map: VeitMapController; value: string; onChange: (id: string) => void; basemaps?: readonly BasemapDefinition[] }) {
+  const locale = useVeitUiLocale();
+  const { colors, radius } = useVeitTheme();
+  const center = map.view()?.center;
+  const { appUrl } = getMapConfig();
+  // Im Browser steht die Herkunft von selbst dabei.
+  const headers = appUrl && Platform.OS !== 'web' ? { Referer: appUrl } : undefined;
+  return (
+    <VeitList>
+      {basemaps.map((basemap) => {
+        const uri = (center && basemap.previewAt?.(center)) ?? basemap.preview;
+        const { label, description } = basemapText(basemap, locale);
+        return (
+          <VeitListItem
+            key={basemap.id}
+            title={label}
+            description={description}
+            selected={basemap.id === value}
+            onPress={() => onChange(basemap.id)}
+            leading={<View style={{ width: 72, height: 54, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.muted }}>{uri ? <Image source={{ uri, headers }} style={{ width: 72, height: 54 }} resizeMode="cover" /> : null}</View>}
+          />
+        );
+      })}
+    </VeitList>
   );
 }

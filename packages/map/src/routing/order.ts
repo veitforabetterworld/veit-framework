@@ -1,6 +1,6 @@
 /**
  * Reihenfolge von Wegpunkten: Nachbargraph, TSP (exakt bis 9 Punkte, sonst Nearest Neighbor + 2-Opt) und
- * Luftlinien-Rückfall. Quelle: Plenivo `components/map/routeOrder.ts`.
+ * Luftlinien-Rückfall.
  */
 import { haversineDistance } from '../geo/distance.js';
 import type { LngLatInput } from '../geo/coords.js';

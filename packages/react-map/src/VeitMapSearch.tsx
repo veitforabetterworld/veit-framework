@@ -1,346 +1,163 @@
 import type { VeitPlaceSearch } from '@veit/map/search';
-import { VeitInput, VeitSpinner, VeitStageButton } from '@veit/react-controls';
-import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-
-import { useVeitMapOptional } from './MapContext.js';
-import { useVeitMapSearch, useVeitSearchNavigate } from './useVeitMapSearch.js';
-import { CloseIcon, SearchIcon } from './VeitMapIcons.js';
-import { VEIT_DRAW_COLOR, VEIT_DRAW_FILL } from './veitMapDrawLogic.js';
-import {
-  VEIT_MAP_SEARCH_MIN_QUERY,
-  veitMapSearchTextsFor,
-  veitSearchActiveIndex,
-  veitSearchEnterHit,
-  veitSearchNeedsOsmAttribution,
-  veitSearchSections,
-  type VeitMapSearchHit,
-  type VeitMapSearchTexts,
-} from './veitMapSearchLogic.js';
-import { VeitPixelDot } from './VeitPixelDot.js';
-import { VeitCircle } from './VeitShapes.js';
+import { SPACE, useVeitBack, useVeitStage, useVeitTheme, useVeitUiLocale, VeitIconButton, VeitPressable, VeitScroll, VeitSearchField, VeitText } from '@veit/ui';
+import { Search, X } from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import type { VeitMapController } from './controller.js';
+import { VEIT_MAP_SEARCH_DEBOUNCE_MS, VEIT_MAP_SEARCH_MIN_QUERY, veitMergeSearchHits, veitPlaceSearchHit, veitSearchActiveIndex, veitSearchDisplayOrder, veitSearchEnterHit, veitSearchNeedsOsmAttribution, veitSearchSections, type VeitMapSearchHit } from './searchLogic.js';
+import { mapTexts } from './texts.js';
 
 export type VeitMapSearchProps<T = unknown> = {
-  /** Ortssuche (`createPlaceSearch` mit eigenem Anbieter); Standard OpenStreetMap, `null` = nur `local`. */
-  search?: VeitPlaceSearch<T> | null;
-  /** Eigene Objekte des Hosts (Kartenelemente, Pegel …), z. B. mit `veitLocalSearch`. Stehen vor den Orten. */
+  map: VeitMapController;
+  /** Ortssuche der App, z. B. aus Offlinekarten oder über den eigenen Server. */
+  search?: VeitPlaceSearch<T>;
+  /** Eigene Objekte, z. B. mit `veitLocalSearch`; sie stehen vor den Orten. */
   local?: (query: string) => readonly VeitMapSearchHit<T>[];
-  /**
-   * Nach der Auswahl. Mit `target` bewegt die Komponente die Karte vorher selbst (`frame` in `<VeitMap>`), der
-   * Host öffnet z. B. das Element.
-   */
+  /** Nach der Auswahl; zum Ziel des Treffers bewegt sich die Karte selbst. */
   onSelect?: (hit: VeitMapSearchHit<T>) => void;
-  /**
-   * `floating` (Standard): Glas-Knopf auf der Karte, der sich zum Feld öffnet (Plenivo). `field`: immer offenes Feld,
-   * z. B. in der Kopfzeile (hochwasserdienst).
-   */
-  variant?: 'floating' | 'field';
-  /** Eigener Inhalt einer Zeile (Abzeichen, Untertitel); Standard: Name und Untertitel. */
-  renderHit?: (hit: VeitMapSearchHit<T>) => ReactNode;
-  /** Überschriften eigener Gruppen (`hit.group`); `local` und `place` haben Standardtexte. */
-  groupLabels?: Record<string, string>;
-  /** Karte außerhalb von `<VeitMap>` (Kopfzeile); in Overlays von `<VeitMap>` nicht nötig. */
-  map?: MapLibreMap | null;
-  /** Den aktiven Treffer als Punkt auf der Karte zeigen (nur in `<VeitMap>`). Standard `true`. */
-  preview?: boolean;
-  locale?: string;
-  texts?: Partial<VeitMapSearchTexts>;
-  className?: string;
 };
 
-/**
- * Kartensuche: Combobox über `@veit/map/search` (Standard OSM) plus eigene Objekte des Hosts, gruppierte Treffer,
- * Pfeiltasten/Enter/Escape, Vorschau des aktiven Treffers und Sprung der Karte zum Treffer. Quelle: Plenivo
- * `MapFloatingSearch.tsx`/`useMapFloatingSearch.ts`, verallgemeinert mit hochwasserdienst `MapSearch.tsx`.
- */
-export function VeitMapSearch<T = unknown>({
-  search,
-  local,
-  onSelect,
-  variant = 'floating',
-  renderHit,
-  groupLabels,
-  map,
-  preview = true,
-  locale,
-  texts: textsProp,
-  className = '',
-}: VeitMapSearchProps<T>) {
-  const t = veitMapSearchTextsFor(locale, textsProp);
-  const lang = (locale ?? 'de').split('-')[0];
-  const ctx = useVeitMapOptional();
-  const navigate = useVeitSearchNavigate(map);
-  const { query, setQuery, hits, loading, failed, reset } = useVeitMapSearch<T>({ search, local, lang, unnamed: t.unnamed, map });
-  const [expanded, setExpanded] = useState(variant === 'field');
-  const [listOpen, setListOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
-  const optionId = (index: number) => `${listId}-o${index}`;
+const POINT_ZOOM = 18;
 
-  const close = useCallback(() => {
-    setListOpen(false);
-    setActive(-1);
-    if (variant === 'floating') {
-      setExpanded(false);
-      reset();
-    }
-  }, [variant, reset]);
+/** Suche über der Karte, z. B. in `topStart` von `VeitWorkspace`: auf dem Handy ein Knopf, sonst ein offenes Feld. */
+export function VeitMapSearch<T = unknown>({ map, search, local, onSelect }: VeitMapSearchProps<T>) {
+  const { colors, radius } = useVeitTheme();
+  const locale = useVeitUiLocale();
+  const texts = mapTexts(locale);
+  const compact = useVeitStage() === 'compact';
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const { places, loading, failed } = usePlaces(map, search, query, locale, texts.unnamed);
+  const wanted = query.trim().length >= VEIT_MAP_SEARCH_MIN_QUERY;
+  const hits = useMemo(() => veitSearchDisplayOrder(veitMergeSearchHits(wanted && local ? local(query) : [], places)), [wanted, local, query, places]);
+  const current = Math.min(active, hits.length - 1);
+  const sections = veitSearchSections(hits);
 
-  const open = () => {
-    setExpanded(true);
-    requestAnimationFrame(() => inputRef.current?.focus());
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+    setActive(0);
   };
-
-  useEffect(() => {
-    if (!expanded) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) close();
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
-  }, [expanded, close]);
-
-  const hitsKey = useMemo(() => hits.map((h) => h.id).join('|'), [hits]);
-  useEffect(() => {
-    setActive(hits.length > 0 ? 0 : -1);
-  }, [hitsKey, hits.length]);
-
+  useVeitBack(open && (compact || query !== ''), close);
   const select = (hit: VeitMapSearchHit<T> | null) => {
     if (!hit) return;
-    if (hit.target) navigate(hit.target);
+    close();
+    const { target } = hit;
+    if (target?.type === 'point') map.move({ center: [target.lng, target.lat], zoom: POINT_ZOOM });
+    else if (target) map.frame([target.west, target.south, target.east, target.north]);
     onSelect?.(hit);
-    if (variant === 'field') {
-      setQuery(hit.label);
-      setListOpen(false);
-      setActive(-1);
-    } else close();
+  };
+  const onKey = (key: string) => {
+    if (key === 'ArrowDown' || key === 'ArrowUp') setActive(veitSearchActiveIndex(current, hits.length, key));
+    else if (key === 'Escape') close();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      if (variant === 'field' && listOpen) setListOpen(false);
-      else close();
-      return;
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      select(veitSearchEnterHit(hits, active));
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      setListOpen(true);
-      setActive((i) => veitSearchActiveIndex(i, hits.length, event.key));
-    }
-  };
-
-  const showList = expanded && listOpen && query.trim().length >= VEIT_MAP_SEARCH_MIN_QUERY;
-  const activeHit = showList ? (hits[active] ?? null) : null;
-  const sections = veitSearchSections(hits);
-  const groupLabel = (group: string) =>
-    groupLabels?.[group] ?? (group === 'local' ? t.groupLocal : group === 'place' ? t.groupPlace : group);
-  const showHeadings = sections.length > 1;
-
+  const shadow = { boxShadow: '0 4px 16px rgba(0, 0, 0, 0.18)', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, borderRadius: radius + 6 };
+  if (compact && !open) {
+    return (
+      <View style={{ alignSelf: 'flex-start', padding: SPACE[1], ...shadow }}>
+        <VeitIconButton icon={Search} label={texts.search} onPress={() => setOpen(true)} />
+      </View>
+    );
+  }
   return (
-    <div ref={wrapRef} className={`relative flex flex-col items-start ${className}`.trim()}>
-      {!expanded ? (
-        <VeitStageButton label={t.open} icon={<SearchIcon />} aria-expanded={false} onClick={open} />
-      ) : (
-        <div
-          className={`flex w-full min-w-0 items-center gap-1 ${
-            variant === 'floating'
-              ? 'w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-glass-border bg-glass p-1 text-glass-foreground shadow-glass backdrop-blur-glass'
-              : ''
-          }`}
-        >
-          <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground">
-              <SearchIcon />
-            </span>
-            <VeitInput
-              ref={inputRef}
-              type="text"
-              role="combobox"
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              spellCheck={false}
-              value={query}
-              placeholder={t.placeholder}
-              aria-label={t.placeholder}
-              aria-expanded={showList}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
-              aria-busy={loading}
-              className="pl-9 pr-9 pointer-coarse:text-base"
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setListOpen(true);
-              }}
-              onFocus={() => setListOpen(true)}
-              onKeyDown={onKeyDown}
-            />
-            {loading ? (
-              <span className="absolute top-1/2 right-2.5 -translate-y-1/2">
-                <VeitSpinner size="sm" />
-              </span>
-            ) : null}
-          </div>
-          {variant === 'floating' ? (
-            <button
-              type="button"
-              className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
-              aria-label={t.close}
-              onClick={close}
-            >
-              <CloseIcon />
-            </button>
-          ) : null}
-        </div>
-      )}
-
-      {showList ? (
-        <div className="absolute top-full z-20 mt-1 max-h-72 w-full min-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border bg-card py-1 text-foreground shadow-lg">
-          <ul id={listId} role="listbox" aria-label={t.placeholder}>
-            {sections.map((section) => (
-              <li key={section.group} role="presentation">
-                {showHeadings ? (
-                  <div role="presentation" className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                    {groupLabel(section.group)}
-                  </div>
+    <View style={{ width: '100%', maxWidth: 400, gap: SPACE[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACE[1], ...shadow }}>
+        <View style={{ flex: 1 }}>
+          <VeitSearchField
+            label={texts.search}
+            value={query}
+            autoFocus={compact}
+            onFocus={() => setOpen(true)}
+            onChangeText={(value) => {
+              setQuery(value);
+              setActive(0);
+            }}
+            onKeyPress={({ nativeEvent }) => onKey(nativeEvent.key)}
+            onSubmitEditing={() => select(veitSearchEnterHit(hits, current))}
+          />
+        </View>
+        {compact ? <VeitIconButton icon={X} label={texts.closeSearch} onPress={close} /> : null}
+      </View>
+      {open && wanted ? (
+        <View style={{ maxHeight: 360, overflow: 'hidden', ...shadow }}>
+          <VeitScroll>
+            {sections.map(({ group, items }) => (
+              <View key={group} role="group" aria-label={group === 'local' ? texts.onMap : texts.places}>
+                {sections.length > 1 ? (
+                  <VeitText variant="small" tone="muted" style={{ paddingHorizontal: SPACE[3], paddingTop: SPACE[2] }}>
+                    {group === 'local' ? texts.onMap : texts.places}
+                  </VeitText>
                 ) : null}
-                <ul role="group" aria-label={groupLabel(section.group)}>
-                  {section.items.map(({ hit, index }) => (
-                    <li
-                      key={hit.id}
-                      id={optionId(index)}
-                      role="option"
-                      aria-selected={index === active}
-                      className={`mx-1 cursor-pointer rounded-md px-2 py-2 text-sm ${index === active ? 'bg-muted' : 'hover:bg-muted'}`}
-                      onPointerEnter={() => setActive(index)}
-                      onPointerDown={(e) => e.preventDefault()}
-                      onClick={() => select(hit)}
-                    >
-                      {renderHit ? (
-                        renderHit(hit)
-                      ) : (
-                        <>
-                          <div className="truncate font-medium">{hit.label}</div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {hit.subtitle || (hit.group === 'place' ? t.placeSource : '')}
-                          </div>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </li>
+                {items.map(({ hit, index }) => (
+                  <VeitPressable key={hit.id} selected={index === current} onPress={() => select(hit)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: SPACE[3], paddingVertical: 6, backgroundColor: index === current ? colors.muted : undefined }}>
+                    <VeitText variant="label" lines={1}>
+                      {hit.label}
+                    </VeitText>
+                    {hit.subtitle ? (
+                      <VeitText variant="small" tone="muted" lines={1}>
+                        {hit.subtitle}
+                      </VeitText>
+                    ) : null}
+                  </VeitPressable>
+                ))}
+              </View>
             ))}
-          </ul>
-          {loading && hits.length === 0 ? (
-            <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-              <VeitSpinner size="sm" />
-              {t.loading}
-            </div>
-          ) : null}
-          {!loading && !failed && hits.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">{t.noResults}</div> : null}
-          {failed ? (
-            <div role="alert" className="px-3 py-2 text-sm text-destructive">
-              {t.error}
-            </div>
-          ) : null}
-          {veitSearchNeedsOsmAttribution(hits) ? <div className="px-3 py-1.5 text-xs text-muted-foreground">{t.attribution}</div> : null}
-        </div>
+            {loading ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE[2], padding: SPACE[3] }}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <VeitText tone="muted">{texts.searching}</VeitText>
+              </View>
+            ) : failed ? (
+              <VeitText tone="destructive" style={{ padding: SPACE[3] }}>
+                {texts.searchFailed}
+              </VeitText>
+            ) : hits.length === 0 ? (
+              <VeitText tone="muted" style={{ padding: SPACE[3] }}>
+                {texts.noResults}
+              </VeitText>
+            ) : null}
+            {veitSearchNeedsOsmAttribution(hits) ? (
+              <VeitText variant="small" tone="muted" style={{ paddingHorizontal: SPACE[3], paddingVertical: SPACE[2] }}>
+                {texts.osm}
+              </VeitText>
+            ) : null}
+          </VeitScroll>
+        </View>
       ) : null}
-
-      {preview && ctx && activeHit?.target?.type === 'point' ? (
-        <VeitPixelDot
-          position={[activeHit.target.lng, activeHit.target.lat]}
-          radius={7}
-          color={VEIT_DRAW_COLOR}
-          fillColor={VEIT_DRAW_FILL}
-          title={activeHit.label}
-        />
-      ) : null}
-    </div>
+    </View>
   );
 }
 
-export type VeitMapSearchPreviewItem = { id: string; lng: number; lat: number; label?: string };
-
-export type VeitMapSearchPreviewProps = {
-  /** Treffer (z. B. POIs aus `searchPoisAround`), als Punkte gezeigt. */
-  results: readonly VeitMapSearchPreviewItem[];
-  /** Umkreis der Suche um `center` zeigen (Kategoriesuche). */
-  center?: readonly [lng: number, lat: number] | null;
-  radiusKm?: number;
-  /** Tooltip am Mittelpunkt. */
-  centerLabel?: string;
-  /** Klick auf einen Treffer (z. B. übernehmen). */
-  onPick?: (item: VeitMapSearchPreviewItem) => void;
-  /** Karte auf die Treffer einpassen, wenn sie sich ändern. Standard `true`. */
-  fit?: boolean;
-  color?: string;
-};
-
-/** Mindestradius des gezeigten Umkreises (m). */
-const PREVIEW_MIN_RADIUS_M = 100;
-/** Beim Einpassen nicht näher als diese Zoomstufe. */
-const PREVIEW_MAX_ZOOM = 15;
-
-/**
- * Trefferliste auf der Karte: Punkte, optional Suchumkreis mit Mittelpunkt, Einpassen der Karte. Nur in
- * `<VeitMap>`. Quelle: Plenivo `MapSearchPreview.tsx`.
- */
-export function VeitMapSearchPreview({
-  results,
-  center,
-  radiusKm,
-  centerLabel,
-  onPick,
-  fit = true,
-  color = VEIT_DRAW_COLOR,
-}: VeitMapSearchPreviewProps) {
-  const ctx = useVeitMapOptional();
-  const frame = ctx?.frame;
-  const key = results.map((r) => `${r.id}:${r.lng}:${r.lat}`).join('|');
+/** Ortssuche mit Wartezeit nach dem Tippen; Orte in der Nähe des Ausschnitts zuerst. */
+function usePlaces<T>(map: VeitMapController, search: VeitPlaceSearch<T> | undefined, query: string, locale: string, unnamed: string) {
+  const [state, setState] = useState<{ places: VeitMapSearchHit<T>[]; loading: boolean; failed: boolean }>({ places: [], loading: false, failed: false });
+  const run = useRef(search);
+  run.current = search;
   useEffect(() => {
-    if (!fit || !frame || results.length === 0) return;
-    frame(
-      results.map((r) => [r.lng, r.lat] as [number, number]),
-      { maxZoom: PREVIEW_MAX_ZOOM },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` deckt die Treffer ab
-  }, [fit, frame, key]);
-  if (!ctx) return null;
-  return (
-    <>
-      {center && radiusKm != null ? (
-        <>
-          <VeitCircle
-            center={center}
-            radiusMeters={Math.max(PREVIEW_MIN_RADIUS_M, radiusKm * 1000)}
-            paint={{ color, weight: 2, opacity: 0.55, fillOpacity: 0.06, dashArray: [3, 3] }}
-          />
-          <VeitPixelDot position={center} radius={6} color={color} fillColor={VEIT_DRAW_FILL} weight={3} title={centerLabel} />
-        </>
-      ) : null}
-      {results.map((r) => (
-        <VeitPixelDot
-          key={r.id}
-          position={[r.lng, r.lat]}
-          radius={7}
-          color={color}
-          fillColor={VEIT_DRAW_FILL}
-          title={r.label}
-          onClick={onPick ? () => onPick(r) : undefined}
-        />
-      ))}
-    </>
-  );
+    const text = query.trim();
+    if (text.length < VEIT_MAP_SEARCH_MIN_QUERY || !run.current) return setState({ places: [], loading: false, failed: false });
+    const abort = new AbortController();
+    setState(({ places }) => ({ places, loading: true, failed: false }));
+    const timer = setTimeout(() => {
+      const view = map.view();
+      const [west, south, east, north] = view?.bounds ?? [];
+      const context = {
+        signal: abort.signal,
+        lang: locale.split('-')[0],
+        near: view ? { lng: view.center[0], lat: view.center[1] } : null,
+        bounds: view ? { west: west!, south: south!, east: east!, north: north! } : null,
+      };
+      run.current!(text, context).then(
+        (results) => !abort.signal.aborted && setState({ places: results.map((result) => veitPlaceSearchHit(result, unnamed)), loading: false, failed: false }),
+        () => !abort.signal.aborted && setState({ places: [], loading: false, failed: true }),
+      );
+    }, VEIT_MAP_SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [map, query, locale, unnamed]);
+  return state;
 }

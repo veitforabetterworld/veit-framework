@@ -2,29 +2,27 @@
 
 MapLibre toolkit without React. Source-exported like the other packages (`exports` point at `src`).
 
-**Peer dependencies:** `maplibre-gl` (^6.4). `three` only for `@veit/map/world3d`. `jspdf` (^4.2) and `html2canvas` (^1.4) only for `buildMapPdf`/`captureMapCanvas` in `@veit/map/print` (optional, loaded on demand).
+**Peer dependencies:** `maplibre-gl` (^6.4; apps use only its types). `three` only for `@veit/map/world3d`.
 
 ## What is in it
 
-- **Basemaps, vector first.** `osm` (OpenFreeMap), `satellite` (Esri + vector labels), `topo` (OpenTopoMap raster), `official` (basemap.de vector, Germany only), `cadastral` (state cadastral maps on basemap.de). Add your own with `rasterBasemap({...})` or a `BasemapDefinition`.
-- **`createBasemapController(map, options)`** switches the whole style for a basemap or theme change and carries host layers and sources, terrain, sky, light and projection into the new style. Custom layers are not carried; add them again after `style.load`.
-- **Cadastral maps of the 16 states** with zoom tiers (overview / ALKIS) and state lookup by border polygon. Source: plenivo.
-- **Globe, live sun light, terrain, 3D buildings, elevation profile** (`elevationProfile(map, line)` samples `queryTerrainElevation`).
-- **`@veit/map/geo`, `/import`, `/export`, `/search`, `/routing`, `/print`:** Geometrie, Dateien, Ortssuche, Routen und PDF-Druck ohne UI (Abschnitte unten).
+- **A map is data.** A basemap style plus an ordered list of `VeitMapContent`: shapes (`data`, `layers`, `press`, `cluster`) or tiles (`source`, `layers`), each on top, `underLabels` or `underContent`. Website, app, globe and print draw the same list.
+- **Basemaps, vector first.** `osm` (OpenFreeMap), `satellite` (Esri + vector labels), `topo` (OpenTopoMap raster), `official` (basemap.de vector, Germany only), `cadastral` (state cadastral maps on basemap.de; `tilesAt` picks the state). Add your own with `rasterBasemap({...})` or a `BasemapDefinition`.
+- **`@veit/map/web`:** `createWebMap` shows such a scene with MapLibre GL, with globe, live sun light, terrain and sky; `webMapImage` renders it off screen. `@veit/react-map` uses both, apps do not need them.
+- **`@veit/map/geo`, `/import`, `/export`, `/search`, `/routing`, `/print`:** Geometrie, Dateien, Ortssuche, Routen und Druckseite ohne UI (Abschnitte unten).
 - **`@veit/map/world3d`:** three.js scene with trees, fences, hedges, power lines, roads and trains. Host content plugs in as `World3dPlugin`.
 
 ## Configure
 
-`configureMap` sets the defaults for maps created afterwards. `<VeitMap>` snaps that config onto the map. A later `configureMap` does not change maps that already exist. Pass `config` on `<VeitMap>` when one map needs its own terrain, traffic or anchors.
+`configureMap` applies to every map of the app; call it once at start.
 
 ```ts
 import { configureMap } from '@veit/map';
 
 configureMap({
+  appUrl: 'https://example.org/', // sent along by the Android app; some tile servers refuse requests without it
   terrain: { exaggeration: 1.15 },
   world3d: { detailUrl: ([w, s, e, n]) => `/api/osm/barriers?west=${w}&south=${s}&east=${e}&north=${n}` },
-  overlayAnchors: ['flood-depth-raster', 'stations-points'], // new layers (buildings) go below the first one on the map
-  topLayers: ['stations-points'], // stay on top after the 3D world raised its layers
 });
 ```
 
@@ -97,11 +95,10 @@ Anbieter-Schnittstelle `VeitPlaceSearchProvider` (`search(query, { signal, near,
 `VeitPlaceResult[]` mit `label`, `subtitle`, `lat`, `lng`, optional `bbox`, `kind`, `data`).
 
 ```ts
-import { createPlaceSearch, nominatimProvider, photonProvider, navigateMapToSearchTarget, searchTargetForResult } from '@veit/map/search';
+import { createPlaceSearch, nominatimProvider, photonProvider } from '@veit/map/search';
 
 const search = createPlaceSearch([photonProvider(), nominatimProvider({ email: 'kontakt@example.org' })]);
-const results = await search('Rathaus Erl', { near: map.getCenter(), signal });
-navigateMapToSearchTarget(map, searchTargetForResult(results[0]));
+const results = await search('Rathaus Erl', { near, signal });
 ```
 
 - `mode: 'fallback'` (Standard): erster Anbieter mit Treffern gewinnt, Fehler gehen zum nächsten (wie Plenivo:
@@ -134,33 +131,8 @@ Regions of the world on the device, built and served by `@veit/map-regions`.
 - MapLibre Native reads PMTiles itself: `regionOsmStyle({ assets, theme, regions })` with one file per region.
 - Fonts and symbols (`assets/`, licences in `NOTICE.md`): `veitMapAssets()` for Vite, `copyMapAssets(dir)` for apps.
 
-## `@veit/map/print` – PDF-Druck
+## `@veit/map/print` – Druckseite
 
-```ts
-import { buildMapPdf, savePdf, veitMapPrintTextsFor } from '@veit/map/print';
-
-const doc = await buildMapPdf({
-  map,
-  format: 'a4', // 'a4' | 'a3' | 'current_view'
-  orientation: 'landscape',
-  info: { title, description, organization, author },
-  legend: (bbox) => rowsVisibleIn(bbox), // [{ label, color }]
-  attribution: basemapAttributionText,
-  texts: veitMapPrintTextsFor(locale, { footerGenerated: t('map.pdf_generated') }),
-  extraPages: async ({ doc, bounds }) => {
-    // Anhänge des Hosts, z. B. Plenivo-Verkehrszeichen: doc.addPage('a4', 'p') …
-  },
-});
-savePdf(doc, title);
-```
-
-- Seite 1: Kartenbild (300 ppi, zentriert im Seitenverhältnis), Legende oben links, Titelkasten oben rechts,
-  Nordpfeil und Maßstab unten links; danach `extraPages`, zuletzt Fußzeilen auf allen Seiten.
-- Die Aufnahme setzt moderne Farbwerte (Tailwind 4: `oklch`, `color-mix` …) in der Kopie als `rgba()` ein
-  (`inlineLegacyColors`), sonst bricht html2canvas bei HTML-Markern mit Theme-Farben ab.
-- Bausteine einzeln: `captureMapCanvas`, `cropCanvasToPageAspect`, `printRegionBounds`, `drawInfoBox`,
-  `drawLegendBox`, `drawNorthAndScale`, `drawScaleBar`, `drawNorthArrow`, `drawFooters`; Rechnungen ohne DOM:
-  `pageDimensionsMm`, `cropRectForPageAspect`, `captureScaleForPage`, `pickScaleBar`, `scaleBarForPage`.
-- Der Maßstabsbalken hat die Breite der beschrifteten Strecke (Plenivo beschriftete den festen Balken mit einer
-  gerundeten Strecke).
-- Texte: `veitMapPrintTexts` (de/en), `footerPage` mit `{n}`/`{m}` (auch `{{n}}`/`{{m}}`).
+`printHtml` baut die Seite: Kartenbild, Legende, Titelkasten, Nordpfeil, Maßstab, Quellen, dazu `marks` (HTML an einer
+Stelle der Karte, Lage aus `printMarkPosition`) und `sheets` (weitere Seiten der App). `printPage`, `fitMapAspect` und
+`printScale` rechnen Format, Ausschnitt und Maßstab. Das Popup dazu ist `VeitMapPrint` in `@veit/react-map`.

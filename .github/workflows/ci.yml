@@ -86,6 +86,7 @@ jobs:
             - packages/field-tags
             - packages/groups
             - packages/intl
+            - packages/map
             - packages/offline-store
             - packages/ui
             - packages/react-account
@@ -97,6 +98,7 @@ jobs:
             - packages/react-field-tags
             - packages/react-groups
             - packages/react-i18n
+            - packages/react-map
             - packages/react-photo
             - packages/react-share-link
             - packages/react-web-push

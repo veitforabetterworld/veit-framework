@@ -14,4 +14,4 @@ export {
 } from './sources.js';
 export { resolveCadastralStateId, type GermanStateCode } from './stateLookup.js';
 export { maxZoomForMinScale, minZoomForMaxScale, tileZoomOf, TILE_ZOOM_OFFSET } from './zoom.js';
-export { CADASTRAL_LABEL_LAYER_ID, CADASTRAL_LAYER_ID, syncCadastralLayer } from './cadastralLayer.js';
+export { cadastralTiles } from './tiles.js';

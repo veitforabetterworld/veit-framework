@@ -1,6 +1,5 @@
 /**
  * Großkreise, geodätische Kreise und Rechtecke (Kugel mit WGS84-Halbachse). Alle Punkte als `[lng, lat]`.
- * Quelle: Plenivo `utils/mapGeodesic.ts` (dort `[lat, lng]`).
  */
 import { WGS84_RADIUS_M, toLngLat, type LngLat, type LngLatInput } from './coords.js';
 import { geodesicDestination, normalizeLng } from './distance.js';

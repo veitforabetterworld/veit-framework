@@ -56,6 +56,16 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   `VeitTagPicker`, die Editoren → `VeitTagsEditor`. Helfer wie `buildTagTree` nur noch aus `@veit/field-tags`. Feld-Editor
   und Filterleiste nutzt nur Plenivo und übernimmt sie bei der Umstellung.
 - `@veit/field-tags`: die Hilfen für dnd-kit (`tagTreeMoveUnchanged` und andere) sind weg.
+- `@veit/map`: Inhalte sind Daten (`VeitMapContent`) statt Ebenen, die die App selbst einhängt. Weg sind
+  `createBasemapController`, `onStyleReady`, `overlayAnchors`, `topLayers`, Einstellungen je Karte, das Merken des
+  Hintergrunds, `elevationProfile`, `navigateMapToSearchTarget` und `downloadExport`. Hintergründe: `attach` → `tilesAt`.
+- `@veit/map/print` erzeugt eine HTML-Seite statt eines PDF; `jspdf` und `html2canvas` entfallen. `buildMapPdf` und die
+  Zeichenhelfer → `printHtml`, `extraPages` → `sheets`. Webseiten öffnen den Druckdialog statt eine Datei zu laden.
+- `@veit/react-map` neu, auch für die App ([docs/ui.md](docs/ui.md#karte-veitreact-map)): `VeitMap` mit
+  `useVeitMapController()`, `VeitMarker` → `VeitMapMarker`, `VeitVertexHandles` → `VeitMapHandles`, `BasemapSwitcher` →
+  `VeitMapControls`, `useVeitGeolocation` und `VeitLocationMarker` → `useVeitMapLocation`, `VeitMapPrintForm` und
+  `useVeitMapPrint` → `VeitMapPrint`, `VeitExportButtons` → `VeitMapExport`. `VeitPolyline` und die übrigen Formen,
+  `useMapLayer`, `useMapEvent` und `VeitDrawPreview` → `content`.
 - Skripte für CSS, TWA und die alten Popups sind weg: `no-custom-css`, `check-theme-colors`, `check-theme-logic`,
   `check-popups`, `check-react-singleton`, `sync-twa-theme`, `sync-android-web-manifest`.
 - `@veit/react-auth-group`, `@veit/react-address` entfallen; nur Plenivo nutzt sie und übernimmt sie bei der Umstellung.

@@ -1,6 +1,6 @@
 /**
  * Rundtour aus kurzen OSRM-Teilstrecken (parallel). Bis 5 Punkte alle gerichteten Kanten und exaktes TSP, darüber
- * je Punkt die 4 nächsten Nachbarn und TSP auf dem dünnen Graphen. Quelle: Plenivo `components/map/routeGraph.ts`.
+ * je Punkt die 4 nächsten Nachbarn und TSP auf dem dünnen Graphen.
  */
 import { toLngLat, type LngLat, type LngLatInput } from '../geo/coords.js';
 import { haversineDistance } from '../geo/distance.js';

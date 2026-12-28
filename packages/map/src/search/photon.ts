@@ -1,4 +1,4 @@
-/** Photon (komoot) für die Live-Suche beim Tippen. Quelle: Plenivo `utils/osmSearch.ts`. */
+/** Photon (komoot) für die Live-Suche beim Tippen. */
 import { clampLimit, dedupeResults, VeitSearchError, type FetchLike, type VeitPlaceResult, type VeitPlaceSearchProvider } from './types.js';
 
 export type PhotonFeatureProperties = {

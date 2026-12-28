@@ -1,10 +1,6 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from 'maplibre-gl';
-import {
-  BUILDINGS3D_LAYER_ID,
-  BUILDINGS3D_SOURCE_ID,
-  ensureBuildings3dLayer,
-} from '../buildings3d.js';
-import { firstAnchorLayer, raiseAnchorLayers } from '../anchors.js';
+import { BUILDING_COLOR, BUILDING_HEIGHT, BUILDINGS3D_LAYER_ID, BUILDINGS3D_SOURCE_ID } from '../buildings3d.js';
+import { VEIT_MAP_ANCHORS } from '../content.js';
 import { WORLD3D_LAYER_ID } from './constants.js';
 
 export const WORLD3D_ROADS_LAYER_ID = 'world3d-roads';
@@ -16,24 +12,6 @@ export const WORLD3D_WOOD_LAYER_ID = 'world3d-wood';
 const CARTOON_IDS = [WORLD3D_WOOD_LAYER_ID, WORLD3D_ROADS_CASING_ID, WORLD3D_ROADS_LAYER_ID] as const;
 const WATER_IDS = [WORLD3D_WATER_LAYER_ID, WORLD3D_WATERWAY_LAYER_ID] as const;
 
-const BUILDING_HEIGHT = ['max', ['coalesce', ['get', 'render_height'], 0], 5] as ExpressionSpecification;
-const BUILDING_WALL_COLOR = [
-  'case',
-  ['has', 'colour'],
-  ['to-color', ['get', 'colour']],
-  [
-    'interpolate',
-    ['linear'],
-    ['coalesce', ['get', 'render_height'], 8],
-    6,
-    'hsl(32, 14%, 78%)',
-    14,
-    'hsl(26, 10%, 70%)',
-    28,
-    'hsl(220, 6%, 62%)',
-  ],
-] as ExpressionSpecification;
-
 function addLayerOnce(map: MapLibreMap, layer: Parameters<MapLibreMap['addLayer']>[0], before?: string): void {
   const id = (layer as { id: string }).id;
   if (map.getLayer(id)) return;
@@ -43,19 +21,18 @@ function addLayerOnce(map: MapLibreMap, layer: Parameters<MapLibreMap['addLayer'
 function applyBuildingLook(map: MapLibreMap): void {
   if (!map.getLayer(BUILDINGS3D_LAYER_ID)) return;
   map.setLayerZoomRange(BUILDINGS3D_LAYER_ID, 13, 24);
-  map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-height', BUILDING_HEIGHT);
+  map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-height', BUILDING_HEIGHT as ExpressionSpecification);
   map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-base', ['coalesce', ['get', 'render_min_height'], 0] as ExpressionSpecification);
   map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-opacity', 1);
   map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-vertical-gradient', true);
-  map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-color', BUILDING_WALL_COLOR);
+  map.setPaintProperty(BUILDINGS3D_LAYER_ID, 'fill-extrusion-color', BUILDING_COLOR as ExpressionSpecification);
 }
 
-/** Roads, water and extruded buildings that sit on MapLibre-Terrain (no Three.js). */
+/** Water and the extruded buildings of the map (`buildings3d`), without three.js; below everything the app draws. */
 export function ensureWorld3dStyleLayers(map: MapLibreMap): void {
-  ensureBuildings3dLayer(map);
   if (!map.getSource(BUILDINGS3D_SOURCE_ID)) return;
 
-  const before = firstAnchorLayer(map);
+  const before = VEIT_MAP_ANCHORS.underContent;
 
   addLayerOnce(
     map,
@@ -114,8 +91,7 @@ export function setWorld3dStyleVisible(map: MapLibreMap, visible: boolean): void
 
 export function raiseWorld3dStyleLayers(map: MapLibreMap): void {
   for (const id of [...WATER_IDS, BUILDINGS3D_LAYER_ID]) {
-    if (map.getLayer(id)) map.moveLayer(id);
+    if (map.getLayer(id)) map.moveLayer(id, VEIT_MAP_ANCHORS.underContent);
   }
-  if (map.getLayer(WORLD3D_LAYER_ID)) map.moveLayer(WORLD3D_LAYER_ID);
-  raiseAnchorLayers(map);
+  if (map.getLayer(WORLD3D_LAYER_ID)) map.moveLayer(WORLD3D_LAYER_ID, VEIT_MAP_ANCHORS.underContent);
 }

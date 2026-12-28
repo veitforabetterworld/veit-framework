@@ -53,7 +53,7 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   onRemove })`, `uploadImageViaFormData` und `normalizeImageForUpload` → `uploadVeitPhoto(url, photo)`. Fotos werden
   beim Auswählen verkleinert. `veitFetchJson` nimmt `FormData`; `veitImageSource(uri)` für Bilder der eigenen API.
 - Neu `@veit/react-live-sync`: `useVeitLiveSync(url, { revision, onRevision })` statt eigener WebSocket-Hooks je App.
-- Neu `veitMapImage()` in `@veit/react-map` (Vorschaubilder), `useVeitPhotoPick()` in `@veit/react-photo` und `VeitNumberField` in `@veit/ui`; `useVeitBasemapChoice()` (gemerkter Hintergrund) und `VeitMapDrawBar` (Hinweis, Zurücknehmen, Abbrechen, Fertig) zu `useVeitMapDraw`.
+- Neu `veitMapImage()` in `@veit/react-map` (Vorschaubilder), `useVeitPhotoPick()` in `@veit/react-photo` und `VeitNumberField` in `@veit/ui`; `useVeitBasemapChoice()` (gemerkter Hintergrund) und `VeitMapDrawBar` (Hinweis, Zurücknehmen, Abbrechen, Fertig) zu `useVeitMapDraw`; `printVeitHtml(html, blatt, name)` druckt eigene Seiten in echter Größe (App und Webseite).
 - `@veit/web-push` stellt auch an die Android-App zu: `new WebPushService({ …, fcm: createFcmSender({ account }) })`, die
   App meldet sich mit `{ endpoint: 'fcm:<Token>' }` an denselben Routen an. Eigene Tabellen für App-Geräte entfallen,
   `sendToTokens` ist weg. `GET /me/push` liefert `app` statt `configured`.

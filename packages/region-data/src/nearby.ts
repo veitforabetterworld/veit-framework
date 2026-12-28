@@ -22,7 +22,7 @@ export async function featuresNear(tiles: RegionTiles, at: { lat: number; lng: n
         for (let i = 0; i < (layer?.length ?? 0); i++) {
           const feature = layer!.feature(i);
           const { class: kind, subclass, ramp } = feature.properties as { class?: string; subclass?: string; ramp?: number };
-          if (tag === 'highway' && (!kind || /rail|ferry|transit|aerialway|pier|construction/.test(kind))) continue;
+          if (tag === 'highway' && (!kind || /rail|ferry|transit|aerialway|pier|bridge|construction/.test(kind))) continue;
           for (const line of feature.loadGeometry()) {
             const near = line.some((p) => Math.abs(tx + p.x / layer!.extent - x) <= reach && Math.abs(ty + p.y / layer!.extent - y) <= reach) || crosses(line, layer!.extent, x - tx, y - ty, reach);
             if (!near) continue;

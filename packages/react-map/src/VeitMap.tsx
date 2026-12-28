@@ -45,10 +45,11 @@ const NONE: readonly never[] = [];
 /** Die Karte, im Browser und in der App dieselbe. Füllt ihre Fläche, z. B. `surface` von `VeitWorkspace`. */
 export function VeitMap({ map, basemap, basemaps = BUILTIN_BASEMAPS, style: ownStyle, content = NONE, initialCamera, globe = true, terrain = true, buildings = true, onPress, onLongPress, onHover, credits = NONE, children }: VeitMapProps) {
   const { scheme, colors } = useVeitTheme();
-  const texts = mapTexts(useVeitUiLocale());
+  const locale = useVeitUiLocale();
+  const texts = mapTexts(locale);
   const inset = useVeitDockInset();
   const chosen = basemaps.find((item) => item.id === basemap) ?? basemaps[0]!;
-  const loaded = useBasemapStyle(chosen, scheme, ownStyle != null);
+  const loaded = useBasemapStyle(chosen, scheme, locale, ownStyle != null);
   const style = ownStyle ?? loaded;
   const camera = useRef({ ...START, ...initialCamera }).current;
   const view = useVeitMapView(map) ?? camera;

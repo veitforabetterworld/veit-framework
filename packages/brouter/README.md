@@ -15,6 +15,9 @@ const router = await createNodeRouter('/pfad/zu/segments');
 router.route([[8.697, 50.01], [8.72, 50.0]], 'car'); // Strecke, Dauer, Höhe, Abbiegehinweise, Straßenmerkmale
 ```
 
+Das Autoprofil `car-vario` rechnet mit 120 km/h Zielgeschwindigkeit statt der 90 von BRouter; damit liegen die Fahrzeiten
+nahe an OSRM.
+
 Straßennamen enthält das Kachelformat nicht; Tempolimit und Straßenart stehen in `ways`.
 
 `assets/` ist eingecheckt. Neu bauen (JDK 17+, Gradle 8): `pnpm --filter @veit/brouter build:engine`. Der Stand von BRouter

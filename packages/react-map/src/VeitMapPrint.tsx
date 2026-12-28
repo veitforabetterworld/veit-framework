@@ -56,7 +56,7 @@ export function VeitMapPrint({ open, onClose, map, basemap, basemaps = BUILTIN_B
       const page = printPage(paper, orientation, view.bounds);
       const bounds = fitMapAspect(view.bounds, page.widthMm / page.heightMm, 'crop');
       const all = [...(style ? [] : (chosen.tilesAt?.(view) ?? [])), ...content];
-      const [image, own] = await Promise.all([veitMapImage({ basemap, basemaps, style, content: all, bounds, ...printImageSize(page) }), parts?.(bounds) ?? {}]);
+      const [image, own] = await Promise.all([veitMapImage({ basemap, basemaps, locale, style, content: all, bounds, ...printImageSize(page) }), parts?.(bounds) ?? {}]);
       const title = info.title.trim() || initial.title;
       const html = printHtml({
         locale,

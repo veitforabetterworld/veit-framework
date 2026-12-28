@@ -8,7 +8,8 @@ it('draws the standard map from the app itself, and natively every region with i
   assert.ok(typeof online !== 'string' && !JSON.stringify(online).includes('__TILEJSON_DOMAIN__'));
   const regions = ['world', 'hessen', 'thueringen'].map((id) => ({ id, url: `pmtiles://${id}` }));
   for (const theme of ['light', 'dark'] as const) {
-    const style = regionOsmStyle({ assets: 'asset://map-assets', theme, regions });
+    const style = regionOsmStyle({ assets: 'asset://map-assets', theme, locale: 'de', regions });
+    assert.ok(!JSON.stringify(style.layers).includes('name_en'));
     assert.equal(new Set(style.layers.map((l) => l.id)).size, style.layers.length);
     for (const layer of style.layers) {
       if (!('source' in layer)) continue;

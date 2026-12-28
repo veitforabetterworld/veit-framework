@@ -1,4 +1,5 @@
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import { localizeLabels } from '../basemaps/labels.js';
 import { osmBasemap } from '../basemaps/builtin.js';
 import type { BasemapDefinition } from '../basemaps/types.js';
 import type { MapTheme } from '../types.js';
@@ -41,8 +42,8 @@ const REGION_MIN_ZOOM = 6;
  * The same map from files on the device, for MapLibre Native, which reads PMTiles itself but only one file per source.
  * Each layer is drawn for every region before the next layer comes, so borders do not cover each other.
  */
-export function regionOsmStyle(options: OsmStyleOptions & { theme: MapTheme; regions: ReadonlyArray<{ id: string; url: string }>; extra?: readonly LayerSpecification[] }): StyleSpecification {
-  const { assets, theme, regions, extra = [] } = options;
+export function regionOsmStyle(options: OsmStyleOptions & { theme: MapTheme; locale: string; regions: ReadonlyArray<{ id: string; url: string }>; extra?: readonly LayerSpecification[] }): StyleSpecification {
+  const { assets, theme, locale, regions, extra = [] } = options;
   const sources = Object.fromEntries(regions.map(({ id, url }) => [`${SOURCE}:${id}`, { type: 'vector', url } satisfies SourceSpecification]));
   const world = regions.some((region) => region.id === WORLD_REGION);
   const layers = [...layersOf(theme), ...extra].flatMap((layer): LayerSpecification[] => {
@@ -54,5 +55,5 @@ export function regionOsmStyle(options: OsmStyleOptions & { theme: MapTheme; reg
       return [{ ...layer, id: `${layer.id}:${id}`, source: `${SOURCE}:${id}`, ...(minzoom === undefined ? {} : { minzoom }), ...(maxzoom === undefined ? {} : { maxzoom }) } as LayerSpecification];
     });
   });
-  return style(assets, sources, layers);
+  return localizeLabels(style(assets, sources, layers), locale);
 }

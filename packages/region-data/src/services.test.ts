@@ -73,6 +73,7 @@ const map = mapFile([
   ['poi', { class: 'bus', subclass: 'bus_stop', name: 'Bushalt Nordend' }, [8.691, 50.127]],
   ['mountain_peak', { class: 'peak', name: '富士山', 'name:latin': 'Fujisan' }, [8.95, 50.21]],
   ['transportation', { class: 'primary' }, [8.68, 50.112], [8.69, 50.112]],
+  ['transportation', { class: 'bridge' }, [8.68, 50.112], [8.69, 50.112]],
   ['building', { render_height: 3 }, [8.685, 50.1122], [8.6851, 50.1122]],
 ]);
 

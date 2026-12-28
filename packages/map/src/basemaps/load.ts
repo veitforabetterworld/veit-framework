@@ -1,5 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import type { MapTheme } from '../types.js';
+import { localizeLabels } from './labels.js';
 import type { BasemapDefinition } from './types.js';
 
 /** Leere Fläche mit allem, was die App zeichnet, solange der Stil nicht geladen werden kann (kein Internet). */
@@ -33,8 +34,8 @@ export function absoluteStyleUrls(style: StyleSpecification, base: string): Styl
 
 const loaded = new Map<string, Promise<StyleSpecification>>();
 
-/** Fertiger Stil eines Hintergrunds. Geladene Stile bleiben im Speicher, ein Fehlschlag nicht. */
-export async function loadBasemapStyle(basemap: BasemapDefinition, theme: MapTheme, request: typeof fetch = fetch): Promise<StyleSpecification> {
+/** Fertiger Stil eines Hintergrunds, beschriftet in `locale`. Geladene Stile bleiben im Speicher, ein Fehlschlag nicht. */
+export async function loadBasemapStyle(basemap: BasemapDefinition, theme: MapTheme, locale: string, request: typeof fetch = fetch): Promise<StyleSpecification> {
   const own = basemap.style(theme);
   let style: StyleSpecification;
   if (typeof own === 'string') {
@@ -49,5 +50,5 @@ export async function loadBasemapStyle(basemap: BasemapDefinition, theme: MapThe
     }
     style = await pending;
   } else style = own;
-  return basemap.adapt?.(copy(style), theme) ?? copy(style);
+  return localizeLabels(basemap.adapt?.(copy(style), theme) ?? copy(style), locale);
 }

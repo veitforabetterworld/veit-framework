@@ -53,6 +53,9 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   onRemove })`, `uploadImageViaFormData` und `normalizeImageForUpload` → `uploadVeitPhoto(url, photo)`. Fotos werden
   beim Auswählen verkleinert. `veitFetchJson` nimmt `FormData`; `veitImageSource(uri)` für Bilder der eigenen API.
 - Neu `@veit/react-live-sync`: `useVeitLiveSync(url, { revision, onRevision })` statt eigener WebSocket-Hooks je App.
+- Karten sind in der Sprache der Person beschriftet: `loadBasemapStyle(basemap, theme, locale)`, `regionOsmStyle({ locale, … })` und
+  `veitMapImage({ locale, … })` verlangen sie. `featuresNear` zählt Brückenflächen nicht mehr als Straße.
+- Autorouten rechnen mit 120 statt 90 km/h Zielgeschwindigkeit, die Fahrzeiten waren deutlich zu lang.
 - `errorText` versteht oRPC-Fehler: Der eigene Code aus `data.code` geht vor. Fehler in `VeitPopup` stehen fest unter dem Titel.
 - Neu `veitFiles.pick()` und `veitFiles.save()` in `@veit/ui`: Datei wählen und Text als Datei sichern. Die App braucht dafür `expo-file-system` und `expo-sharing`.
 - Neu `@veit/react-region-data`: Seite „Offlinekarten“ (`VeitRegions`) und der Hinweis `VeitRegionMissing`. `useVeitPosition()` in `@veit/react-map`: Standort ohne Karte.

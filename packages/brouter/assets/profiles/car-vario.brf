@@ -26,7 +26,7 @@ assign consider_forest     = false  # %consider_forest% | Activate to prefer a r
 assign consider_town       = false  # %consider_town% | Activate to bypass cities / big towns as far as possible | boolean
 
 # Kinematic model parameters
-assign vmax             = 90     # %vmax% | Target speed (in km/h) | number
+assign vmax             = 120    # %vmax% | Target speed (in km/h) | number
 assign recup_efficiency = 0.7    # %recup_efficiency% | (ratio) | number
 assign totalweight      = 1640   # %totalweight% | Total weight of the car (in kg) | number
 assign f_roll           = 232    # %f_roll% | Rolling friction (in Newton) | number

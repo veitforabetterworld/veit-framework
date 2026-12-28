@@ -83,6 +83,7 @@ jobs:
         run: |
           cat > pnpm-workspace.yaml <<'EOF'
           packages:
+            - packages/field-tags
             - packages/groups
             - packages/intl
             - packages/offline-store
@@ -92,6 +93,8 @@ jobs:
             - packages/react-api-keys
             - packages/react-app-settings
             - packages/react-auth
+            - packages/react-chat
+            - packages/react-field-tags
             - packages/react-groups
             - packages/react-i18n
             - packages/react-photo
@@ -100,7 +103,7 @@ jobs:
           EOF
           echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl --filter @veit/groups run build
+          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags run build
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
       - name: Tests

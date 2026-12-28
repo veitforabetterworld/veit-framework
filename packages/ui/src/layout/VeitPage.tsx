@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SPACE } from '../core/theme.js';
+import { VeitScroll } from '../core/VeitScroll.js';
 import { useVeitStage, VeitStage } from '../core/VeitStage.js';
 import { useVeitTheme } from '../core/VeitUiProvider.js';
 
@@ -14,14 +15,13 @@ export function VeitPage({ header, width = 'content', refreshing, onRefresh, chi
     <VeitStage style={{ flex: 1, backgroundColor: colors.background }}>
       {header}
       <KeyboardAvoidingView behavior="padding" enabled={Platform.OS !== 'web'} style={{ flex: 1 }}>
-        <ScrollView
+        <VeitScroll
           role="main"
-          keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
           contentContainerStyle={{ flexGrow: 1 }}
         >
           <PageBody maxWidth={WIDTHS[width]}>{children}</PageBody>
-        </ScrollView>
+        </VeitScroll>
       </KeyboardAvoidingView>
     </VeitStage>
   );

@@ -1,10 +1,11 @@
 import { X } from 'lucide-react-native';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, ScrollView, View } from 'react-native';
+import { Animated, PanResponder, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VeitIconButton } from '../controls/VeitButton.js';
 import { VeitPressable } from '../controls/VeitPressable.js';
 import { SPACE } from '../core/theme.js';
+import { VeitScroll } from '../core/VeitScroll.js';
 import { useVeitBack } from '../core/useVeitBack';
 import { useVeitMeasure, useVeitStage, VeitStage, type VeitBox } from '../core/VeitStage.js';
 import { VeitText } from '../core/VeitText.js';
@@ -116,9 +117,9 @@ function PanelBody({ panel }: { panel: VeitWorkspacePanel }) {
   const { colors } = useVeitTheme();
   return (
     <>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: SPACE[4], paddingTop: SPACE[1], gap: SPACE[4] }}>
+      <VeitScroll style={{ flex: 1 }} contentContainerStyle={{ padding: SPACE[4], paddingTop: SPACE[1], gap: SPACE[4] }}>
         {panel.children}
-      </ScrollView>
+      </VeitScroll>
       {panel.footer ? <View style={{ padding: SPACE[3], borderTopWidth: 1, borderColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', gap: SPACE[2] }}>{panel.footer}</View> : null}
     </>
   );

@@ -30,7 +30,6 @@ Alle Apps haben dieselben Sprachen: `VEIT_LOCALES = ['de', 'en', 'fr', 'es', 'it
 
 Ändert jemand die Sprache in veit-konto, sehen die Apps sie beim nächsten Login (dann kommt der neue Claim).
 
-Alte Keys der Apps (`tracker-locale`, `hwd-locale`, …) übernimmt der Provider einmal nach `veit-locale` (`legacyStorageKeys`) und löscht sie.
 
 ## API
 
@@ -38,7 +37,7 @@ Alte Keys der Apps (`tracker-locale`, `hwd-locale`, …) übernimmt der Provider
 import { createVeitI18n, VeitLocaleSwitch, veitErrorText, getActiveLocale } from '@veit/react-i18n';
 ```
 
-### `createVeitI18n({ app, catalogs: { de, en }, aliases?, legacyStorageKeys?, serviceUrl? })`
+### `createVeitI18n({ app, catalogs: { de, en }, aliases?, serviceUrl? })`
 
 Einmal im Host, `src/i18n/index.ts`:
 
@@ -50,7 +49,6 @@ import { en } from './en';
 export const { I18nProvider, useI18n, tr, trFormat, errorTexts, getActiveLocale, getBaseLocale } = createVeitI18n({
   app: 'tracker',                       // key aus veit-konto/config/services.json
   catalogs: { de, en },                 // de: Quelle der Schlüssel; en ist Record<MessageKey, string>
-  legacyStorageKeys: ['tracker-locale'],
 });
 ```
 
@@ -62,7 +60,7 @@ export const { I18nProvider, useI18n, tr, trFormat, errorTexts, getActiveLocale,
 - **`<I18nProvider accountLocale?>`** einmal außen um die App, **innerhalb** des `AuthProvider` (sonst kennt er die Kontosprache nicht). `accountLocale` nur, wenn die App keinen `AuthProvider` hat oder die Kontosprache anders kennt (Plenivo: `preferred_locale` aus dem eigenen `useAuth`). Er zeigt die Ladeanzeige, solange eine nicht gebündelte Sprache ohne Cache lädt; die App wird erst danach gerendert.
 - **`useI18n()`** → `{ locale, locales, setLocale, baseLocale, t, tf, formatTime, formatDate, formatNumber }`. `t(key)` ist auf die Schlüssel des de-Katalogs typisiert, `tf(key, { name })` füllt `{name}`/`{{name}}`. Formatierung über `@veit/intl` mit der gewählten Sprache (auch `fr`, `pl`, …). `baseLocale` (`'de' | 'en'`) für Framework-Komponenten, deren Texte es nur auf Deutsch und Englisch gibt.
 - **`tr(key)`, `trFormat(key, values)`**: dasselbe für Code außerhalb von Komponenten (Formatierer, Karten, Fehler). Sie lesen die Sprache, die der Provider beim Rendern setzt.
-- **`getActiveLocale()`**: gewählte Sprache (`VeitLocale`). **`getBaseLocale()`**: `'de' | 'en'`, z. B. für `VeitThemeSwitch locale` oder `veitAuthT`, die nur diese beiden kennen.
+- **`getActiveLocale()`**: gewählte Sprache (`VeitLocale`). **`getBaseLocale()`**: `'de' | 'en'`, z. B. für `VeitUiProvider locale`.
 - **`errorTexts({ codes?, fields? })`** → `{ errorText, codeText }`. `codes`: Server-Code → Schlüssel (`'lamp.not_found': 'errLampNotFound'`), `fields`: Feldname → Schlüssel. Allgemeine Codes nicht eintragen, die kommen aus dem Paket bzw. aus `@veit/react-auth`.
 
 So schrumpft `errors.ts` der App auf eine Tabelle:
@@ -75,13 +73,9 @@ export const { errorText, codeText } = errorTexts({
 export { veitErrorDetail as errorDetail } from '@veit/react-i18n';
 ```
 
-### `VeitLocaleSwitch`
+### `VeitLocaleSwitch`, `VeitLocaleSelect`
 
-```tsx
-<VeitHeaderBar actions={<><VeitThemeSwitch locale={locale} /><VeitLocaleSwitch />{/* Konto */}</>} … />
-```
-
-Sieht aus wie ein Knopf (`VeitButton`-Klassen, Standard `ghost`/`sm`) mit dem Kürzel der gewählten Sprache („DE“) und öffnet die Auswahl des Systems (natives `<select>`): die angebotenen Sprachen in ihrer eigenen Sprache („Français“, „Čeština“, Namen in `VEIT_LOCALE_NAMES`), auf dem Handy als Liste des Betriebssystems, mit Tastatur und Screenreader bedienbar („Sprache“). Im Hamburger der Kopfzeile ist es eine Zeile „Sprache“ mit der Auswahl; nach der Wahl schließt das Menü. Props: `onChange?(locale)` (nach dem Umschalten, z. B. im Konto speichern), `size`, `variant`, `className`. Projekte ohne `VeitAppHeader` setzen ihn rechts nach dem Theme-Schalter, vor das Konto.
+Sprachwahl als Knopf für die Kopfzeile bzw. als Feld für die Einstellungen: die angebotenen Sprachen in ihrer eigenen Sprache. `onChange(locale)` nach dem Umschalten, z. B. im Konto speichern.
 
 ### `veitErrorText(error, { code?, field?, locale? })`, `veitErrorDetail(error)`
 
@@ -103,20 +97,20 @@ import deNested from '../../../../locales/de.json';
 import enNested from '../../../../locales/en.json';
 const de = flattenVeitCatalog(deNested);
 const en = flattenVeitCatalog(enNested);
-export const { I18nProvider, useI18n, tr, trFormat } = createVeitI18n({ app: 'plenivo', catalogs: { de, en }, legacyStorageKeys: ['plenivo_locale'] });
+export const { I18nProvider, useI18n, tr, trFormat } = createVeitI18n({ app: 'plenivo', catalogs: { de, en } });
 ```
 
 ### Nur die Sprachwahl: `VeitLocaleProvider`, `useVeitLocale`
 
-`createVeitI18n` baut darauf auf; Apps nehmen ihn nicht mehr direkt für Texte (eigene Kontexte und `/locales`-Abrufe verbietet `check-i18n-central.mjs`). `<VeitLocaleProvider locales? legacyStorageKeys? accountLocale?>` regelt Sprache, Speicher, Kontosprache und `<html lang>` (Standard `VEIT_LOCALES`); `useVeitLocale()` → `{ locale, locales, setLocale, accountLocale, setAccountLocale }` (veit-konto: `setAccountLocale` nach dem Speichern). `locales` darf sich ändern: Der Provider bestimmt die Sprache dann neu.
+`createVeitI18n` baut darauf auf; Apps nehmen ihn nicht mehr direkt für Texte (eigene Kontexte und `/locales`-Abrufe verbietet `check-i18n-central.mjs`). `<VeitLocaleProvider locales? accountLocale?>` regelt Sprache, Speicher, Kontosprache und `<html lang>` (Standard `VEIT_LOCALES`); `useVeitLocale()` → `{ locale, locales, setLocale, accountLocale, setAccountLocale }` (veit-konto: `setAccountLocale` nach dem Speichern). `locales` darf sich ändern: Der Provider bestimmt die Sprache dann neu.
 
 ### Ohne React
 
-`VEIT_LOCALES`, `VEIT_BUNDLED_LOCALES`, `VEIT_LOCALE_NAMES`, `veitBaseLocale(locale)`, `isVeitBundledLocale`, `getActiveLocale`, `matchVeitLocale(raw, locales)`, `browserVeitLocale`, `fillPlaceholders`, `VEIT_LOCALE_STORAGE_KEY`, `VEIT_LOCALE_SESSION_KEY`, `veitI18nCacheKey(app, locale)`, `VEIT_I18N_SERVICE_URL`, `VEIT_I18N_LOAD_TIMEOUT_MS`. `VEIT_DEFAULT_LOCALES` (`['de', 'en']`) und `nextVeitLocale` bleiben für alte Aufrufer.
+`VEIT_LOCALES`, `VEIT_BUNDLED_LOCALES`, `VEIT_LOCALE_NAMES`, `veitBaseLocale(locale)`, `isVeitBundledLocale`, `getActiveLocale`, `matchVeitLocale(raw, locales)`, `deviceVeitLocale`, `fillPlaceholders`, `VEIT_LOCALE_STORAGE_KEY`, `VEIT_LOCALE_SESSION_KEY`, `veitI18nCacheKey(app, locale)`, `VEIT_I18N_SERVICE_URL`, `VEIT_I18N_LOAD_TIMEOUT_MS`.
 
 ## Einbau
 
-1. `apps/web/package.json`: `"@veit/react-i18n": "workspace:*"`. Tailwind: `@source "…/veit-framework/packages/react-i18n/src";`.
+1. `apps/web/package.json`: `"@veit/react-i18n": "workspace:*"`.
 2. `src/i18n/index.ts` wie oben (mit `app`); `I18nProvider.tsx`, `locale.ts`, `translate.ts`, eigene LocaleContexts und `/locales`-Abrufe löschen, Importe auf `./i18n` umstellen. Framework-Komponenten mit `locale: 'de' | 'en'` bekommen `getBaseLocale()` bzw. `baseLocale`.
 3. Eigenen Sprachknopf durch `VeitLocaleSwitch` ersetzen, Schlüssel wie `switchLocale` und die allgemeinen Fehlertexte (`errInternal`, `errOffline`, `errServerUnavailable`, `errValidation`, `errValidationFields`, `errNotFound`, `errRateLimited`) aus den Katalogen löschen.
 4. `errors.ts` auf `errorTexts({ codes, fields })` umstellen.
@@ -126,4 +120,4 @@ export const { I18nProvider, useI18n, tr, trFormat } = createVeitI18n({ app: 'pl
 
 ## Tests
 
-`pnpm test` (vitest, jsdom): Abbildung von Sprachangaben, Start-Reihenfolge, alte Keys, Kontosprache vor Browser-Wahl, Wahl im Tab vor Konto, `onChange`, `accountLocale`, Fehlertexte; Textdienst: Sprache beim ersten Rendern, Cache ohne Ladeanzeige, Ladeanzeige ohne Cache, Timeout → Englisch, ETag/304, neue Version, Rückfallkette, nie Schlüssel, `flattenVeitCatalog`, Typen.
+`pnpm test` (vitest, jsdom): Abbildung von Sprachangaben, Start-Reihenfolge, Kontosprache vor Browser-Wahl, Wahl im Tab vor Konto, `onChange`, `accountLocale`, Fehlertexte; Textdienst: Sprache beim ersten Rendern, Cache ohne Ladeanzeige, Ladeanzeige ohne Cache, Timeout → Englisch, ETag/304, neue Version, Rückfallkette, nie Schlüssel, `flattenVeitCatalog`, Typen.

@@ -16,7 +16,8 @@ export function veitUi({ themeColors }) {
   return {
     name: 'veit-ui',
     config: (_config, { mode }) => ({
-      define: { __DEV__: JSON.stringify(mode !== 'production') },
+      // Beides setzt Metro in der App selbst; `global` brauchen die Animationen von react-native-web.
+      define: { __DEV__: JSON.stringify(mode !== 'production'), global: 'globalThis' },
       resolve: {
         alias: [{ find: /^react-native$/, replacement: 'react-native-web' }],
         extensions: ['.web.tsx', '.web.ts', '.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],

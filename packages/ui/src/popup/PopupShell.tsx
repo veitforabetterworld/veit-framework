@@ -1,9 +1,10 @@
 import { ArrowLeft, X } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VeitIconButton } from '../controls/VeitButton.js';
 import { SPACE } from '../core/theme.js';
+import { VeitScroll } from '../core/VeitScroll.js';
 import { useVeitBack } from '../core/useVeitBack';
 import { VeitText } from '../core/VeitText.js';
 import { useVeitTexts, useVeitTheme } from '../core/VeitUiProvider.js';
@@ -186,9 +187,9 @@ export function PopupShell({ open, onClose, title, description, onBack, busy = f
             {ownScroll ? (
               <View style={{ flexShrink: 1 }}>{children}</View>
             ) : (
-              <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={menu ? { paddingVertical: SPACE[1] } : { ...pad, paddingTop: SPACE[1], gap: SPACE[4] }}>
+              <VeitScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={menu ? { paddingVertical: SPACE[1] } : { ...pad, paddingTop: SPACE[1], gap: SPACE[4] }}>
                 {children}
-              </ScrollView>
+              </VeitScroll>
             )}
             {footer ? <View style={{ ...pad, borderTopWidth: 1, borderColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE[2] }}>{footer}</View> : null}
           </Animated.View>

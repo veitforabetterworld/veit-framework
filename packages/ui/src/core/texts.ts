@@ -19,7 +19,10 @@ export type VeitUiTexts = {
   copied: string;
   copyFailed: string;
   share: string;
-  loadMore: string;
+  hexColor: string;
+  move: string;
+  moveUp: string;
+  moveDown: string;
   unsavedTitle: string;
   unsavedMessage: string;
   unsavedKeep: string;
@@ -51,7 +54,10 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     copied: 'Kopiert',
     copyFailed: 'Kopieren ging nicht.',
     share: 'Teilen',
-    loadMore: 'Mehr laden',
+    hexColor: 'Eigene Farbe',
+    move: 'Verschieben',
+    moveUp: 'Nach oben',
+    moveDown: 'Nach unten',
     unsavedTitle: 'Änderungen verwerfen?',
     unsavedMessage: 'Du hast ungespeicherte Änderungen.',
     unsavedKeep: 'Weiter bearbeiten',
@@ -81,7 +87,10 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     copied: 'Copied',
     copyFailed: 'Copying did not work.',
     share: 'Share',
-    loadMore: 'Load more',
+    hexColor: 'Custom colour',
+    move: 'Move',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
     unsavedTitle: 'Discard changes?',
     unsavedMessage: 'You have unsaved changes.',
     unsavedKeep: 'Keep editing',

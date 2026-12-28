@@ -1,4 +1,4 @@
-import { buildTagChildrenMap, tagsDepthFirstOrder, tagTreeMoveUnchanged, type FieldTag } from './tree.js';
+import { buildTagChildrenMap, tagsDepthFirstOrder, type FieldTag } from './tree.js';
 
 export type NestedFieldTagMutations = {
   createTag: (input: {
@@ -71,8 +71,7 @@ export async function saveNestedFieldTagTree(
     for (const tag of siblings) {
       const orig = baselineById.get(tag.id);
       if (!orig) continue;
-      const plan = { tagId: tag.id, parentId, orderedSiblingIds };
-      if (!tagTreeMoveUnchanged(orig, plan, byParent)) {
+      if ((orig.parent_id ?? null) !== parentId) {
         await mutations.moveTag(tag.id, parentId);
         await Promise.all(
           orderedSiblingIds.map((id, sort_order) => mutations.patchTag(id, { sort_order })),

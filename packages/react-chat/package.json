@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Chat building blocks: transcript that sticks to the end, messages, tool calls, typing indicator, composer.",
+  "description": "Chat: Verlauf, der am Ende bleibt, Nachrichten, Werkzeugaufrufe, Eingabe.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -16,18 +16,19 @@
     "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
   },
   "peerDependencies": {
-    "@veit/react-controls": "workspace:*",
-    "lucide-react": ">=0.400.0",
-    "react": ">=18"
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88",
+    "react-native-safe-area-context": ">=5"
   },
   "devDependencies": {
-    "@types/node": "^22.10.5",
     "@types/react": "^19.0.2",
-    "@types/react-dom": "^19.0.2",
-    "@veit/react-controls": "workspace:*",
-    "lucide-react": "^0.454.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "typescript": "^5.7.2"
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "typescript": "^5.7.2",
+    "react-native-safe-area-context": "~5.11.1"
   }
 }

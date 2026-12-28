@@ -5,9 +5,7 @@ import {
   TAG_GOLDEN_ANGLE_DEG,
   buildTagChildrenMap,
   buildTagPickerOptions,
-  canMoveTagToParent,
   expandFilterTagIds,
-  planTagTreeMove,
   sortFields,
   tagColorHexForIndex,
   tagsDepthFirstOrder,
@@ -82,11 +80,6 @@ describe('@veit/field-tags tree', () => {
     assert.match(options.find((o) => o.id === 2)?.path ?? '', /A › B/);
   });
 
-  it('rejects moving a tag under its descendant', () => {
-    assert.equal(canMoveTagToParent(tags, 1, 2), false);
-    assert.equal(canMoveTagToParent(tags, 2, 3), true);
-  });
-
   it('expands filter ids to descendants', () => {
     assert.deepEqual(expandFilterTagIds([1], tags).sort(), [1, 2, 3]);
   });
@@ -110,12 +103,6 @@ describe('@veit/field-tags tree', () => {
     assert.equal(tagIdFromTableColumnFilter('42'), 42);
     assert.deepEqual(setTableColumnTagFilter({}, 'col', 5), { col: '5' });
     assert.deepEqual(setTableColumnTagFilter({ col: '5' }, 'col', null), {});
-  });
-
-  it('plans tree moves onto parent zones', () => {
-    const byParent = buildTagChildrenMap(tags);
-    const plan = planTagTreeMove('tag-4', 'tag-parent-1', tags, byParent);
-    assert.deepEqual(plan, { tagId: 4, parentId: 1, orderedSiblingIds: [2, 3, 4] });
   });
 
   it('orders tags depth-first (parents before children)', () => {

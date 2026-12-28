@@ -5,25 +5,14 @@ export {
   tagColorHexForIndex,
 } from './colors.js';
 export {
-  TAG_PARENT_ROOT_ZONE,
-  TAG_PARENT_ZONE_PREFIX,
-  TAG_SORT_PREFIX,
   buildTagChildrenMap,
   buildTagColorIndexMap,
   buildTagPickerOptions,
-  canMoveTagToParent,
   expandFilterTagIds,
-  isTagDescendant,
-  parseTagParentZoneId,
-  parseTagSortId,
-  planTagTreeMove,
   recordTagsByField,
   sortFields,
   tagIdsMatchingSearch,
-  tagParentZoneId,
   tagPickerOptionsById,
-  tagSortId,
-  tagTreeMoveUnchanged,
   tagsById,
   tagsDepthFirstOrder,
   tagsForField,
@@ -32,7 +21,6 @@ export {
   type FieldDef,
   type FieldTag,
   type TagPickerOption,
-  type TagTreeMovePlan,
 } from './tree.js';
 export { saveNestedFieldTagTree, type NestedFieldTagMutations } from './save.js';
 export {

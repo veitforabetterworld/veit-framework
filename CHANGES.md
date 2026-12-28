@@ -2,8 +2,8 @@
 
 ## Oberfläche in React Native (`@veit/ui`), Altbestand entfernt
 
-Eine Oberfläche für Webseite und Android-App. `@veit/ui` ersetzt Schritt für Schritt `@veit/react-controls`,
-`@veit/react-dialog` und die übrigen `react-*`-Pakete; die alten Pakete werden dabei entfernt, nicht weitergeführt. Webseiten
+Eine Oberfläche für Webseite und Android-App. `@veit/ui` ersetzt `@veit/react-controls`,
+`@veit/react-dialog` und `@veit/react-dnd`, die übrigen `react-*`-Pakete bauen darauf auf ([docs/ui.md](docs/ui.md)). Webseiten
 binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist dort `react-native-web`). Farben kommen als
 `brand` an `VeitUiProvider` statt aus CSS.
 
@@ -48,6 +48,16 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - `@veit/react-web-push`: ein Weg für Browser und App. `VeitWebPushSection` → `VeitPushPanel`, `ensureVeitWebPush` →
   `ensureVeitPush` (liefert den Hinderungsgrund oder `null`), `useVeitWebPushOpen` → `useVeitPushOpen`,
   `createRestWebPushClient` → `createRestPushClient(baseUrl)`, neu `stopVeitPush` fürs Abmelden.
+- `@veit/react-controls`, `@veit/react-dialog`, `@veit/react-dnd` entfallen. Sortierlisten und Boards → `VeitSortableList`
+  (Gruppen über `depth`), `useVeitCanvasGestures` → `VeitCanvas`. Wischen und langes Drücken als eigene Hooks sind weg.
+- `@veit/react-chat`: Texte und Sprache kommen aus der Umgebung. `VeitChatComposer` immer mit `value` und `onChangeText`,
+  `hasAttachment` → `attached`; `VeitChatEmpty` → `VeitEmptyState`; Kinder des Verlaufs brauchen einen `key`.
+- `@veit/react-field-tags`: `VeitFieldTagBadge`/`RecordBadges` → `VeitTagBadge`/`VeitTagBadges`, `VeitFieldTagPicker` →
+  `VeitTagPicker`, die Editoren → `VeitTagsEditor`. Helfer wie `buildTagTree` nur noch aus `@veit/field-tags`. Feld-Editor
+  und Filterleiste nutzt nur Plenivo und übernimmt sie bei der Umstellung.
+- `@veit/field-tags`: die Hilfen für dnd-kit (`tagTreeMoveUnchanged` und andere) sind weg.
+- Skripte für CSS, TWA und die alten Popups sind weg: `no-custom-css`, `check-theme-colors`, `check-theme-logic`,
+  `check-popups`, `check-react-singleton`, `sync-twa-theme`, `sync-android-web-manifest`.
 - `@veit/react-auth-group`, `@veit/react-address` entfallen; nur Plenivo nutzt sie und übernimmt sie bei der Umstellung.
 - Apps importieren als Erstes `expo-sqlite/localStorage/install`; darauf bauen Sprache, Darstellung und Anmeldung.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
@@ -479,7 +489,7 @@ Nicht brechend.
   `fetchVeitGroupContent(baseUrl, path, apiKey, groupId, sub, locale)` (5 s, Fehler → leere Liste + `error`), für
   Dienste `registerFastifyVeitGroupsContent(app, { apiKey, path?, list })` in `@veit/groups/fastify` sowie
   `veitGroupsBearerMatches`, `veitGroupsContentLocale`, `parseVeitGroupContent`. Siehe
-  [docs/components/gruppen.md](docs/components/gruppen.md).
+  [docs/gruppen.md](docs/gruppen.md).
 
 ## Konto: Gruppen in ZITADEL
 
@@ -505,7 +515,7 @@ Nicht brechend (neue Pakete, zusätzliche Exporte und ein zusätzliches Argument
   Projektion ohne DB-Bindung (`VeitGroupsProjectionStore`, `veitSyncUserGroups`, `veitApplyGroupsWebhook`). Siehe
   [packages/groups/README.md](packages/groups/README.md).
 - Neu `@veit/react-groups`: `VeitGroupBadge`, `VeitGroupPicker`, `VeitShareTarget` (Privat oder Heimatgruppe + weitere
-  Gruppen), Texte `veitGroupsTexts`. Siehe [docs/components/gruppen.md](docs/components/gruppen.md). Hosts tragen das
+  Gruppen), Texte `veitGroupsTexts`. Siehe [docs/gruppen.md](docs/gruppen.md). Hosts tragen das
   Paket in `@source` ein und nehmen `@veit/groups` in `build:deps` auf.
 - `@veit/oidc-client`: neu `rolesByOrg(claims, claim?)` → `{ <orgId>: string[] }`; `onLogin` bekommt als viertes
   Argument `{ roles, rolesByOrg }`. `rolesOf` unverändert.

@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
-  dismissPopupEntry,
-  isTopPopupEntry,
   openPopupEntry,
   popupHistoryKey,
-  veitPopupHistorySettled,
+  popupHistorySettled,
   removePopupEntry,
   resetPopupHistoryForTests,
   type PopupHistoryEntry,
@@ -15,11 +13,22 @@ type State = Record<string, unknown> | null;
 
 /** Verlauf wie im Browser: `go` springt später und meldet sich mit `popstate`. */
 function fakeHistory() {
-  const entries: State[] = [{ idx: 0 }];
+  const entries: State[] = [{ id: 0 }];
   const urls = ['/seite'];
   let at = 0;
   const listeners: ((event: unknown) => void)[] = [];
   const router: number[] = [];
+  /** So springt die Person selbst; `history.go` ruft nur der Router. */
+  function jump(delta: number) {
+    setTimeout(() => {
+      const to = at + delta;
+      if (to < 0 || to >= entries.length || delta === 0) return;
+      at = to;
+      let stopped = false;
+      for (const listener of listeners) listener({ stopImmediatePropagation: () => (stopped = true) });
+      if (!stopped) router.push(at);
+    }, 1);
+  }
   const history = {
     get state() {
       return entries[at] ?? null;
@@ -33,16 +42,7 @@ function fakeHistory() {
       entries[at] = next;
       if (url != null) urls[at] = url;
     },
-    go(delta: number) {
-      setTimeout(() => {
-        const to = at + delta;
-        if (to < 0 || to >= entries.length || delta === 0) return;
-        at = to;
-        let stopped = false;
-        for (const listener of listeners) listener({ stopImmediatePropagation: () => (stopped = true) });
-        if (!stopped) router.push(at);
-      }, 1);
-    },
+    go: jump,
   };
   (globalThis as { window?: unknown }).window = {
     history,
@@ -58,25 +58,26 @@ function fakeHistory() {
     entries,
     router,
     url: () => urls[at],
-    replace: (url: string) => history.replaceState({ idx: history.state?.idx }, '', url),
+    replace: (url: string) => history.replaceState({ id: history.state?.id }, '', url),
     at: () => at,
     settle,
     back: async (steps = 1) => {
-      history.go(-steps);
+      jump(-steps);
       await settle();
     },
     forward: async () => {
-      history.go(1);
+      jump(1);
       await settle();
     },
-    navigate: () => history.pushState({ idx: 9 }),
+    navigate: (id = 9) => history.pushState({ id }),
+    go: (delta: number) => history.go(delta),
     navigateWith: (extra: Record<string, unknown>) => history.pushState({ ...(history.state ?? {}), ...extra }),
   };
 }
 
 let closed: string[];
 function entry(id: string, extra: Partial<PopupHistoryEntry> = {}): PopupHistoryEntry {
-  return { key: popupHistoryKey(id), url: false, close: () => closed.push(id), ...extra };
+  return { key: popupHistoryKey(id), onBack: () => void closed.push(id), ...extra };
 }
 
 describe('popupHistory', () => {
@@ -114,17 +115,6 @@ describe('popupHistory', () => {
     openPopupEntry(entry('b'));
     await h.back(2);
     assert.deepEqual(closed, ['b', 'a']);
-  });
-
-  it('dismiss schließt samt allem darüber und lässt keinen Eintrag zurück', async () => {
-    const h = fakeHistory();
-    const a = entry('a');
-    openPopupEntry(a);
-    openPopupEntry(entry('b'));
-    dismissPopupEntry(a);
-    await h.settle();
-    assert.deepEqual(closed, ['b', 'a']);
-    assert.equal(h.at(), 0);
   });
 
   it('schließt die App selbst, baut der Verlauf still mit ab', async () => {
@@ -165,7 +155,6 @@ describe('popupHistory', () => {
     openPopupEntry(b);
     await h.settle();
     assert.deepEqual(closed, []);
-    assert.equal(isTopPopupEntry(b), true);
     await h.back();
     assert.deepEqual(closed, ['b']);
     assert.equal(h.at(), 0);
@@ -174,16 +163,15 @@ describe('popupHistory', () => {
   it('ungespeicherte Änderungen halten Zurück auf, ohne dass der Router es merkt', async () => {
     const h = fakeHistory();
     let asked = 0;
-    const a = entry('a', { guard: () => (asked += 1) > 0 });
+    const a = entry('a', { onBack: () => (asked += 1) === 0 });
     openPopupEntry(a);
     await h.back();
     assert.equal(asked, 1);
     assert.deepEqual(closed, []);
     assert.equal(h.at(), 1);
     assert.deepEqual(h.router, []);
-    dismissPopupEntry(a);
+    removePopupEntry(a);
     await h.settle();
-    assert.deepEqual(closed, ['a']);
     assert.equal(h.at(), 0);
   });
 
@@ -191,18 +179,17 @@ describe('popupHistory', () => {
     const h = fakeHistory();
     const prompt = entry('frage');
     const a = entry('a', {
-      guard: () => {
+      onBack: () => {
         openPopupEntry(prompt);
-        return true;
+        return false;
       },
     });
     openPopupEntry(a);
     await h.back();
-    assert.equal(isTopPopupEntry(prompt), true);
     assert.equal(h.at(), 2);
-    dismissPopupEntry(a);
+    removePopupEntry(prompt);
+    removePopupEntry(a);
     await h.settle();
-    assert.deepEqual(closed, ['frage', 'a']);
     assert.equal(h.at(), 0);
   });
 
@@ -211,9 +198,8 @@ describe('popupHistory', () => {
     const a = entry('a');
     openPopupEntry(a);
     h.navigate();
-    dismissPopupEntry(a);
+    removePopupEntry(a);
     await h.settle();
-    assert.deepEqual(closed, ['a']);
     assert.equal(h.at(), 2);
   });
 
@@ -264,40 +250,45 @@ describe('popupHistory', () => {
     assert.equal(h.url(), '/seite?q=2');
   });
 
-  it('ein Sprung auf eine andere Seite übernimmt die ersetzte Adresse nicht', async () => {
+  it('eine Seite darüber lässt Panels der unteren offen, der Router springt über alle Einträge dazwischen', async () => {
     const h = fakeHistory();
+    openPopupEntry(entry('panel'));
     h.navigate();
-    openPopupEntry(entry('filter'));
-    h.replace('/seite?q=1');
-    await h.back(2);
-    assert.deepEqual(closed, ['filter']);
-    assert.equal(h.url(), '/seite');
-  });
-
-  it('Popup mit Adresse: Zurück zu einem anderen Datensatz lässt es offen, Zurück zur Liste schließt es', async () => {
-    const h = fakeHistory();
-    h.navigateWith({ id: 1 });
-    const card = entry('karte', { url: true });
-    openPopupEntry(card);
+    openPopupEntry(entry('a'));
+    openPopupEntry(entry('b'));
+    assert.equal(h.at(), 4);
+    h.go(-1);
+    await h.settle();
     assert.equal(h.at(), 1);
-    h.navigateWith({ id: 2 });
-    await h.back();
     assert.deepEqual(closed, []);
     await h.back();
-    assert.deepEqual(closed, ['karte']);
-    assert.equal(h.at(), 0);
+    assert.deepEqual(closed, ['panel']);
+    await popupHistorySettled();
   });
 
-  it('Popup mit Adresse liegt unter dem, was darüber offen ist', async () => {
+  it('schließt beim Zurück der Router-Seite ihr Panel mit, bleibt das der unteren offen', async () => {
     const h = fakeHistory();
-    h.navigateWith({ id: 1 });
-    const card = entry('karte', { url: true });
-    openPopupEntry(card);
-    openPopupEntry(entry('wahl'));
-    dismissPopupEntry(card);
+    openPopupEntry(entry('unten'));
+    h.navigate();
+    const oben = entry('oben');
+    openPopupEntry(oben);
+    removePopupEntry(oben);
+    await Promise.resolve();
+    h.go(-1);
     await h.settle();
-    assert.deepEqual(closed, ['wahl', 'karte']);
+    assert.equal(h.at(), 1);
+    assert.deepEqual(closed, []);
+    assert.deepEqual(h.router, [1]);
+  });
+
+  it('der Router springt über mehrere Seiten samt ihren Panels', async () => {
+    const h = fakeHistory();
+    h.navigate(1);
+    openPopupEntry(entry('panel'));
+    h.navigate(2);
+    openPopupEntry(entry('b'));
+    h.go(-2);
+    await h.settle();
     assert.equal(h.at(), 0);
-    await veitPopupHistorySettled();
   });
 });

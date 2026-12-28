@@ -11,13 +11,7 @@ import { veitUi } from '@veit/ui/vite';
 export default defineConfig({ plugins: [react(), veitUi({ themeColors: { light: '#faf8f5', dark: '#1b1e21' } })] });
 ```
 
-```tsx
-<VeitAuthProvider>
-  <I18nProvider>
-    <VeitUiProvider brand={brand} locale={locale}>…</VeitUiProvider>
-  </I18nProvider>
-</VeitAuthProvider>
-```
+Start, Seiten und Anmeldung kommen aus `@veit/app` ([app.md](app.md)), das auch `VeitUiProvider` einsetzt.
 
 `brand` nennt je Darstellung nur die abweichenden Farben, dazu `radius` und `fontFamily`. Farbwerte stehen nirgends sonst:
 Bausteine nehmen `tone` oder lesen `useVeitTheme().colors`. Abstände kommen aus `SPACE`.
@@ -110,5 +104,6 @@ const content = useMemo(() => [...shapes, location.content, draw.content], [shap
 - `VeitMapPrint` druckt den Ausschnitt mit denselben Inhalten, `VeitMapExport` gibt KML, GPX und GeoJSON aus. Im Browser
   öffnet Drucken den Druckdialog, die App erzeugt ein PDF zum Teilen.
 - Die App zeichnet mit MapLibre Native, weit draußen mit einem Globus in einer WebView. Dessen Seite baut
-  `veit-map-globe`; das Skript läuft vor `expo start` und `expo prebuild`. Gelände gibt es nur im Browser.
+  `veit-map-globe`; das Skript läuft vor `expo start` und `veit-android-prebuild`. In `app.config.ts` gehört
+  `plugins: [...veitMapPlugins]` aus `@veit/react-map/expo`. Gelände gibt es nur im Browser.
 - Nur für die 3D-Welt: `useVeitWebMap()` liefert in Kindern der Karte die MapLibre-Instanz, in der App `null`.

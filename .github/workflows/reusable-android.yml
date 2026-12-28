@@ -1,0 +1,107 @@
+# Signierte Android-App (APK und AAB) eines Projekts auf @veit/app. Aufruf im Projekt:
+#
+#   on:
+#     workflow_dispatch:
+#     push:
+#       tags: ['android-v*']
+#   jobs:
+#     android:
+#       uses: veitforabetterworld/veit-framework/.github/workflows/reusable-android.yml@development
+#       with:
+#         deps-command: pnpm build:deps
+#       secrets: inherit
+#
+# Läuft auf GitHub-gehosteten Runnern, nicht auf dem Pi: aapt2, NDK und CMake gibt es nicht für linux-arm64, und Gradle
+# braucht mit React Native 6–8 GB RAM. Prüfungen (Typen, Tests) laufen in reusable-ci.yml.
+#
+# Secrets des Projekts: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD und für
+# Mitteilungen GOOGLE_SERVICES_JSON (Firebase). Variable: VEIT_SSO_CLIENT_ID (Client der App im zentralen Konto).
+name: Reusable Android
+
+on:
+  workflow_call:
+    inputs:
+      app-dir:
+        type: string
+        default: apps/app
+      node-version:
+        type: string
+        default: '22'
+      deps-command:
+        description: 'Baut die Framework-Pakete (z. B. pnpm build:deps)'
+        type: string
+        default: ''
+      fcm:
+        description: 'Mitteilungen über Firebase; aus = ohne Google-Dienste'
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VEIT_SSO_CLIENT_ID: ${{ vars.VEIT_SSO_CLIENT_ID }}
+      VEIT_VERSION_CODE: ${{ github.run_number }}
+      VEIT_FCM: ${{ inputs.fcm && '1' || '0' }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.app-dir }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Angaben prüfen
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$VEIT_SSO_CLIENT_ID" || { echo "Variable VEIT_SSO_CLIENT_ID fehlt"; exit 1; }
+          test -n "$KEYSTORE_BASE64" || { echo "Secret ANDROID_KEYSTORE_BASE64 fehlt"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          echo "VEIT_KEYSTORE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+          if [ "$VEIT_FCM" = 1 ]; then
+            test -n "$GOOGLE_SERVICES_JSON" || { echo "Secret GOOGLE_SERVICES_JSON fehlt"; exit 1; }
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+          fi
+      - name: Installieren
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+      - name: Framework bauen
+        if: inputs.deps-command != ''
+        working-directory: .
+        run: ${{ inputs.deps-command }}
+      - name: Android-Projekt erzeugen
+        run: pnpm run prebuild
+      - name: APK und AAB bauen
+        working-directory: ${{ inputs.app-dir }}/android
+        env:
+          VEIT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VEIT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VEIT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Signatur prüfen
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-android-${{ github.run_number }}
+          path: |
+            ${{ inputs.app-dir }}/android/app/build/outputs/apk/release/*.apk
+            ${{ inputs.app-dir }}/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Aufräumen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore" google-services.json

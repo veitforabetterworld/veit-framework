@@ -43,7 +43,7 @@ export type FastifyOidcOptions = {
    * every account. Without one the browser goes to `deniedPath`.
    */
   requiredRoles?: readonly string[];
-  /** Page for a refused login, gets `?sso_error=<code>`; default `/`. */
+  /** Page for a refused login, gets `?sso_error=<code>`; default `/anmelden`, the sign-in page of `@veit/app`. */
   deniedPath?: string;
   /** Extra scopes, e.g. `urn:zitadel:iam:user:resourceowner`. */
   scopes?: readonly string[];
@@ -149,7 +149,7 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
   const prefix = (options.prefix ?? '').replace(/\/$/, '');
   const p = (path: string) => `${prefix}${path}`;
   const pendingCookie = 'veit_sso_pending';
-  const deniedPath = options.deniedPath ?? '/';
+  const deniedPath = options.deniedPath ?? '/anmelden';
   const roleClaim = options.roleClaim ?? ROLE_CLAIM;
   const adminRole = options.adminRole ?? 'admin';
   const key = Buffer.from(hkdfSync('sha256', options.clientSecret, Buffer.alloc(0), 'veit-oidc-pending-v1', 32));

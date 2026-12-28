@@ -12,16 +12,24 @@ const bootSource = () => readFileSync(new URL(`./boot/${BOOT_FILE}`, import.meta
  * @param {import('./vite.d.ts').VeitUiPluginOptions} options
  */
 export function veitUi({ themeColors }) {
+  // Pakete für React Native holen auch Namen, die es nur auf Android gibt; fehlende Exporte eigener Dateien meldet tsc.
+  const rolldownOptions = { shimMissingExports: true };
   let base = '/';
   return {
     name: 'veit-ui',
     config: (_config, { mode }) => ({
       // Beides setzt Metro in der App selbst; `global` brauchen die Animationen von react-native-web.
       define: { __DEV__: JSON.stringify(mode !== 'production'), global: 'globalThis' },
+      build: { rolldownOptions },
+      optimizeDeps: { rolldownOptions },
       resolve: {
-        alias: [{ find: /^react-native$/, replacement: 'react-native-web' }],
+        alias: [
+          { find: /^react-native$/, replacement: 'react-native-web' },
+          // react-native-svg nennt das Paket nicht als Abhängigkeit, pnpm findet es deshalb nicht.
+          { find: '@react-native/assets-registry/registry', replacement: 'react-native-web/dist/modules/AssetRegistry' },
+        ],
         extensions: ['.web.tsx', '.web.ts', '.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
-        dedupe: ['react', 'react-dom', 'react-native-web', 'react-native-svg', 'lucide-react-native', 'react-native-safe-area-context'],
+        dedupe: ['react', 'react-dom', 'react-native-web', 'react-native-svg', 'lucide-react-native', 'react-native-safe-area-context', 'react-native-screens', '@react-navigation/native'],
       },
     }),
     configResolved(config) {

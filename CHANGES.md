@@ -32,8 +32,11 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - `@veit/react-admin`: `VeitAdminLayout` → `VeitAdminArea({ tabs, value, onChange, onHome })` ohne Router,
   `VeitAdminUsersPage` → `VeitAdminUsers({ client, details })` (Liste mit Suche statt Tabelle), `VeitAdminSettingsPage` →
   `VeitAdminSettings`. Fehlertexte kommen aus `@veit/react-auth`.
-- `@veit/react-navigation`, `@veit/react-dialog-router` entfallen: Apps navigieren mit React Navigation, Popups schließen
-  mit der Zurück-Taste von selbst.
+- `@veit/react-navigation`, `@veit/react-dialog-router` und React Router entfallen. Neu `@veit/app`: `createVeitApp({ pages,
+  … })` ist der ganze Rahmen für Webseite und Android-App, `veitNavigate(path)` und `useVeitPage()` ersetzen `navigate`,
+  `useParams` und `useSearchParams` ([docs/app.md](docs/app.md)). Popups schließen mit der Zurück-Taste von selbst.
+- `@veit/oidc-client`: `deniedPath` ist ohne Angabe `/anmelden`, die Anmeldeseite von `@veit/app`.
+- Neuer Workflow `reusable-android.yml` baut und signiert die Android-App jedes Projekts; Umgebung einheitlich `VEIT_*`.
 - `@veit/react-api-keys`: `VeitApiKeysSection` → `VeitApiKeysPanel({ client, permissions, resources, resourceNoun })`,
   `resourceMode="single"` → `single`; `createRestApiKeysClient(baseUrl)`.
 - `@veit/react-invite` → `@veit/react-share-link`: `VeitShareableLinkActions` → `VeitShareLink({ label, url, hint })`.
@@ -69,7 +72,7 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - Skripte für CSS, TWA und die alten Popups sind weg: `no-custom-css`, `check-theme-colors`, `check-theme-logic`,
   `check-popups`, `check-react-singleton`, `sync-twa-theme`, `sync-android-web-manifest`.
 - `@veit/react-auth-group`, `@veit/react-address` entfallen; nur Plenivo nutzt sie und übernimmt sie bei der Umstellung.
-- Apps importieren als Erstes `expo-sqlite/localStorage/install`; darauf bauen Sprache, Darstellung und Anmeldung.
+- Der Einstieg einer App importiert als Erstes `@veit/app`.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
 - `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.
 - `@veit/auth-server` führt keine eigenen Konten mehr. Weg sind Registrieren, E-Mail-Bestätigung, Zurücksetzen und Ändern

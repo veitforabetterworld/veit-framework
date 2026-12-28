@@ -85,6 +85,8 @@ jobs:
         run: |
           cat > pnpm-workspace.yaml <<'EOF'
           packages:
+            - packages/app
+            - packages/app-icons
             - packages/field-tags
             - packages/groups
             - packages/intl

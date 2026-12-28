@@ -8,7 +8,7 @@ Stand 2026-12-04. Konten liegen zentral in ZITADEL auf `account.plenivo.de`. Anm
 |---|---|
 | `@veit/oidc-client` | `registerFastifyOidc`: `/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/backchannel-logout` |
 | `@veit/auth-server` | Konto und Sitzung der App: `signInWithIdp`, `logoutFromIdp`; mit `localLogin` dazu die Anmeldung mit Passwort ohne zentrales Konto |
-| `@veit/react-auth` | `createOidcAuthClient`, `veitSsoRoutes` (`VeitSsoLoginPage`, `VeitSsoAccountRedirect`), `useVeitSsoLoginHref`/`VeitSsoLoginLink`, `ProtectedRoute external` |
+| `@veit/react-auth` | `createVeitAuth`, `VeitSignInScreen`, `VeitSignInButtons`, `VeitSignedIn` |
 | `@veit/react-account` | `VeitSsoAccountSettings`: wer angemeldet ist, Link „Konto verwalten“, Abschnitte der App, Sitzungen dieser App |
 | `@veit/zitadel` | Client für veit-konto, die Kontoübernahme und Hosts mit Organisationen |
 
@@ -36,38 +36,20 @@ if (sso) registerFastifyOidc(app, {
   redirectUri: `https://${process.env.DOMAIN}/v1/auth/callback`,
   postLogoutRedirectUri: `https://${process.env.DOMAIN}/`,
   requiredRoles: ['user'],                    // weglassen bei offenen Diensten
-  deniedPath: '/anmelden',
 });
 ```
 
-## Im Web: überall dieselbe Anmeldung
+## In der Oberfläche: überall dieselbe Anmeldung
 
-Keine App hat eine eigene Login-Seite. Alles kommt aus `@veit/react-auth`:
+Die Anmeldung steckt in `createVeitAuth` (`@veit/react-auth`) und im Rahmen `@veit/app` ([app.md](app.md)); keine App baut
+eine eigene.
 
-```tsx
-export const API_BASE = '/api/v1';
-export const LOGIN_URL = `${API_BASE}/auth/login`;          // Server-Route von @veit/oidc-client
-export const ACCOUNT_URL = import.meta.env.VITE_ACCOUNT_URL || 'https://account.plenivo.de/konto';
-export const authClient = createOidcAuthClient<User>(API_BASE);
-
-<Routes>
-  <Route path="/" element={<Home />} />
-  {veitSsoRoutes({ loginUrl: LOGIN_URL, accountUrl: ACCOUNT_URL, useT: useAuthT })}
-</Routes>
-
-<ProtectedRoute loginPath={LOGIN_URL} external>…</ProtectedRoute>   // ohne Sitzung direkt zum Konto
-<VeitSsoLoginLink loginUrl={LOGIN_URL}>Anmelden</VeitSsoLoginLink>  // im Header: …/auth/login?next=<diese Seite>
-authClient.logout()  /  useAuth().logout()                          // zentraler Logout
-```
-
-- **Anmelden** (Header, Buttons): `VeitSsoLoginLink` oder `useVeitSsoLoginHref(LOGIN_URL, next?)` zeigen direkt auf `LOGIN_URL?next=<aktuelle Seite>`. Kein Umweg über eine Seite der App.
-- **`veitSsoRoutes`** liefert die `<Route>`-Elemente für die alten Pfade; react-router (v6, v7) nimmt das Array in `<Routes>` wie einzelne Routen.
-  - `/anmelden`: `VeitSsoLoginPage`, ganze Seite ohne App-Rahmen (`AppShell variant="center"`). Ohne `?sso_error=` geht sie sofort weiter zu `LOGIN_URL?next=…`; mit Fehler zeigt sie ihn, „Erneut anmelden“ und „Zur Startseite“. Das ist auch der `deniedPath` von `registerFastifyOidc`.
-  - `/registrieren`: Registrierung beim Konto (`prompt=create`, `?next=` bleibt). Wer schon angemeldet ist, landet auf `next` in der App.
-  - `/passwort-vergessen`, `/passwort-neu`, `/e-mail-bestaetigen`: ins zentrale Konto.
-  - `paths: { login, register, account }` fügt Aliase hinzu, z. B. englische Pfade (`login: ['/login']`). Die Standardpfade stehen in `VEIT_SSO_DEFAULT_PATHS`.
-  - Texte: `t` (z. B. `veitAuthT(locale)`) oder `useT`, ein Hook, der in den Seiten läuft (für Apps, deren Sprache in einem Kontext unterhalb von `<Routes>` liegt). Ohne beides nach `<html lang>`.
-- Die Kontoseite ist `VeitSsoAccountSettings` mit `manageUrl={ACCOUNT_URL}`. Registrieren, Passwort vergessen und E-Mail bestätigen gibt es in der App nicht.
+- Knöpfe auf der Startseite: `VeitSignInButtons`. Sie führen im Browser zu `/auth/login?next=…`, in der App in den
+  System-Browser.
+- `/anmelden` ist die Anmeldeseite und zugleich `deniedPath` von `registerFastifyOidc`: Im Browser geht sie sofort weiter
+  zum Konto, nach einer Ablehnung (`?sso_error=`) bleibt sie stehen und sagt warum.
+- `useAuth().signOut()` meldet auch im Konto ab. Passwort, E-Mail und Registrierung gibt es nur im Konto.
+- Kontoseite der App: `VeitAccountPage({ client, manageUrl })`.
 
 **Rollen mit Organisation:** `rolesOf(claims)` liefert wie bisher nur die Rollennamen. `rolesByOrg(claims, claim?)` behält die Organisation (`{ <orgId>: ['admin', 'member'] }`); `onLogin(user, claims, req, login)` bekommt beides als `login.roles` und `login.rolesByOrg`. Gruppen (eine Gruppe ist im Konto eine ZITADEL-Organisation) liest ein Dienst trotzdem über die Konto-API (`@veit/groups`), weil Tokens nur den Stand beim Login tragen ([gruppen.md](gruppen.md)).
 
@@ -80,7 +62,7 @@ oder Microsoft: zentrale Anmeldung, je App eine eigene Sitzung).
 
 1. veit-konto setzt beim Anmelden einen Hinweis `veit_sso_hint=1` für die Elterndomain (`Domain=plenivo.de`,
    `SSO_HINT_DOMAIN`), ohne Geheimnis; beim Abmelden ist er weg.
-2. Findet `createOidcAuthClient` keine Sitzung und sieht den Hinweis, geht die Seite einmal je Browsersitzung (Cookie
+2. Findet `createVeitAuth` keine Sitzung und sieht den Hinweis, geht die Seite einmal je Browsersitzung (Cookie
    `veit_sso_checked`) zu `/auth/login?prompt=none&next=<diese Seite>`.
 3. Ist man im Konto angemeldet, kommt man angemeldet zurück; sonst führt `@veit/oidc-client` ohne Fehlerseite zurück
    nach `next`.
@@ -88,12 +70,11 @@ oder Microsoft: zentrale Anmeldung, je App eine eigene Sitzung).
 Nicht für Bots, automatisierte Browser (Tests), iFrames, die installierte App (`display-mode: standalone`, dort blockiert
 Chrome Weiterleitungen ohne Antippen) und nach `?sso_error=`. Nach dem Abmelden in der App nicht mehr in dieser
 Browsersitzung. Dienste auf anderen Domains sehen den Hinweis nicht und prüfen nicht still; dort führen die Kacheln des
-Kontos (`…/auth/login?next=/`) und „Anmelden“ ohne Eingabe hinein. `createOidcAuthClient(base, map, { silentLogin: false })`
-schaltet es ab.
+Kontos (`…/auth/login?next=/`) und „Anmelden“ ohne Eingabe hinein.
 
 ## Native Apps (Android, iOS)
 
-Eine native App ist kein BFF-Client: Sie meldet sich mit einem **eigenen öffentlichen Client** im selben
+Eine native App ist kein BFF-Client. `createVeitAuth({ native: veitEnv.signIn })` erledigt das Folgende: Sie meldet sich mit einem **eigenen öffentlichen Client** im selben
 ZITADEL-Projekt an (Typ *Native*, Auth-Methode *None*, PKCE im System-Browser nach RFC 8252, Redirect auf ein eigenes
 Schema wie `de.plenivo.mapvesa:/oauth2redirect`, Post-Logout `de.plenivo.mapvesa:/signed-out`, „User roles inside ID
 Token“ an). Danach tauscht sie das frische ID-Token gegen eine Sitzung des Dienstes:

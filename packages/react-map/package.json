@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./expo": {
+      "types": "./expo.d.cts",
+      "default": "./expo.cjs"
     }
   },
   "bin": {

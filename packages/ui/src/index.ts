@@ -5,7 +5,7 @@ export { VeitText, type VeitTextProps, type VeitTextTone } from './core/VeitText
 export { VeitIcon, type VeitIconType } from './core/VeitIcon.js';
 export { useVeitMeasure, useVeitStage, VeitStage, type VeitBox } from './core/VeitStage.js';
 export { VeitScroll } from './core/VeitScroll.js';
-export { useVeitBack } from './core/useVeitBack';
+export { useVeitBack, veitBackSettled, VeitPageActive } from './core/useVeitBack';
 export type { VeitContainerStage } from './logic/veitContainerStage.js';
 export { VeitPressable, type VeitPressableProps } from './controls/VeitPressable.js';
 export { VeitButton, VeitIconButton, type VeitButtonProps, type VeitButtonVariant, type VeitIconButtonProps } from './controls/VeitButton.js';

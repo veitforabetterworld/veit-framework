@@ -7,6 +7,7 @@ Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Form
 | Paket | Inhalt |
 |-------|--------|
 | `@veit/ui` | Bausteine in React Native für Webseite und Android-App: Seiten, Popups, Eingaben, Listen, Sortieren, Zeichenfläche ([docs/ui.md](docs/ui.md)) |
+| `@veit/app` | Rahmen jeder App: Start, Seiten und Adressen, Zurück, Anmeldung, Offline-Zeile; Expo-, Metro- und Signatur-Einstellungen für Android ([docs/app.md](docs/app.md)) |
 | `@veit/react-chat` | Chat: Verlauf, Nachrichten, Werkzeugaufrufe, Eingabe ([docs/ui.md](docs/ui.md#chat-veitreact-chat)) |
 | `@veit/react-i18n` | Sprache der Oberfläche für alle Projekte, acht Sprachen (`VEIT_LOCALES`): `createVeitI18n({ app, catalogs: { de, en } })` mit typisierten Katalogen der App (`I18nProvider`, `useI18n` mit `t`/`tf`/Formatierung über `@veit/intl`, `tr`/`trFormat`, `getActiveLocale`/`getBaseLocale`), übrige Sprachen vom Textdienst im Konto (gecacht, nie Schlüssel sichtbar), angemeldet gilt die Sprache des zentralen Kontos (`user.locale`), Key `veit-locale`, Sprachwahl `VeitLocaleSwitch`, `flattenVeitCatalog`, Fehlertexte `veitErrorText`/`errorTexts` mit Fallback auf die Auth-Texte. Siehe [docs/i18n.md](docs/i18n.md) und [packages/react-i18n/README.md](packages/react-i18n/README.md) |
 | `@veit/react-auth` | Anmeldung am zentralen Konto für Webseite und App: `createVeitAuth`, `VeitSignInScreen`, `VeitSignedIn`, Fehlertexte, `veitFetchJson` |
@@ -23,9 +24,9 @@ Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Form
 | `@veit/auth-server` | Personen und Sitzungen einer App hinter dem zentralen Konto, Benutzerliste für Admins, Löschung (auch Soft-Delete), Anmeldung mit Passwort für lokale und selbst gehostete Installationen; Adapter `/fastify`, `/pg`, Mailversand `/smtp` |
 | `@veit/oidc-client` | Single Sign-on gegen das zentrale Konto (ZITADEL auf account.plenivo.de): `registerFastifyOidc` mit Login über PKCE, Callback, Logout und Back-Channel-Logout; die App behält ihr eigenes Session-Cookie (`user_sessions`), Name, E-Mail, Bild, Sprache (`locale`) und `is_admin` kommen vom IdP. Siehe [docs/sso.md](docs/sso.md) |
 | `@veit/zitadel` | Schlanker Client für die ZITADEL-APIs: Nutzer, Sessions, OIDC-Auth-Requests, Organisationen, Projekte, Grants |
-| `@veit/api-keys` | API-Keys pro Benutzer oder Organisation: Berechtigungen, alle Ressourcen oder Auswahl, optional verschlüsselt wieder anzeigbar; Postgres mit eigener Tabelle (`/pg`), Fastify (`/fastify`), einmalige Migration (`/migrate`); Express (`/express`) ist veraltet |
+| `@veit/api-keys` | API-Keys pro Benutzer oder Organisation: Berechtigungen, alle Ressourcen oder Auswahl, optional verschlüsselt wieder anzeigbar; Postgres mit eigener Tabelle (`/pg`), Fastify (`/fastify`) |
 | `@veit/web-push` | Mitteilungen an Browser (Web Push, VAPID) und Android-App (`/fcm`): Anmeldungen je Gerät und Schalter je Nutzer in Postgres (`/pg`), Routen `/me/push` (`/fastify`), Versand mit Aufräumen |
-| `@veit/secret-box` | Das eine Format für Geheimnisse in der Datenbank (`enc1:`, AES-256-GCM); Hauptschlüssel aus `STATE_DIR/keys/master.key` (`loadMasterKey`, Rechte geprüft; `createMasterKeyFile`); alte Formate nur für einmalige Migrationen (`/migrate`, `reencryptRows`) |
+| `@veit/secret-box` | Das eine Format für Geheimnisse in der Datenbank (`enc1:`, AES-256-GCM); Hauptschlüssel aus `STATE_DIR/keys/master.key` (`loadMasterKey`, Rechte geprüft; `createMasterKeyFile`); Schlüsselwechsel über `/rotate` (`reencryptRows`) |
 | `@veit/app-settings` | Einstellungen in einer Schlüssel/Wert-Tabelle: Geheimnisse verschlüsselt, maskiert gelistet, für Admins anzeigbar, generierte interne Schlüssel; Fastify (`/fastify`), SMTP-Einstellungen daraus (`/smtp`) |
 | `@veit/password-policy` | Passwortstärke (zxcvbn und Have I Been Pwned), Vorschläge für Passphrasen; Typen ohne Node unter `/types` |
 | `@veit/node-server` | Fastify-Grundgerüst: `createApp`, einheitliches Fehlerformat (`registerErrorHandler`, `HttpError` mit `code`), Health-Routen mit Bereitschafts-Prüfungen (`/health/ready`), Rate-Limit (`rateLimit`, `registerRateLimit`), `listen` (HOST, Standard 127.0.0.1), öffentliche Origin |
@@ -73,7 +74,7 @@ Die React-Pakete bauen auf den gleichnamigen Paketen ohne `react-` auf.
 
 ## Deploy und CI
 
-Alle Projekte deployen gleich: Instanz-Datei `/etc/veit/<instanz>/instance.env`, Zustand in `STATE_DIR`, Code in Release-Ordnern, pm2, `release.sh` mit Health-Check und Rollback ([docs/deploy-release.md](docs/deploy-release.md)). Ports und Hosts: [docs/hosts.md](docs/hosts.md). Wiederverwendbare GitHub-Workflows: `.github/workflows/reusable-ci.yml` (Toolchain, Check, Build in einem Job) und `reusable-deploy.yml` (Bauen, Archiv per SSH, `release.sh`); die Aktion `.github/actions/build-framework` baut die Framework-Pakete einmal je Stand und hält `packages/*/dist` im Actions-Cache.
+Alle Projekte deployen gleich: Instanz-Datei `/etc/veit/<instanz>/instance.env`, Zustand in `STATE_DIR`, Code in Release-Ordnern, pm2, `release.sh` mit Health-Check und Rollback ([docs/deploy-release.md](docs/deploy-release.md)). Ports und Hosts: [docs/hosts.md](docs/hosts.md). Wiederverwendbare GitHub-Workflows: `.github/workflows/reusable-ci.yml` (Toolchain, Check, Build in einem Job), `reusable-deploy.yml` (Bauen, Archiv per SSH, `release.sh`) und `reusable-android.yml` (signierte Android-App, [docs/app.md](docs/app.md)); die Aktion `.github/actions/build-framework` baut die Framework-Pakete einmal je Stand und hält `packages/*/dist` im Actions-Cache.
 
 Änderungen und brechende Umstellungen stehen in [CHANGES.md](CHANGES.md).
 

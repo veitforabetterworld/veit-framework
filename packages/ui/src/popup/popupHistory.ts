@@ -3,15 +3,15 @@
  * einen Schlüssel in `history.state`. Bei jedem `popstate` schließt genau das, dessen Schlüssel im erreichten Eintrag
  * fehlt. Zurück am Telefon, im Browser und langes Drücken auf Zurück laufen damit gleich.
  *
+ * Seiten bleiben gemountet, wenn eine andere darüber liegt (React Navigation, `id` in `history.state`). Popups und
+ * Panels gehören deshalb zu ihrer Seite: Ein `popstate` auf eine andere lässt sie in Ruhe.
+ *
  * Wie viele Einträge abzubauen sind, steht immer im aktuellen Eintrag selbst (Schlüssel geschlossener Popups am Ende).
  */
 export type PopupHistoryEntry = {
   key: string;
-  /** Gehört zu einem Eintrag, den die App selbst angelegt hat (`?id=…`), statt einen eigenen anzulegen. */
-  url: boolean;
-  close: () => void;
-  /** `true` hält das Popup trotz Zurück offen (ungespeicherte Änderungen, etwas läuft). */
-  guard?: () => boolean;
+  /** Schließt; `false`: bleibt trotz Zurück offen (ungespeicherte Änderungen, etwas läuft). */
+  onBack: () => boolean | void;
 };
 
 const KEY_PREFIX = 'veit_popup_';
@@ -20,17 +20,25 @@ const LOAD_ID = Date.now().toString(36);
 const stack: PopupHistoryEntry[] = [];
 /** Warten auf ihren Eintrag, weil der Verlauf gerade springt. */
 const waiting = new Set<PopupHistoryEntry>();
+/** Seite, auf der ein Popup aufging. */
+const pageOf = new WeakMap<PopupHistoryEntry, unknown>();
+/** Seiten in der Reihenfolge des Verlaufs, mit der Zahl ihrer Popup-Einträge beim Verlassen. */
+let trail: { id: unknown; depth: number }[] = [];
 let trimQueued = false;
 let travelling: ReturnType<typeof setTimeout> | null = null;
-/** Ziel von `dismissPopupEntry`: schließt ohne Rückfrage. */
-let dismissing: PopupHistoryEntry[] = [];
+/** Weite des laufenden Sprungs; `history.state` zeigt bis zur Ankunft noch den alten Eintrag. */
+let onTheWay = 0;
+/** Seite vor dem nächsten `popstate`. */
+let currentPage: unknown;
 /** Der nächste Sprung stellt nur einen abgelehnten wieder her. */
 let restoring = false;
-/** Guards werden gerade gefragt: was sie öffnen, bekommt seinen Eintrag erst danach. */
+/** `onBack` läuft gerade: was dabei aufgeht, bekommt seinen Eintrag erst danach. */
 let asking = false;
 let attached = false;
-/** Das eigentliche `history.replaceState`, siehe `attach`. */
+/** Die eigentlichen Methoden von `history`, siehe `attach`. */
+let pushState: (state: unknown) => void = () => undefined;
 let replaceState: (state: unknown, url?: string) => void = () => undefined;
+let go: (delta: number) => void = () => undefined;
 /** Die App hat bei offenem Popup die Adresse ersetzt (Filter, Reiter): gilt nach dem Schließen auch darunter. */
 let carried: { state: Record<string, unknown>; href: string } | null = null;
 
@@ -38,36 +46,34 @@ export function popupHistoryKey(id: string): string {
   return `${KEY_PREFIX}${LOAD_ID}_${id}`;
 }
 
-function state(): Record<string, unknown> {
-  const raw: unknown = window.history.state;
+function toState(raw: unknown): Record<string, unknown> {
   return raw != null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
+const state = () => toState(window.history.state);
 const hasKey = (key: string) => key in state();
+const popupKeys = (from: Record<string, unknown>) => Object.keys(from).filter((key) => key.startsWith(KEY_PREFIX));
 
-/** Schlüssel mit eigenem Eintrag, die zu keinem offenen Popup mehr gehören und ganz oben liegen. */
+/** Schlüssel, die zu keinem offenen Popup mehr gehören und ganz oben liegen. */
 function staleTail(): string[] {
-  const keys = Object.entries(state()).filter(([key]) => key.startsWith(KEY_PREFIX));
+  const keys = popupKeys(state());
   let from = keys.length;
-  while (from > 0) {
-    const [key, value] = keys[from - 1]!;
-    if (value !== true || stack.some((entry) => entry.key === key)) break;
-    from -= 1;
-  }
-  return keys.slice(from).map(([key]) => key);
+  while (from > 0 && !stack.some((entry) => entry.key === keys[from - 1])) from -= 1;
+  return keys.slice(from);
 }
 
 function travel(delta: number): void {
   if (travelling != null) clearTimeout(travelling);
   // Ohne Ziel (Anfang des Verlaufs) kommt kein `popstate`.
   travelling = setTimeout(arrived, 600);
-  window.history.go(delta);
+  onTheWay = delta;
+  go(delta);
 }
 
 function arrived(): void {
   if (travelling != null) clearTimeout(travelling);
   travelling = null;
+  onTheWay = 0;
   restoring = false;
-  dismissing = [];
   const late = stack.filter((entry) => waiting.has(entry));
   waiting.clear();
   for (const entry of late) write(entry);
@@ -92,55 +98,75 @@ function write(entry: PopupHistoryEntry): void {
     return;
   }
   // Im selben Zug wurde ein anderes geschlossen: dessen Eintrag übernehmen statt zurück und wieder vor.
-  const reuse = entry.url ? undefined : staleTail().pop();
+  const reuse = staleTail().pop();
   const next = { ...state() };
+  pageOf.set(entry, next.id);
+  currentPage = next.id;
   if (reuse != null) delete next[reuse];
-  next[entry.key] = entry.url ? 'url' : true;
-  if (entry.url || reuse != null) replaceState(next);
-  else window.history.pushState(next, '');
+  next[entry.key] = true;
+  if (reuse != null) replaceState(next);
+  else pushState(next);
 }
-
-const popupKeys = (from: Record<string, unknown>) => Object.keys(from).filter((key) => key.startsWith(KEY_PREFIX));
 
 /** Eine ersetzte Adresse beim Zurück aus dem Popup auf die Seite darunter übernehmen, bevor der Router sie liest. */
 function carry(): void {
   if (!carried) return;
   const landed = state();
-  // `idx` zählt React Router je Seite; Popups erben ihn. Ein anderer heißt: es ging auf eine andere Seite.
-  if (landed.idx === carried.state.idx) {
+  if (landed.id === carried.state.id) {
     const next = { ...carried.state };
     for (const key of popupKeys(next)) delete next[key];
     for (const key of popupKeys(landed)) next[key] = landed[key];
     replaceState(next, carried.href);
-    if (popupKeys(landed).some((key) => landed[key] === true)) return;
+    if (popupKeys(landed).length > 0) return;
   }
   carried = null;
 }
 
-/** `replace` im Router ersetzt auch `history.state`: die Schlüssel offener Popups bleiben erhalten. */
+const trailIndex = (id: unknown) => {
+  const index = trail.findIndex((page) => page.id === id);
+  return index === -1 ? trail.length : index;
+};
+
+/** Der Router kennt nur Seiten: `replace` behält offene Popups, `go(-n)` überspringt deren Einträge. */
 function attach(): void {
   if (attached) return;
   attached = true;
   window.addEventListener('popstate', onPopState, true);
   const { history } = window;
-  const original = history.replaceState.bind(history);
-  replaceState = (next, url) => original(next, '', url);
+  const original = { push: history.pushState.bind(history), replace: history.replaceState.bind(history), go: history.go.bind(history) };
+  pushState = (next) => original.push(next, '');
+  replaceState = (next, url) => original.replace(next, '', url);
+  go = original.go;
+  history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    const from = state();
+    trail = [...trail.slice(0, trailIndex(from.id)), { id: from.id, depth: popupKeys(from).length }, { id: toState(data).id, depth: 0 }];
+    currentPage = toState(data).id;
+    original.push(data, unused, url);
+  };
   history.replaceState = (data: unknown, unused: string, url?: string | URL | null) => {
     const before = state();
+    currentPage = toState(data).id;
     const live = popupKeys(before).filter((key) => stack.some((entry) => entry.key === key));
     if (live.length === 0) {
-      original(data, unused, url);
+      original.replace(data, unused, url);
       return;
     }
-    const next: Record<string, unknown> = { ...(data != null && typeof data === 'object' ? data : {}) };
+    const next: Record<string, unknown> = { ...toState(data) };
     for (const key of live) next[key] = before[key];
-    original(next, unused, url);
-    if (live.some((key) => before[key] === true)) carried = { state: next, href: window.location.href };
+    original.replace(next, unused, url);
+    carried = { state: next, href: window.location.href };
+  };
+  history.go = (delta = 0) => {
+    const from = state();
+    const index = trailIndex(from.id);
+    const between = delta < 0 ? trail.slice(Math.max(0, index + delta + 1), index) : [];
+    const skipped = delta < 0 ? popupKeys(from).length + between.reduce((sum, page) => sum + page.depth, 0) : 0;
+    original.go(delta - skipped - onTheWay);
   };
   // Mit offenem Popup neu geladen: es ist zu, sein Eintrag noch da.
   queueTrim();
 }
-if (typeof window !== 'undefined') attach();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') attach();
 
 function onPopState(event: PopStateEvent): void {
   if (restoring) {
@@ -148,29 +174,34 @@ function onPopState(event: PopStateEvent): void {
     arrived();
     return;
   }
-  const gone = stack.filter((entry) => !waiting.has(entry) && !hasKey(entry.key)).reverse();
-  const forced = dismissing;
+  const page = state().id;
+  // Innerhalb einer Seite gibt es für den Router nichts zu tun.
+  if (page !== undefined && page === currentPage) event.stopImmediatePropagation();
+  currentPage = page;
+  const gone = stack.filter((entry) => !waiting.has(entry) && pageOf.get(entry) === page && !hasKey(entry.key));
   asking = true;
-  const held = gone.some((entry) => !forced.includes(entry) && entry.guard?.());
+  while (gone.length > 0) {
+    const top = gone[gone.length - 1]!;
+    if (top.onBack() === false) break;
+    gone.pop();
+    const index = stack.indexOf(top);
+    if (index !== -1) stack.splice(index, 1);
+  }
   asking = false;
-  if (held) {
+  if (gone.length > 0) {
     // Abgelehnt: wieder nach vorn, bevor der Router etwas merkt.
     event.stopImmediatePropagation();
     restoring = true;
-    travel(1);
+    travel(gone.length);
     return;
   }
-  for (const entry of gone) stack.splice(stack.indexOf(entry), 1);
   carry();
   arrived();
-  for (const entry of gone) entry.close();
 }
 
 export function openPopupEntry(entry: PopupHistoryEntry): void {
   attach();
-  // Zur Adresse gehörende liegen unter allem, was darüber geöffnet wurde.
-  if (entry.url) stack.unshift(entry);
-  else stack.push(entry);
+  stack.push(entry);
   write(entry);
 }
 
@@ -179,56 +210,14 @@ export function removePopupEntry(entry: PopupHistoryEntry): void {
   const index = stack.indexOf(entry);
   if (index === -1) return;
   stack.splice(index, 1);
-  if (waiting.delete(entry) || !hasKey(entry.key)) return;
-  if (entry.url) {
-    const next = { ...state() };
-    delete next[entry.key];
-    replaceState(next);
-  } else {
-    queueTrim();
-  }
-}
-
-/** Schließen über den Verlauf, samt allem darüber und ohne Rückfrage. */
-export function dismissPopupEntry(entry: PopupHistoryEntry): void {
-  const index = stack.indexOf(entry);
-  if (index === -1) {
-    entry.close();
-    return;
-  }
-  const targets = stack.slice(index);
-  const direct =
-    travelling != null ||
-    // Die App ist inzwischen auf einem anderen Eintrag: nicht zurückdrehen.
-    !hasKey(entry.key) ||
-    // Mehrere Popups mit Adresse: die Adresse gehört noch dem anderen.
-    (entry.url && stack.length > 1 && targets.length === 1);
-  if (direct) {
-    for (const target of targets.reverse()) {
-      removePopupEntry(target);
-      target.close();
-    }
-    return;
-  }
-  const own = popupKeys(state()).filter((key) => state()[key] === true);
-  const first = own.findIndex((key) => targets.some((target) => target.key === key));
-  dismissing = targets;
-  travel(-((entry.url ? 1 : 0) + (first === -1 ? 0 : own.length - first)));
-}
-
-export function isOpenPopupEntry(entry: PopupHistoryEntry): boolean {
-  return stack.includes(entry);
-}
-
-export function isTopPopupEntry(entry: PopupHistoryEntry): boolean {
-  return stack[stack.length - 1] === entry;
+  if (!waiting.delete(entry) && hasKey(entry.key)) queueTrim();
 }
 
 /**
- * Wartet, bis das Schließen von Popups im Verlauf angekommen ist. Vor `navigate(…)` direkt nach dem Schließen, sonst
- * nähme der Rücksprung die neue Seite wieder weg.
+ * Wartet, bis das Schließen von Popups im Verlauf angekommen ist. Vor einem Seitenwechsel direkt nach dem Schließen,
+ * sonst nähme der Rücksprung die neue Seite wieder weg.
  */
-export async function veitPopupHistorySettled(): Promise<void> {
+export async function popupHistorySettled(): Promise<void> {
   // Erst rendert React das Schließen, dann springt der Verlauf.
   await new Promise((resolve) => setTimeout(resolve, 0));
   while (travelling != null) await new Promise((resolve) => setTimeout(resolve, 10));
@@ -238,10 +227,12 @@ export async function veitPopupHistorySettled(): Promise<void> {
 export function resetPopupHistoryForTests(): void {
   stack.length = 0;
   waiting.clear();
+  trail = [];
   trimQueued = false;
   if (travelling != null) clearTimeout(travelling);
   travelling = null;
-  dismissing = [];
+  onTheWay = 0;
+  currentPage = undefined;
   restoring = false;
   asking = false;
   attached = false;

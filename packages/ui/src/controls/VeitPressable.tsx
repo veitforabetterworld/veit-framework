@@ -1,5 +1,5 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Platform, Pressable, type AccessibilityRole, type StyleProp, type View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, type AccessibilityRole, type GestureResponderEvent, type StyleProp, type View, type ViewStyle } from 'react-native';
 import { useVeitTheme } from '../core/VeitUiProvider.js';
 
 export type VeitPressableProps = {
@@ -23,16 +23,23 @@ export type VeitPressableProps = {
   children?: ReactNode;
 };
 
-type WebProps = { href?: string; title?: string; onClick?: (event: { preventDefault: () => void; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => void };
+type WebProps = { href?: string; title?: string };
 
 /** Grundlage aller Knöpfe: Rückmeldung beim Drücken und Überfahren, sichtbarer Tastaturfokus, Zustände für Screenreader. */
 export function VeitPressable({ onPress, onLongPress, disabled, role = 'button', label, pressed, selected, checked, expanded, busy, href, hitSlop, ref, style, children }: VeitPressableProps) {
   const { colors, radius } = useVeitTheme();
   const [hover, setHover] = useState(false);
-  const web: WebProps = Platform.OS === 'web' ? { title: label, ...(href && !disabled ? { href, onClick: (event) => {
-    // Mit Strg, Umschalt oder Cmd öffnet der Browser den Link selbst.
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey) event.preventDefault();
-  } } : null) } : {};
+  const link = Platform.OS === 'web' && href && !disabled ? href : undefined;
+  const web: WebProps = Platform.OS === 'web' ? { title: label, ...(link ? { href: link } : null) } : {};
+  const press = (event: GestureResponderEvent) => {
+    if (link) {
+      // Mit Strg, Umschalt oder Cmd öffnet der Browser den Link selbst.
+      const { metaKey, ctrlKey, shiftKey } = event as unknown as MouseEvent;
+      if (metaKey || ctrlKey || shiftKey) return;
+      event.preventDefault();
+    }
+    onPress?.();
+  };
   return (
     <Pressable
       ref={ref}
@@ -43,7 +50,7 @@ export function VeitPressable({ onPress, onLongPress, disabled, role = 'button',
       aria-pressed={pressed}
       disabled={disabled}
       hitSlop={hitSlop}
-      onPress={onPress}
+      onPress={onPress && press}
       onLongPress={onLongPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}

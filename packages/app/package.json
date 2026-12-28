@@ -1,0 +1,96 @@
+{
+  "name": "@veit/app",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rahmen aller Apps: Start, Seiten und Adressen, Zurück, Anmeldung; dazu Expo- und Metro-Einstellungen für Android.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./expo": {
+      "types": "./expo/config.d.cts",
+      "default": "./expo/config.cjs"
+    },
+    "./metro": {
+      "types": "./expo/metro.d.cts",
+      "default": "./expo/metro.cjs"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import ../ui/test/resolve-ts.mjs --test src/*.test.ts expo/*.test.cjs"
+  },
+  "peerDependencies": {
+    "@react-navigation/native": ">=7.5",
+    "@react-navigation/native-stack": ">=7.21",
+    "@veit/react-auth": "workspace:*",
+    "@veit/react-i18n": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo": ">=58",
+    "expo-build-properties": ">=58",
+    "expo-constants": ">=58",
+    "expo-splash-screen": ">=58",
+    "expo-sqlite": ">=58",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-native": ">=0.88",
+    "react-native-safe-area-context": ">=5",
+    "react-native-screens": ">=4.31",
+    "react-native-url-polyfill": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    },
+    "expo-build-properties": {
+      "optional": true
+    },
+    "expo-constants": {
+      "optional": true
+    },
+    "expo-splash-screen": {
+      "optional": true
+    },
+    "expo-sqlite": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "react-native-url-polyfill": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@react-navigation/native": "^7.5.4",
+    "@react-navigation/native-stack": "^7.21.3",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@veit/react-auth": "workspace:*",
+    "@veit/react-i18n": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-build-properties": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.19",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-url-polyfill": "^3.0.0",
+    "typescript": "^5.7.2"
+  },
+  "bin": {
+    "veit-android-prebuild": "./scripts/prebuild.mjs"
+  },
+  "dependencies": {
+    "@veit/app-icons": "workspace:*"
+  }
+}

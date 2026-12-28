@@ -235,7 +235,7 @@ function renderMonochrome(svg, mode) {
  *   "background": "#DAA520",            // backdrop for maskable/adaptive/tile when the logo has no id="background"
  *   "monochrome": "alpha" | "luminance" | { "themed": …, "notification": … },  // default alpha
  *   "safeZoneFill": 0.9,                // how much of the safe circle the mark fills
- *   "web": { "out": "../apps/web/public", "icon": "full" | "mark" },
+ *   "web": { "out": "../apps/app/public", "icon": "full" | "mark" },
  *   "android": { "res": "../android-twa/app/src/main/res", "storeIcon": "../android-twa/store_icon.png", "splash": "full" | "mark" }
  * }
  */

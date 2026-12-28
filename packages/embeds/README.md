@@ -23,7 +23,7 @@ einen zufälligen Token (UUID) frei; fremde Seiten zeigen es im iframe unter `/e
 ```ts
 await registerFastifyEmbedPage(app, {
   path: '/v1/embed-page',
-  indexHtml: join(ROOT, 'apps/web/dist/index.html'),
+  indexHtml: join(ROOT, 'apps/app/dist/index.html'),
   allowedOrigins: async (token) => (await findEmbed(token))?.allowedOrigins ?? null,
   // optional: Linkvorschau des geteilten Links
   renderHtml: async (html, { token, found }) => (found && token ? applyLinkPreview(html, await previewFor(token)) : html),

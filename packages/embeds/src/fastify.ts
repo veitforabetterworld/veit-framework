@@ -8,7 +8,7 @@ import { frameAncestors, isEmbedToken } from './index.js';
  * `/embed/` dafür an die API statt an die statischen Dateien.
  *
  *   await registerFastifyEmbedPage(app, {
- *     path: '/v1/embed-page', indexHtml: join(ROOT, 'apps/web/dist/index.html'),
+ *     path: '/v1/embed-page', indexHtml: join(ROOT, 'apps/app/dist/index.html'),
  *     allowedOrigins: async (token) => (await findEmbed(token))?.allowedOrigins ?? null,   // null = unbekannt
  *   });
  *

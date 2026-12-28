@@ -14,7 +14,7 @@ export const LINK_PREVIEW_MANIFEST_FILE = "link-preview.json";
 export const LINK_PREVIEW_PATH_HEADER = "x-link-preview-path";
 
 export type LinkPreviewServerOptions = {
-  /** Ordner der gebauten App (index.html, link-preview.json), z. B. apps/web/dist im Release. */
+  /** Ordner der gebauten App (index.html, link-preview.json), z. B. apps/app/dist im Release. */
   webRoot: string;
   /** Öffentliche Origin (PUBLIC_URL); leer: die aus dem Manifest. */
   origin?: string;

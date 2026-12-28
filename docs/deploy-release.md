@@ -16,7 +16,7 @@ einem Datenbank-Dump.
   releases/<commit>/                  Code, je Deploy ein neuer Ordner
   current -> releases/<commit>
   releases.log                        Zeit, Commit, Ergebnis je Deploy
-/var/www/<instanz> -> /srv/veit/<instanz>/current/apps/web/dist     (WEB_ROOT)
+/var/www/<instanz> -> /srv/veit/<instanz>/current/apps/app/dist     (WEB_ROOT)
 /var/backups/veit/<instanz>/<instanz>-<zeit>/                      Sicherung vor jeder Migration
 ```
 
@@ -139,7 +139,7 @@ sie über `@veit/react-i18n` (siehe [docs/i18n.md](i18n.md)).
     with:
       instance: tracker
       i18n-app: tracker                 # key aus veit-konto/config/services.json
-      # i18n-de: locales/de.json        # Standard apps/web/src/i18n/de.ts (Export de), JSON wird flach gemacht
+      # i18n-de: locales/de.json        # Standard apps/app/src/i18n/de.ts (Export de), JSON wird flach gemacht
       # i18n-en: locales/en.json
     secrets:
       # … SSH-Secrets wie oben
@@ -179,11 +179,11 @@ Ordner ist, gehört das Verzeichnis der Reports per `STATE_LINKS` nach `STATE_DI
 Beispiel `deploy/release.conf` für plenivo:
 
 ```bash
-BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/web/dist/index.html)
+BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/app/dist/index.html)
 REQUIRED_VARS=(DATABASE_URL DOMAIN WEB_ROOT)
 REQUIRED_STATE_FILES=(env keys/master.key)
 STATE_LINKS=("apps/api/storage=storage/")
-WEB_DIST=apps/web/dist
+WEB_DIST=apps/app/dist
 MIGRATE_CMD='node veit-framework/packages/db/dist/cli-migrate.js --migrations apps/api/drizzle --code apps/api/dist/code-migrations.js'
 HEALTH_URLS=("http://127.0.0.1:${PORT_API}/health/ready" "http://127.0.0.1:${PORT_WORKER}/health")
 ```

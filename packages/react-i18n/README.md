@@ -110,13 +110,13 @@ export const { I18nProvider, useI18n, tr, trFormat } = createVeitI18n({ app: 'pl
 
 ## Einbau
 
-1. `apps/web/package.json`: `"@veit/react-i18n": "workspace:*"`.
+1. `apps/app/package.json`: `"@veit/react-i18n": "workspace:*"`.
 2. `src/i18n/index.ts` wie oben (mit `app`); `I18nProvider.tsx`, `locale.ts`, `translate.ts`, eigene LocaleContexts und `/locales`-Abrufe löschen, Importe auf `./i18n` umstellen. Framework-Komponenten mit `locale: 'de' | 'en'` bekommen `getBaseLocale()` bzw. `baseLocale`.
 3. Eigenen Sprachknopf durch `VeitLocaleSwitch` ersetzen, Schlüssel wie `switchLocale` und die allgemeinen Fehlertexte (`errInternal`, `errOffline`, `errServerUnavailable`, `errValidation`, `errValidationFields`, `errNotFound`, `errRateLimited`) aus den Katalogen löschen.
 4. `errors.ts` auf `errorTexts({ codes, fields })` umstellen.
 5. Server: `@veit/oidc-client` übernimmt `locale` von selbst; `AUTH_SCHEMA_SQL` legt `users.locale` an. Eigene `mapUser` im Web-Client müssen `locale` durchreichen.
 6. Deploy: `i18n-app: <key>` im Deploy-Workflow und Secret `VEIT_I18N_SYNC_KEY` (siehe [docs/deploy-release.md](../../docs/deploy-release.md#texte-an-das-konto-melden)).
-7. Prüfung: `node ../../veit-framework/scripts/check-i18n-central.mjs --src src` und `check-i18n-texts.mjs` in `typecheck` von `apps/web`, dazu der pre-commit-Hook (siehe [docs/i18n.md](../../docs/i18n.md)).
+7. Prüfung: `node ../../veit-framework/scripts/check-i18n-central.mjs --src src` und `check-i18n-texts.mjs` in `typecheck` von `apps/app`, dazu der pre-commit-Hook (siehe [docs/i18n.md](../../docs/i18n.md)).
 
 ## Tests
 

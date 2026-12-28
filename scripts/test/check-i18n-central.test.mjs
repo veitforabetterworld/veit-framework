@@ -73,16 +73,16 @@ describe('check-i18n-central', () => {
       const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
       git('init', '-q');
       symlinkSync(FRAMEWORK, path.join(repo, 'veit-framework'));
-      mkdirSync(path.join(repo, 'apps/web/src'), { recursive: true });
-      writeFileSync(path.join(repo, 'apps/web/src/t.ts'), 'export const t = (messages: Record<string, string>, key: string) => messages[key] ?? key;\n');
-      writeFileSync(path.join(repo, 'apps/web/src/ok.ts'), 'export const ok = 1;\n');
+      mkdirSync(path.join(repo, 'apps/app/src'), { recursive: true });
+      writeFileSync(path.join(repo, 'apps/app/src/t.ts'), 'export const t = (messages: Record<string, string>, key: string) => messages[key] ?? key;\n');
+      writeFileSync(path.join(repo, 'apps/app/src/ok.ts'), 'export const ok = 1;\n');
       const hook = () => spawnSync('sh', [HOOK], { cwd: repo, encoding: 'utf8' });
-      git('add', 'apps/web/src/ok.ts');
+      git('add', 'apps/app/src/ok.ts');
       assert.equal(hook().status, 0);
-      git('add', 'apps/web/src/t.ts');
+      git('add', 'apps/app/src/t.ts');
       const result = hook();
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /apps\/web\/src\/t\.ts:1: Schlüssel als Text/);
+      assert.match(result.stderr, /apps\/app\/src\/t\.ts:1: Schlüssel als Text/);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

@@ -6,13 +6,13 @@
 #   .githooks/pre-commit (install-git-hooks.mjs):  sh veit-framework/scripts/git-hooks/pre-commit
 #   .husky/pre-commit:                             sh veit-framework/scripts/git-hooks/pre-commit
 # oder die Datei als .githooks/pre-commit kopieren. Läuft im Wurzelordner des Repos.
-#   VEIT_I18N_SRC   Wurzeln, durch Leerzeichen getrennt. Default: apps/web/src
+#   VEIT_I18N_SRC   Wurzeln, durch Leerzeichen getrennt. Default: apps/app/src
 #   VEIT_FRAMEWORK  Pfad zum Framework. Default: veit-framework
 # Überspringen: git commit --no-verify
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 framework="${VEIT_FRAMEWORK:-veit-framework}"
-roots="${VEIT_I18N_SRC:-apps/web/src}"
+roots="${VEIT_I18N_SRC:-apps/app/src}"
 # Dateinamen, die sich nur in der Groß-/Kleinschreibung unterscheiden, brechen den Build unter Windows und macOS
 if [ -d "$framework/.git" ] || [ -f "$framework/.git" ]; then
   node "$framework/scripts/check-file-name-casing.mjs" --repo . --repo "$framework"
@@ -20,7 +20,7 @@ else
   node "$framework/scripts/check-file-name-casing.mjs" --repo .
 fi
 # Keine doppelten, unbenutzten oder fehlenden Texte (ganze Kataloge, sonst fallen unbenutzte nicht auf)
-if [ -f apps/web/src/i18n/de.ts ] || [ -f locales/de.json ]; then
+if [ -f apps/app/src/i18n/de.ts ] || [ -f locales/de.json ]; then
   if git diff --cached --name-only | grep -qE '\.([cm]?[jt]sx?|json)$'; then node "$framework/scripts/check-i18n-texts.mjs" --root .; fi
 fi
 # Keine unbenutzten Pakete (auch gelöschte Dateien zählen: mit dem letzten Import bleibt das Paket übrig)

@@ -143,9 +143,9 @@ export BACKUP_DIR_TEST="$ROOT/backups"
 make_source() {
   local commit="$1" health="${2:-ok}" dir="$ROOT/src-$1"
   rm -rf "$dir"
-  mkdir -p "$dir/apps/api/dist" "$dir/apps/web/dist" "$dir/apps/api/storage" "$dir/deploy"
+  mkdir -p "$dir/apps/api/dist" "$dir/apps/app/dist" "$dir/apps/api/storage" "$dir/deploy"
   echo "console.log('api $commit')" >"$dir/apps/api/dist/server.js"
-  echo "<html>$commit</html>" >"$dir/apps/web/dist/index.html"
+  echo "<html>$commit</html>" >"$dir/apps/app/dist/index.html"
   echo "aus dem Repo" >"$dir/apps/api/storage/.gitkeep"
   echo "$health" >"$dir/HEALTH"
   echo '{"name":"demo","packageManager":"pnpm@10.33.0"}' >"$dir/package.json"
@@ -161,11 +161,11 @@ module.exports = instanceEcosystem({
 });
 EOF
   cat >"$dir/deploy/release.conf" <<'EOF'
-BUILD_ARTIFACTS=(apps/api/dist/server.js apps/web/dist/index.html)
+BUILD_ARTIFACTS=(apps/api/dist/server.js apps/app/dist/index.html)
 REQUIRED_VARS=(DATABASE_URL DOMAIN)
 REQUIRED_STATE_FILES=(env keys/master.key)
 STATE_LINKS=("apps/api/storage=storage/" "apps/api/.env=env")
-WEB_DIST=apps/web/dist
+WEB_DIST=apps/app/dist
 BACKUP_DIR="$BACKUP_DIR_TEST"
 MIGRATE_CMD='echo "$DATABASE_URL|$SECRET_FROM_ENV|$PWD" > "$STATE_DIR/migrated-$DEPLOY_COMMIT"'
 HEALTH_URLS=("http://127.0.0.1:${PORT_API}/health")
@@ -294,7 +294,7 @@ check "Migration mit Instanz- und State-Env im Release-Ordner" \
 BK="$(find "$BACKUP_DIR_TEST" -mindepth 1 -maxdepth 1 -type d -name 'demo-prod-*' | head -n 1)"
 check "Sicherung mit db.dump, keys.tar.gz, storage/" test -f "$BK/db.dump" -a -f "$BK/keys.tar.gz" -a -f "$BK/storage/uploads/a.png"
 check "  state.tar.gz enthält env und Instanz-Datei" bash -c "tar -tzf '$BK/state.tar.gz' | grep -q 'srv/demo-prod/env' && tar -tzf '$BK/state.tar.gz' | grep -q 'instance.env'"
-check "WEB_ROOT ist Symlink auf current/apps/web/dist" test "$(readlink "$WEB")" = "$STATE/current/apps/web/dist"
+check "WEB_ROOT ist Symlink auf current/apps/app/dist" test "$(readlink "$WEB")" = "$STATE/current/apps/app/dist"
 check "  und zeigt das neue index.html" grep -q aaaaaaa1 "$WEB/index.html"
 check "pm2 ohne Geheimnisse in der Umgebung aufgerufen" bash -c "! grep -q 'geheim' '$FAKE/pm2-env' && grep -q 'VEIT_INSTANCE_FILE=$INST' '$FAKE/pm2-env'"
 check "releases.log" grep -q 'aaaaaaa1 aktiv' "$STATE/releases.log"
@@ -321,7 +321,7 @@ echo 'LISTEN 0 511 127.0.0.1:3031 0.0.0.0:* users:(("python3",pid=9999,fd=3))' >
 check "fremder Prozess auf PORT_WORKER bricht vor dem Kopieren ab" bash -c "! bash '$DEPLOY/release.sh' --instance demo-prod --source '$(make_source ddddddd4)' --commit ddddddd4 >'$ROOT/out.log' 2>&1"
 check "  kein Release-Ordner angelegt" test ! -e "$STATE/releases/ddddddd4"
 : >"$VEIT_SS_OUTPUT_FILE"
-SRC_X="$(make_source eeeeeee5)"; rm "$SRC_X/apps/web/dist/index.html"
+SRC_X="$(make_source eeeeeee5)"; rm "$SRC_X/apps/app/dist/index.html"
 check "fehlendes Build-Artefakt bricht ab" bash -c "! bash '$DEPLOY/release.sh' --instance demo-prod --source '$SRC_X' --commit eeeeeee5 >'$ROOT/out.log' 2>&1"
 check "  current bleibt B" test "$(current)" = bbbbbbb2
 sed -i 's/^MIN_FREE_MB=.*/MIN_FREE_MB=999999999/' "$INST"

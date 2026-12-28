@@ -31,7 +31,7 @@
 # (.github/actions/build-framework); build-command baut dann nur noch die App.
 #
 # Texte an das Konto melden: mit `i18n-app: <key>` (key aus veit-konto/config/services.json) meldet der Workflow nach
-# erfolgreichem Deploy die Kataloge de/en an den Textdienst (scripts/i18n-sync.mjs; Standard apps/web/src/i18n/de.ts
+# erfolgreichem Deploy die Kataloge de/en an den Textdienst (scripts/i18n-sync.mjs; Standard apps/app/src/i18n/de.ts
 # und en.ts, sonst i18n-de/i18n-en, z. B. locales/de.json). Secret durchreichen:
 #   secrets:
 #     VEIT_I18N_SYNC_KEY: ${{ secrets.VEIT_I18N_SYNC_KEY }}
@@ -119,11 +119,11 @@ on:
         type: string
         default: ''
       i18n-de:
-        description: 'Katalog de für i18n-sync (Modul mit Export de oder JSON); leer = apps/web/src/i18n/de.ts'
+        description: 'Katalog de für i18n-sync (Modul mit Export de oder JSON); leer = apps/app/src/i18n/de.ts'
         type: string
         default: ''
       i18n-en:
-        description: 'Katalog en für i18n-sync (Modul mit Export en oder JSON); leer = apps/web/src/i18n/en.ts'
+        description: 'Katalog en für i18n-sync (Modul mit Export en oder JSON); leer = apps/app/src/i18n/en.ts'
         type: string
         default: ''
     secrets:

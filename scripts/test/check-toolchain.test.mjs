@@ -33,8 +33,8 @@ describe('checkToolchain', () => {
   it('ist zufrieden mit einem passenden Projekt', () => {
     write(root, 'package.json', { packageManager: 'pnpm@10.33.2', pnpm: { overrides: { typescript: '~5.9.3' } } });
     write(root, 'pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n  - 'veit-framework/packages/*'\n");
-    write(root, 'apps/web/package.json', { devDependencies: { vite: '^8.0.3', typescript: '^5.7.2' } });
-    write(root, 'apps/web/node_modules/vite/package.json', { version: '8.0.5' });
+    write(root, 'apps/app/package.json', { devDependencies: { vite: '^8.0.3', typescript: '^5.7.2' } });
+    write(root, 'apps/app/node_modules/vite/package.json', { version: '8.0.5' });
     // Framework-Pakete zählen nicht.
     write(root, 'veit-framework/packages/x/package.json', { devDependencies: { vite: '^6.0.0' } });
     write(root, '.nvmrc', 'v22.11.0\n');
@@ -45,14 +45,14 @@ describe('checkToolchain', () => {
 
   it('meldet jede Abweichung mit Datei', () => {
     write(root, 'package.json', { packageManager: 'pnpm@9.15.0' });
-    write(root, 'apps/web/package.json', { devDependencies: { vite: '^6.3.5', typescript: '^5.7.2' } });
-    write(root, 'apps/web/node_modules/vite/package.json', { version: '6.3.5' });
+    write(root, 'apps/app/package.json', { devDependencies: { vite: '^6.3.5', typescript: '^5.7.2' } });
+    write(root, 'apps/app/node_modules/vite/package.json', { version: '6.3.5' });
     write(root, '.github/workflows/ci.yml', '      - uses: actions/setup-node@v5\n        with:\n          node-version: 20\n');
     const problems = checkToolchain(root);
     assert.ok(problems.some((p) => p.includes('pnpm@9.15.0')));
-    assert.ok(problems.some((p) => p.startsWith('apps/web/package.json: vite ^6.3.5')));
+    assert.ok(problems.some((p) => p.startsWith('apps/app/package.json: vite ^6.3.5')));
     assert.ok(problems.some((p) => p.includes('installiert ist vite 6.3.5')));
-    assert.ok(problems.some((p) => p.startsWith('apps/web/package.json: typescript ^5.7.2')));
+    assert.ok(problems.some((p) => p.startsWith('apps/app/package.json: typescript ^5.7.2')));
     assert.ok(problems.some((p) => p.includes('ci.yml:3: node-version 20')));
   });
 });

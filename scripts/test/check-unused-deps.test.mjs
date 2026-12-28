@@ -18,14 +18,14 @@ function withProject(files, run, installed = true) {
       mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
       writeFileSync(path.join(root, name), typeof content === 'string' ? content : JSON.stringify(content));
     }
-    if (files['apps/web/package.json'] && installed) mkdirSync(path.join(root, 'apps/web/node_modules'), { recursive: true });
+    if (files['apps/app/package.json'] && installed) mkdirSync(path.join(root, 'apps/app/node_modules'), { recursive: true });
     return run(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 const errorsOf = (files) => withProject(files, (root) => check(root).errors);
-const web = (deps, more = {}) => ({ 'apps/web/package.json': { name: 'web', dependencies: Object.fromEntries(deps.map((d) => [d, '1'])), ...more } });
+const web = (deps, more = {}) => ({ 'apps/app/package.json': { name: 'web', dependencies: Object.fromEntries(deps.map((d) => [d, '1'])), ...more } });
 
 describe('check-unused-deps', () => {
   it('Paketnamen', () => {
@@ -43,9 +43,9 @@ describe('check-unused-deps', () => {
   });
 
   it('meldet unbenutzte Pakete, auch wenn nur ein Kommentar oder Text sie nennt', () => {
-    const errors = errorsOf({ ...web(['used', 'left', 'word']), 'apps/web/src/a.ts': "import 'used';\n// import 'left'\nconst x = 'word';\n" });
+    const errors = errorsOf({ ...web(['used', 'left', 'word']), 'apps/app/src/a.ts': "import 'used';\n// import 'left'\nconst x = 'word';\n" });
     assert.equal(errors.length, 2);
-    assert.match(errors[0], /apps\/web\/package\.json: left wird nicht benutzt/);
+    assert.match(errors[0], /apps\/app\/package\.json: left wird nicht benutzt/);
     assert.match(errors[1], /word wird nicht benutzt/);
   });
 
@@ -53,20 +53,20 @@ describe('check-unused-deps', () => {
     assert.deepEqual(
       errorsOf({
         ...web(['tool-pkg', 'plug', 'main', 'peer', '@types/main', '@types/geo', '@types/node', 'ci-tool'], { scripts: { build: 'tool --fast' } }),
-        'apps/web/src/a.ts': "import 'main';\nlet g: GeoJSON.Feature;\n",
-        'apps/web/vite.config.ts': "export default { plugins: ['plug'] };\n",
+        'apps/app/src/a.ts': "import 'main';\nlet g: GeoJSON.Feature;\n",
+        'apps/app/vite.config.ts': "export default { plugins: ['plug'] };\n",
         '.github/workflows/ci.yml': 'run: pnpm exec ci-tool\n',
-        'apps/web/node_modules/tool-pkg/package.json': { bin: { tool: 'x.js' } },
-        'apps/web/node_modules/main/package.json': { peerDependencies: { peer: '*' } },
-        'apps/web/node_modules/@types/geo/package.json': {},
-        'apps/web/node_modules/@types/geo/index.d.ts': 'export as namespace GeoJSON;\n',
+        'apps/app/node_modules/tool-pkg/package.json': { bin: { tool: 'x.js' } },
+        'apps/app/node_modules/main/package.json': { peerDependencies: { peer: '*' } },
+        'apps/app/node_modules/@types/geo/package.json': {},
+        'apps/app/node_modules/@types/geo/index.d.ts': 'export as namespace GeoJSON;\n',
       }),
       [],
     );
   });
 
   it('Typen neben eigenen Typen', () => {
-    const errors = errorsOf({ ...web(['main', '@types/main']), 'apps/web/src/a.ts': "import 'main';", 'apps/web/node_modules/main/package.json': { types: 'index.d.ts' } });
+    const errors = errorsOf({ ...web(['main', '@types/main']), 'apps/app/src/a.ts': "import 'main';", 'apps/app/node_modules/main/package.json': { types: 'index.d.ts' } });
     assert.equal(errors.length, 1);
     assert.match(errors[0], /@types\/main ist überflüssig/);
   });
@@ -74,7 +74,7 @@ describe('check-unused-deps', () => {
   it('Ausnahme mit Grund; überholte Ausnahme fällt auf', () => {
     const veit = { unusedDepsAllow: { left: 'lädt der Host' } };
     assert.deepEqual(errorsOf(web(['left'], { veit })), []);
-    assert.match(errorsOf({ ...web(['left'], { veit }), 'apps/web/a.ts': "import 'left';" })[0], /nicht mehr nötig/);
+    assert.match(errorsOf({ ...web(['left'], { veit }), 'apps/app/a.ts': "import 'left';" })[0], /nicht mehr nötig/);
   });
 
   it('Overrides und Build-Freigaben ohne Paket', () => {
@@ -91,8 +91,8 @@ describe('check-unused-deps', () => {
     const errors = errorsOf({
       'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - veit-framework/packages/*\n',
       ...web(['@veit/a']),
-      'apps/web/src/a.ts': "import '@veit/a';",
-      'apps/web/tsconfig.json': '{ "paths": { "x": ["../../veit-framework/packages/c/src"] } }',
+      'apps/app/src/a.ts': "import '@veit/a';",
+      'apps/app/tsconfig.json': '{ "paths": { "x": ["../../veit-framework/packages/c/src"] } }',
       ...Object.fromEntries(['a', 'b', 'c', 'd'].map((n) => [`veit-framework/packages/${n}/package.json`, { name: `@veit/${n}`, dependencies: n === 'a' ? { '@veit/b': '1' } : {} }])),
     });
     assert.equal(errors.length, 1);
@@ -105,16 +105,16 @@ describe('check-unused-deps', () => {
       assert.match(check(root).errors[0], /erst pnpm install/);
       mkdirSync(path.join(root, 'node_modules'));
       assert.deepEqual(check(root).errors, []);
-      assert.deepEqual(check(root).skipped, [path.join('apps/web/package.json')]);
+      assert.deepEqual(check(root).skipped, [path.join('apps/app/package.json')]);
     }, false);
   });
 
   it('Exitcodes', () => {
     withProject(web(['left']), (root) => {
-      const bad = spawnSync(process.execPath, [SCRIPT], { cwd: path.join(root, 'apps/web'), encoding: 'utf8' });
+      const bad = spawnSync(process.execPath, [SCRIPT], { cwd: path.join(root, 'apps/app'), encoding: 'utf8' });
       assert.equal(bad.status, 1);
       assert.match(bad.stderr, /1 Funde/);
-      writeFileSync(path.join(root, 'apps/web/a.js'), "require('left');");
+      writeFileSync(path.join(root, 'apps/app/a.js'), "require('left');");
       assert.equal(spawnSync(process.execPath, [SCRIPT, '--root', root]).status, 0);
     });
   });

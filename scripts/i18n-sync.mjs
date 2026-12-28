@@ -4,8 +4,8 @@
  * Übersetzungen (fr, es, it, pl, nl, cs) im Hintergrund an. Läuft im Deploy-Workflow nach erfolgreichem Deploy.
  *   --app <key>          Kennung der App (`key` aus veit-konto/config/services.json). Pflicht
  *   --de <datei>         Katalog de: TS/JS-Modul (Export `de`, sonst `default`) oder JSON (auch verschachtelt).
- *                        Default: apps/web/src/i18n/de.ts
- *   --en <datei>         Katalog en, wie --de. Default: apps/web/src/i18n/en.ts
+ *                        Default: apps/app/src/i18n/de.ts
+ *   --en <datei>         Katalog en, wie --de. Default: apps/app/src/i18n/en.ts
  *   --release <text>     Stand, der mitgemeldet wird. Default: $GITHUB_SHA
  *   --dry-run            Kataloge laden und zählen, nichts senden (geht ohne Schlüssel)
  * Env:
@@ -113,7 +113,7 @@ export async function loadCatalog(file, exportName) {
 }
 
 function parseArgs(argv) {
-  const opts = { app: '', de: 'apps/web/src/i18n/de.ts', en: 'apps/web/src/i18n/en.ts', release: process.env.GITHUB_SHA ?? '', dryRun: false };
+  const opts = { app: '', de: 'apps/app/src/i18n/de.ts', en: 'apps/app/src/i18n/en.ts', release: process.env.GITHUB_SHA ?? '', dryRun: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--dry-run') {

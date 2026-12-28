@@ -30,7 +30,7 @@ plugins: [react(), veitLinkPreview({ manifest: () => buildLinkPreviewManifest(or
 // API (Fastify)
 import { createLinkPreviewServer, registerLinkPreviewRoute } from "@veit/link-preview/server";
 const server = createLinkPreviewServer({
-  webRoot: resolve(ROOT, "apps/web/dist"),
+  webRoot: resolve(ROOT, "apps/app/dist"),
   origin: env.publicUrl,
   resolvers: { lamp: async ({ id }) => ((lamp = await publicLamp(id)) ? { values: { name: lamp.name } } : null) },
 });

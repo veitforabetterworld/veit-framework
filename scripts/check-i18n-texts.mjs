@@ -8,9 +8,9 @@
  *   Verweise   `aliases` mit unbekanntem Ziel, unbenutzt oder zugleich im Katalog
  *
  *   --root <ordner>    Repo der App. Default: nächster Ordner nach oben mit .git
- *   --de/--en <datei>  Kataloge ab --root. Default: apps/web/src/i18n/{de,en}.ts, sonst locales/{de,en}.json
+ *   --de/--en <datei>  Kataloge ab --root. Default: apps/app/src/i18n/{de,en}.ts, sonst locales/{de,en}.json
  *   --aliases <datei>  Default: aliases.ts bzw. aliases.json neben dem Katalog, falls vorhanden
- *   --calls <ordner>   Wo `t('x')` diese Kataloge meint (mehrfach). Default: apps/web/src, bei locales/ auch apps/api/src
+ *   --calls <ordner>   Wo `t('x')` diese Kataloge meint (mehrfach). Default: apps/app/src, bei locales/ auch apps/api/src
  *   --allow-duplicate <schlüssel>  gleicher Text mit anderer Bedeutung, die andere Sprachen trennen (mehrfach)
  * Exitcode 1 bei Funden.
  */
@@ -139,8 +139,8 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const root = opts.root ? resolve(opts.root) : repoRoot(process.cwd());
   const pick = (given, ...defaults) => (given ? join(root, given) : defaults.map((file) => join(root, file)).find((file) => existsSync(file)));
-  const dePath = pick(opts.de, 'apps/web/src/i18n/de.ts', 'locales/de.json');
-  const enPath = pick(opts.en, 'apps/web/src/i18n/en.ts', 'locales/en.json');
+  const dePath = pick(opts.de, 'apps/app/src/i18n/de.ts', 'locales/de.json');
+  const enPath = pick(opts.en, 'apps/app/src/i18n/en.ts', 'locales/en.json');
   if (!dePath || !enPath) throw new Error(`keine Kataloge unter ${root} (--de, --en angeben)`);
   const folder = dirname(dePath);
   const aliasPath = opts.aliases ? join(root, opts.aliases) : [join(folder, 'aliases.ts'), join(folder, 'aliases.json')].find((file) => existsSync(file));
@@ -149,7 +149,7 @@ async function main() {
   const aliases = aliasPath ? await loadCatalog(aliasPath, 'aliases') : {};
   const catalog = (file) => file.startsWith(folder) && (/(?:^|[./\\-])(?:de|en)\.(?:[cm]?[jt]s|json)$/.test(file) || file === aliasPath);
   const packages = join(here, '../packages');
-  const callDirs = (opts.calls.length > 0 ? opts.calls : ['apps/web/src', ...(/\.json$/.test(dePath) ? ['apps/api/src'] : [])]).map((dir) => join(root, dir) + sep);
+  const callDirs = (opts.calls.length > 0 ? opts.calls : ['apps/app/src', ...(/\.json$/.test(dePath) ? ['apps/api/src'] : [])]).map((dir) => join(root, dir) + sep);
   const read = (file) => ({ file: relative(root, file), text: readFileSync(file, 'utf8'), foreign: !callDirs.some((dir) => file.startsWith(dir)) });
   // Das Framework meldet Codes wie auth.sso_unavailable, die die App übersetzt; seine eigenen t()-Aufrufe zählen nicht.
   const scan = scanSource([...walk(root).filter((file) => !catalog(file)).map(read), ...walk(packages).map(read)]);

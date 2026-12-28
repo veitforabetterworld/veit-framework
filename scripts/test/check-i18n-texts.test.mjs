@@ -55,12 +55,12 @@ describe('check-i18n-texts', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'i18n-texts-'));
     try {
       mkdirSync(path.join(root, 'locales'));
-      mkdirSync(path.join(root, 'apps/web/src'), { recursive: true });
+      mkdirSync(path.join(root, 'apps/app/src'), { recursive: true });
       const write = (de) => {
         writeFileSync(path.join(root, 'locales/de.json'), JSON.stringify(de));
         writeFileSync(path.join(root, 'locales/en.json'), JSON.stringify(de));
       };
-      writeFileSync(path.join(root, 'apps/web/src/a.tsx'), "t('nav.home')");
+      writeFileSync(path.join(root, 'apps/app/src/a.tsx'), "t('nav.home')");
       const run = () => spawnSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' });
       write({ nav: { home: 'Start' } });
       assert.equal(run().status, 0, run().stderr);

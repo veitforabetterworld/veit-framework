@@ -41,15 +41,15 @@ describe('i18n-sync', () => {
 
   before(async () => {
     // App wie in den Projekten: de.ts mit Bereichsdatei ohne Endung, en.ts mit Typ-Import; dazu verschachteltes JSON.
-    write(root, 'apps/web/src/i18n/areas/home.de.ts', "export const homeDe = { homeTitle: 'Start' } as const;\n");
+    write(root, 'apps/app/src/i18n/areas/home.de.ts', "export const homeDe = { homeTitle: 'Start' } as const;\n");
     write(
       root,
-      'apps/web/src/i18n/de.ts',
+      'apps/app/src/i18n/de.ts',
       "import { homeDe } from './areas/home.de';\nexport const de = { ...homeDe, hello: 'Hallo {name}', count: '{{count}} Tage' } as const;\nexport type MessageKey = keyof typeof de;\n",
     );
     write(
       root,
-      'apps/web/src/i18n/en.ts',
+      'apps/app/src/i18n/en.ts',
       "import type { MessageKey } from './de';\nexport const en: Record<MessageKey, string> = { homeTitle: 'Home', hello: 'Hello {name}', count: '{{count}} days' };\n",
     );
     write(root, 'locales/de.json', JSON.stringify({ nav: { home: 'Start', more: { a: 'A' } } }));

@@ -3,7 +3,7 @@
 # Alles außer BUILD_ARTIFACTS ist optional.
 
 # Muss im Archiv bzw. Quellordner liegen (in der CI gebaut, der Host baut nicht)
-BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/web/dist/index.html)
+BUILD_ARTIFACTS=(apps/api/dist/server.js apps/api/dist/worker.js apps/app/dist/index.html)
 
 # Variablen, die die Instanz-Datei setzen muss (INSTANCE, APP, STATE_DIR, PORT_* prüft release.sh immer)
 REQUIRED_VARS=(DATABASE_URL DOMAIN WEB_ROOT)
@@ -19,7 +19,7 @@ STATE_LINKS=("apps/api/storage=storage/" "apps/api/.env=env")
 ECOSYSTEM=deploy/ecosystem.config.cjs
 
 # Web-App: WEB_ROOT der Instanz wird ein Symlink auf current/<WEB_DIST> (WEB_MODE=copy: per rsync kopieren)
-WEB_DIST=apps/web/dist
+WEB_DIST=apps/app/dist
 #WEB_MODE=copy
 
 # Standard 1: pnpm install --prod (Runner und drizzle-Migrationen brauchen kein drizzle-kit)

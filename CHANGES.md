@@ -1,5 +1,17 @@
 # Änderungen
 
+## Web-Apps ohne Netz
+
+**Brechend für `@veit/react-web-push`:** braucht jetzt `@veit/react-dialog` und `lucide-react` als Peers. Das Vite-Plugin
+`veitServiceWorker` ersetzt den Aufruf von `veit-web-push-sw` und nimmt die gebaute Seite in den Service Worker auf; die
+CLI bleibt für Apps ohne Start ohne Netz.
+
+- `createAuthProvider(client, normalize, { offline: { storageKey, onUser } })`: ein Netzfehler meldet nicht mehr ab,
+  `useAuth().offline` sagt es. Ohne die Option ändert sich nichts.
+- `@veit/offline-store` ist neu.
+- `@veit/map`: Lädt der Stil eines Hintergrunds nicht, zeigt die Karte eine leere Fläche mit den eigenen Ebenen statt
+  nichts und holt ihn nach, sobald wieder Netz da ist.
+
 ## Keine unbenutzten Pakete (`check-unused-deps.mjs`)
 
 **Brechend für pre-commit:** Neue Prüfung, die Vorlage ruft sie auf; in `typecheck` von `apps/web` neben

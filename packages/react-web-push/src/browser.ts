@@ -37,6 +37,18 @@ export function veitNotificationPermission(): NotificationPermission {
   return typeof Notification === 'undefined' ? 'default' : Notification.permission;
 }
 
+/**
+ * Keeps one file (its address must match `keep` of the Vite plugin), so it is there without a connection. Done here and
+ * not left to the service worker, which does not see the requests of a page opened before it was installed.
+ */
+export async function keepVeitFile(url: string): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  const cache = await caches.open('veit-files');
+  if (await cache.match(url)) return;
+  const response = await fetch(url, { credentials: 'same-origin' });
+  if (response.status === 200) await cache.put(url, response);
+}
+
 /** Removes the files kept by the service worker (`keep` of the Vite plugin), on sign-out. */
 export async function clearVeitKeptFiles(): Promise<void> {
   if (typeof caches !== 'undefined') await caches.delete('veit-files').catch(() => false);

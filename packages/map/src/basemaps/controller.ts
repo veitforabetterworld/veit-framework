@@ -26,6 +26,15 @@ export type BasemapController = {
 
 type PreviousStyle = StyleSpecification;
 
+/** Shown while the style of a basemap cannot be loaded (no connection): a plain area with everything the host draws. */
+export function blankBasemapStyle(theme: MapTheme): StyleSpecification {
+  return {
+    version: 8,
+    sources: {},
+    layers: [{ id: 'bm-blank-background', type: 'background', paint: { 'background-color': theme === 'dark' ? '#10141a' : '#f2f3f0' } }],
+  };
+}
+
 /** Style the map is created with. Pair it with `createBasemapController` after construction. */
 export function initialBasemapStyle(
   basemaps: readonly BasemapDefinition[],
@@ -94,6 +103,15 @@ export function createBasemapController(map: MapLibreMap, options: BasemapContro
   let reason: BasemapSwitchReason = 'initial';
   let disposed = false;
   let applied = false;
+  /** A style is on its way; an error now means that it did not come. */
+  let pending = true;
+  let blank = false;
+  /** Basemap and theme whose style did not come. */
+  let failed = '';
+  const wanted = () => `${basemapId} ${theme}`;
+  let requested = wanted();
+  /** The last complete style. MapLibre forgets the host layers when a style fails to load. */
+  let lastStyle: StyleSpecification | undefined;
 
   const ctx = (): BasemapContext => ({
     theme,
@@ -112,6 +130,13 @@ export function createBasemapController(map: MapLibreMap, options: BasemapContro
       ownSources = new Set(Object.keys(style.sources));
     }
     applied = true;
+    pending = false;
+    if (blank) {
+      options.onStyleReady?.(map, reason);
+      // Something else was chosen while the failed style was still on its way.
+      if (failed !== wanted()) swap(reason);
+      return;
+    }
     const def = findBasemap(options.basemaps, basemapId);
     cleanup = def.attach?.(map, ctx()) ?? null;
     options.onStyleReady?.(map, reason);
@@ -121,7 +146,7 @@ export function createBasemapController(map: MapLibreMap, options: BasemapContro
   if (map.isStyleLoaded()) onStyleLoad();
 
   const transformStyle = (previous: PreviousStyle | undefined, next: PreviousStyle): PreviousStyle => {
-    const carried = carryHostStyle(previous, next, { layers: ownLayers, sources: ownSources });
+    const carried = carryHostStyle(previous?.layers?.length ? previous : lastStyle, next, { layers: ownLayers, sources: ownSources });
     nextOwn = carried.own;
     return carried.style;
   };
@@ -131,8 +156,26 @@ export function createBasemapController(map: MapLibreMap, options: BasemapContro
     cleanup?.();
     cleanup = null;
     reason = why;
+    if (!pending) lastStyle = map.getStyle();
+    pending = true;
+    blank = false;
+    requested = wanted();
     map.setStyle(def.style(theme), { diff: false, transformStyle });
   };
+
+  const onError = (event: object) => {
+    // Missing tiles, glyphs or images leave the style alone; only the style itself is needed for anything to show.
+    if (disposed || !pending || blank || 'sourceId' in event || 'tile' in event) return;
+    blank = true;
+    failed = requested;
+    // Without `transformStyle`: MapLibre would wait for the previous style to load first, and that one never does.
+    map.setStyle(transformStyle(undefined, blankBasemapStyle(theme)), { diff: false });
+  };
+  map.on('error', onError);
+  const onOnline = () => {
+    if (blank) swap(reason);
+  };
+  globalThis.addEventListener?.('online', onOnline);
 
   return {
     get basemap() {
@@ -155,6 +198,8 @@ export function createBasemapController(map: MapLibreMap, options: BasemapContro
     dispose() {
       disposed = true;
       map.off('style.load', onStyleLoad);
+      map.off('error', onError);
+      globalThis.removeEventListener?.('online', onOnline);
       cleanup?.();
       cleanup = null;
     },

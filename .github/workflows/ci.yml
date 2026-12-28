@@ -97,6 +97,8 @@ jobs:
             - packages/react-admin
             - packages/groups
             - packages/react-groups
+            - packages/offline-store
+            - packages/react-web-push
           EOF
           cat > package.json <<'EOF'
           { "name": "veit-framework-ci", "private": true,
@@ -105,9 +107,9 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm --filter @veit/intl --filter @veit/password-policy --filter @veit/groups run build
       - name: Typecheck
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin --filter @veit/react-groups run typecheck
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-app-settings --filter @veit/react-admin --filter @veit/react-groups --filter @veit/offline-store --filter @veit/react-web-push run typecheck
       - name: Tests
-        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin --filter @veit/react-groups run test
+        run: pnpm --filter @veit/react-controls --filter @veit/react-auth --filter @veit/react-dialog --filter @veit/react-dnd --filter @veit/react-theme --filter @veit/react-i18n --filter @veit/react-admin --filter @veit/react-groups --filter @veit/offline-store --filter @veit/react-web-push run test
 
   scripts:
     runs-on: ubuntu-latest

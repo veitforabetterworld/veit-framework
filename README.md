@@ -16,7 +16,8 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/react-app-settings` | Admin-Einstellungen: Gruppen mit Zusammenfassung und Bearbeiten im Popup (`VeitSettingsGroups`, Felder Text, Zahl, Schalter, Auswahl, Geheimnis mit Anzeigen und Löschen, Fehler am Feld), SMTP-Abschnitt mit Test-Mail und Plenivo-Preset (`VeitSmtpSettingsSection`), REST-Client |
 | `@veit/react-admin` | Der Adminbereich aller Apps: `VeitAdminLayout` (Anmeldung, Admin-Rolle aus dem zentralen Konto, Reiter aus einer Liste), `VeitAdminUsersPage` (Konten mit Rollen und letzter Anmeldung, Link „Rollen im Konto verwalten“), `VeitAdminSettingsPage` (Gruppen der App, SMTP mit Test-Mail). Siehe [docs/admin.md](docs/admin.md) |
 | `@veit/react-api-keys` | `VeitApiKeysSection`: Keys mit Berechtigungen und Geltungsbereich anlegen, anzeigen, bearbeiten, sperren; auch ein Key pro Ressource und feste Rechte; Hinweis auf zu ersetzende Keys (`needs_rotation`) |
-| `@veit/react-web-push` | Web Push im Browser: Service Worker (CLI `veit-web-push-sw`), Abo je Gerät, Schalter, Test-Benachrichtigung; Abschnitt `VeitWebPushSection` für die Kontoseite |
+| `@veit/react-web-push` | Service Worker der App und was davon abhängt: Start ohne Netz (Vite-Plugin `veitServiceWorker`), Installationshinweis (`VeitInstallHint`, `VeitInstallGuide`), Web Push mit Abo je Gerät und Abschnitt `VeitWebPushSection`; ohne App-Hülle genügt die CLI `veit-web-push-sw` |
+| `@veit/offline-store` | Gelesene oRPC-Antworten auf dem Gerät: `createOfflineLink` (erst Netz, sonst die Kopie), Speicher für Browser (IndexedDB) und App (SQLite), `createOfflineStatus` |
 | `@veit/react-auth-group` | Personengruppen: Modus, Mitglieder, Personen-Picker |
 | `@veit/react-field-tags` | Tag-Editor, -Picker und Filterleiste; Typen und Helfer aus `@veit/field-tags` |
 | `@veit/react-upload` | Bild-Auswahl und Upload |

@@ -10,6 +10,7 @@ export {
   topoBasemap,
 } from './builtin.js';
 export {
+  blankBasemapStyle,
   carryHostStyle,
   createBasemapController,
   initialBasemapStyle,

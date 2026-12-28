@@ -5,6 +5,7 @@ export {
   clearVeitKeptFiles,
   currentVeitPushSubscription,
   ensureVeitWebPush,
+  keepVeitFile,
   keepVeitStorage,
   registerVeitServiceWorker,
   subscribeVeitPush,

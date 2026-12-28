@@ -1,0 +1,27 @@
+diff --git a/brouter-core/src/main/java/btools/router/OsmTrack.java b/brouter-core/src/main/java/btools/router/OsmTrack.java
+index ab01ccc..e78e69f 100644
+--- a/brouter-core/src/main/java/btools/router/OsmTrack.java
++++ b/brouter-core/src/main/java/btools/router/OsmTrack.java
+@@ -23,7 +23,7 @@ import btools.util.CompactLongMap;
+ import btools.util.FrozenLongMap;
+ 
+ public final class OsmTrack {
+-  final public static String version = OsmTrack.class.getPackage().getImplementationVersion();
++  final public static String version = "1.7.11";
+ 
+   // csv-header-line
+   private static final String MESSAGES_HEADER = "Longitude\tLatitude\tElevation\tDistance\tCostPerKm\tElevCost\tTurnCost\tNodeCost\tInitialCost\tWayTags\tNodeTags\tTime\tEnergy";
+diff --git a/brouter-core/src/main/java/btools/router/RoutingContext.java b/brouter-core/src/main/java/btools/router/RoutingContext.java
+index 7851c6e..a3b38c2 100644
+--- a/brouter-core/src/main/java/btools/router/RoutingContext.java
++++ b/brouter-core/src/main/java/btools/router/RoutingContext.java
+@@ -88,8 +88,7 @@ public final class RoutingContext {
+       pm = new StdModel();
+     } else {
+       try {
+-        Class<?> clazz = Class.forName(className);
+-        pm = (OsmPathModel) clazz.getDeclaredConstructor().newInstance();
++        pm = className.endsWith(".KinematicModel") ? new KinematicModel() : className.endsWith(".KinematicNoCostModel") ? new KinematicNoCostModel() : new StdModel();
+       } catch (Exception e) {
+         throw new RuntimeException("Cannot create path-model: " + e);
+       }

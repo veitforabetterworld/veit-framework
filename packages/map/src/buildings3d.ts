@@ -7,8 +7,6 @@ export const BUILDINGS3D_SOURCE_ID = 'osm-buildings-vt';
 export const BUILDINGS3D_LAYER_ID = 'osm-buildings-3d';
 export const BUILDINGS3D_ROOF_LAYER_ID = 'osm-buildings-roof';
 
-const OPENFREEMAP_PLANET = 'https://tiles.openfreemap.org/planet';
-
 export function mapBuildings3dEnabled(owner?: object): boolean {
   return getMapConfig(owner).buildings3d;
 }
@@ -28,7 +26,7 @@ export function ensureBuildings3dLayer(map: MapLibreMap): void {
   if (!map.getSource(BUILDINGS3D_SOURCE_ID)) {
     map.addSource(BUILDINGS3D_SOURCE_ID, {
       type: 'vector',
-      url: OPENFREEMAP_PLANET,
+      ...getMapConfig(map).planet,
       minzoom: 0,
       maxzoom: 14,
     });

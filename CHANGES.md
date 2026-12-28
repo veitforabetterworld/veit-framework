@@ -1,5 +1,14 @@
 # Änderungen
 
+## Offlinekarten
+
+- `@veit/map-regions` ist neu (Server): `runRegionWorker` baut Ausschnitte je Region (weltweit rund 100 GB), eigener
+  Prozess neben der API; `registerMapRegions` liefert Liste und Dateien.
+- `@veit/map/offline`: Downloads verwalten (`createRegionStore`), Regionen suchen, Standardkarte mit Stil, Schriften und
+  Symbolen aus der App (`bundledOsmBasemap`, `regionOsmStyle`); `/offline/browser`: Speicher und Kacheln im Browser;
+  `/assets`: Vite-Plugin `veitMapAssets` und `copyMapAssets`.
+- `configureMap({ planet })`: Quelle der 3D-Gebäude, Standard unverändert OpenFreeMap.
+
 ## Web-Apps ohne Netz
 
 **Brechend für `@veit/react-web-push`:** braucht jetzt `@veit/react-dialog` und `lucide-react` als Peers. Das Vite-Plugin

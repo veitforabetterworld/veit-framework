@@ -53,6 +53,7 @@ jobs:
             - packages/groups
             - packages/intl
             - packages/live-sync
+            - packages/map-regions
             - packages/node-server
             - packages/password-policy
             - packages/secret-box

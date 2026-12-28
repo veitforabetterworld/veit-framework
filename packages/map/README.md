@@ -123,6 +123,17 @@ navigateMapToSearchTarget(map, searchTargetForResult(results[0]));
 - `planRoundTrip(points, { router? })`: Rundtour aus OSRM-Teilstrecken (bis 5 Punkte voller Graph, sonst 4 Nachbarn);
   Punktobjekte bleiben erhalten (`orderedPoints`).
 
+## `@veit/map/offline` – Offlinekarten
+
+Regions of the world on the device, built and served by `@veit/map-regions`.
+
+- `createRegionStore({ files, api })`: downloads one after the other in checked parts, goes on after an interruption,
+  waits on mobile data. `RegionFiles` is the only thing a platform brings along; `createBrowserRegionFiles` for browsers.
+- Browser: `registerRegionTiles(addProtocol, store, files)` once, then `bundledOsmBasemap({ assets, source: REGION_SOURCE })`
+  as a basemap: tiles on the device first, OpenFreeMap otherwise. `refreshRegionTiles(map, store)` per map.
+- MapLibre Native reads PMTiles itself: `regionOsmStyle({ assets, theme, regions })` with one file per region.
+- Fonts and symbols (`assets/`, licences in `NOTICE.md`): `veitMapAssets()` for Vite, `copyMapAssets(dir)` for apps.
+
 ## `@veit/map/print` – PDF-Druck
 
 ```ts

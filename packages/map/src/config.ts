@@ -7,7 +7,9 @@ export type MapConfig = {
     tilesUrl: string;
     exaggeration: number;
   };
-  /** Extruded OSM buildings from the OpenFreeMap vector tiles. */
+  /** Vector tiles (OpenMapTiles schema) for the buildings; the default is the OpenFreeMap planet. */
+  planet: { url: string } | { tiles: string[] };
+  /** Extruded OSM buildings from the vector tiles. */
   buildings3d: boolean;
   /**
    * Gewässer auf dem Standard-Hintergrund hervorheben: kräftiges Blau, breitere Flüsse, Flüsse und Bäche schon bei
@@ -35,6 +37,7 @@ const DEFAULTS: MapConfig = {
     tilesUrl: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
     exaggeration: 1,
   },
+  planet: { url: 'https://tiles.openfreemap.org/planet' },
   buildings3d: true,
   waterEmphasis: false,
   world3d: { traffic: true, detailUrl: null },
@@ -48,6 +51,7 @@ const bound = new WeakMap<object, MapConfig>();
 
 export type MapConfigPatch = {
   terrain?: Partial<MapConfig['terrain']>;
+  planet?: MapConfig['planet'];
   buildings3d?: boolean;
   waterEmphasis?: boolean;
   world3d?: Partial<MapConfig['world3d']>;
@@ -58,6 +62,7 @@ export type MapConfigPatch = {
 function mergeConfig(base: MapConfig, patch: MapConfigPatch): MapConfig {
   return {
     terrain: { ...base.terrain, ...patch.terrain },
+    planet: patch.planet ?? base.planet,
     buildings3d: patch.buildings3d ?? base.buildings3d,
     waterEmphasis: patch.waterEmphasis ?? base.waterEmphasis,
     world3d: { ...base.world3d, ...patch.world3d },

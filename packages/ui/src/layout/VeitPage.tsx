@@ -33,18 +33,22 @@ function PageBody({ maxWidth, children }: { maxWidth: number; children: ReactNod
   return <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: SPACE[4], paddingTop: gutter, paddingBottom: gutter + insets.bottom, paddingLeft: gutter + insets.left, paddingRight: gutter + insets.right }}>{children}</View>;
 }
 
+const FILL = [0, 1, 2, 3, 4];
+
 /** Karten im Raster: so viele Spalten, wie mit `min` Pixeln Breite passen. */
 export function VeitGrid({ min = 260, children }: { min?: number; children: readonly ReactNode[] }) {
-  // Leere Platzhalter halten die letzte Zeile in Spaltenbreite.
-  const fill = Array.from({ length: 5 }, (_, index) => <View key={`fill-${index}`} style={{ flexGrow: 1, flexBasis: min, marginBottom: -SPACE[4] }} />);
+  // Abstände als Innenabstand: Die leeren Platzhalter halten die letzte Zeile in Spaltenbreite und brauchen selbst keine Höhe.
+  const cell = { flexGrow: 1, flexBasis: min + SPACE[4], minWidth: 0, paddingHorizontal: SPACE[2] } as const;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE[4] }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -SPACE[2] }}>
       {children.map((child, index) => (
-        <View key={index} style={{ flexGrow: 1, flexBasis: min, minWidth: 0 }}>
+        <View key={index} style={{ ...cell, paddingVertical: SPACE[2] }}>
           {child}
         </View>
       ))}
-      {fill}
+      {FILL.map((index) => (
+        <View key={`fill-${index}`} style={cell} />
+      ))}
     </View>
   );
 }

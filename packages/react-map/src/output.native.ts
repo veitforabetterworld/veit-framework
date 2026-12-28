@@ -7,12 +7,6 @@ import type { MapOutput } from './output.types.js';
 /** MapLibre meldet Fehler beim Zeichnen nur im Log, das Versprechen bleibt dann offen. */
 const TIMEOUT_MS = 60_000;
 
-const place = (fileName: string): File => {
-  const file = new File(Paths.cache, fileName);
-  if (file.exists) file.delete();
-  return file;
-};
-
 export const mapOutput: MapOutput = {
   image: async (mapStyle, bounds, size) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -23,17 +17,9 @@ export const mapOutput: MapOutput = {
   print: async (html, { widthMm, heightMm }, fileName) => {
     const points = (mm: number) => Math.round((mm * 72) / 25.4);
     const { uri } = await Print.printToFileAsync({ html, width: points(widthMm), height: points(heightMm) });
-    const file = place(fileName);
+    const file = new File(Paths.cache, fileName);
+    if (file.exists) file.delete();
     new File(uri).move(file);
     await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: fileName });
-  },
-  save: async (text, fileName, mimeType) => {
-    const file = place(fileName);
-    file.write(text);
-    await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName });
-  },
-  pick: async () => {
-    const picked = await File.pickFileAsync();
-    return picked.canceled ? null : (picked.result as unknown as Blob & { name: string });
   },
 };

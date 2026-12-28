@@ -81,7 +81,7 @@ export type VeitPopupRemove = {
 };
 
 export type VeitPopupProps = Omit<PopupShellProps, 'footer' | 'askUnsaved'> & {
-  /** Fehlermeldung über dem Inhalt. */
+  /** Fehlermeldung unter dem Titel; bleibt beim Scrollen stehen. */
   error?: string | null;
   /** Ungespeicherte Änderungen: Schließen fragt nach. Ohne Angabe ist Speichern immer möglich (Anlegen). */
   dirty?: boolean;
@@ -92,7 +92,7 @@ export type VeitPopupProps = Omit<PopupShellProps, 'footer' | 'askUnsaved'> & {
 };
 
 /** Das eine Popup des Frameworks, siehe `PopupShell`. Mit `save` stehen „Abbrechen“ und „Speichern“ unten. */
-export function VeitPopup({ error, dirty, save, remove, actions, busy = false, children, ...shell }: VeitPopupProps) {
+export function VeitPopup({ error, dirty, save, remove, actions, busy = false, subheader, children, ...shell }: VeitPopupProps) {
   const texts = useVeitTexts();
   const [saving, setSaving] = useState(false);
   const locked = busy || saving;
@@ -100,6 +100,14 @@ export function VeitPopup({ error, dirty, save, remove, actions, busy = false, c
     <PopupShell
       {...shell}
       busy={locked}
+      subheader={
+        error || subheader ? (
+          <>
+            {error ? <VeitAlert>{error}</VeitAlert> : null}
+            {subheader}
+          </>
+        ) : undefined
+      }
       footer={save || remove || actions ? <PopupActions {...{ dirty, save, remove, actions }} busy={locked} saving={saving} setSaving={setSaving} /> : undefined}
       askUnsaved={({ open, keep, discard }) => (
         <VeitConfirm open={open} onClose={keep} title={texts.unsavedTitle} message={texts.unsavedMessage} cancelLabel={texts.unsavedKeep} confirmLabel={texts.unsavedDiscard} destructive onConfirm={discard} />

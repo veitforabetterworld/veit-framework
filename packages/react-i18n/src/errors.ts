@@ -15,8 +15,11 @@ export type VeitErrorCatalog = {
 
 type CodedError = { code: string; status?: unknown; fields?: unknown };
 
+/** Unser Code steht bei REST am Fehler selbst, bei oRPC in `data`; dort nennt `code` nur die Art (`BAD_REQUEST`). */
 function coded(error: unknown): CodedError | null {
   if (typeof error !== 'object' || error === null) return null;
+  const { data } = error as { data?: unknown };
+  if (typeof (data as { code?: unknown } | null | undefined)?.code === 'string') return { status: (error as { status?: unknown }).status, ...(data as CodedError) };
   const code = (error as { code?: unknown }).code;
   return typeof code === 'string' ? (error as CodedError) : null;
 }

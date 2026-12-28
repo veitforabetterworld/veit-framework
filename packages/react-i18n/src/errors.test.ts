@@ -19,6 +19,11 @@ describe('veitErrorText', () => {
     expect(veitErrorText({ code: 'auth.invalid_credentials' }, { locale: 'en' })).toBe('E-mail or password is wrong.');
   });
 
+  it('liest den Code eines oRPC-Fehlers aus data', () => {
+    expect(veitErrorText({ code: 'BAD_REQUEST', status: 400, data: { code: 'lamp.gone' } }, { code: (code) => (code === 'lamp.gone' ? 'Weg.' : undefined) })).toBe('Weg.');
+    expect(veitErrorText({ code: 'NOT_FOUND', status: 404, data: { code: 'not_found' } }, { locale: 'de' })).toBe(veitErrorText({ code: 'not_found' }, { locale: 'de' }));
+  });
+
   it('nennt die Felder einer Validierung', () => {
     const error = new VeitApiError(400, 'validation', [], { fields: ['name', 'interval_s'] });
     expect(veitErrorText(error, app)).toBe('Bitte prüfe: Name, interval_s.');

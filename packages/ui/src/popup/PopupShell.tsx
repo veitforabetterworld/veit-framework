@@ -183,7 +183,7 @@ export function PopupShell({ open, onClose, title, description, onBack, busy = f
                 </View>
               )}
             </View>
-            {subheader ? <View style={{ paddingHorizontal: SPACE[4], paddingBottom: SPACE[2] }}>{subheader}</View> : null}
+            {subheader ? <View style={{ paddingHorizontal: SPACE[4], paddingBottom: SPACE[2], gap: SPACE[2] }}>{subheader}</View> : null}
             {ownScroll ? (
               <View style={{ flexShrink: 1 }}>{children}</View>
             ) : (

@@ -21,6 +21,8 @@ export { VeitSortableList, type VeitSortItem, type VeitSortResult } from './cont
 export { VeitColorDot, VeitColorField } from './controls/VeitColorField.js';
 export { VeitCopyField } from './controls/VeitCopyField.js';
 export { canShareVeitText, copyVeitText, shareVeitText } from './core/clipboard';
+export { veitFiles } from './core/files';
+export type { VeitFiles, VeitPickedFile } from './core/files.types.js';
 export { VeitChoice, VeitSwitch, VeitTabs, type VeitOption } from './controls/VeitChoice.js';
 export { VeitAlert, VeitBadge, VeitDisclosure, VeitEmptyState, VeitList, VeitListItem, VeitLoading, VeitPanel, VeitProgress, type VeitAlertTone, type VeitListItemProps } from './controls/VeitContent.js';
 export { VeitAddCard, VeitCard } from './controls/VeitCard.js';

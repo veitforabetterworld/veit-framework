@@ -53,6 +53,8 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   onRemove })`, `uploadImageViaFormData` und `normalizeImageForUpload` → `uploadVeitPhoto(url, photo)`. Fotos werden
   beim Auswählen verkleinert. `veitFetchJson` nimmt `FormData`; `veitImageSource(uri)` für Bilder der eigenen API.
 - Neu `@veit/react-live-sync`: `useVeitLiveSync(url, { revision, onRevision })` statt eigener WebSocket-Hooks je App.
+- `errorText` versteht oRPC-Fehler: Der eigene Code aus `data.code` geht vor. Fehler in `VeitPopup` stehen fest unter dem Titel.
+- Neu `veitFiles.pick()` und `veitFiles.save()` in `@veit/ui`: Datei wählen und Text als Datei sichern. Die App braucht dafür `expo-file-system` und `expo-sharing`.
 - Neu `@veit/react-region-data`: Seite „Offlinekarten“ (`VeitRegions`) und der Hinweis `VeitRegionMissing`. `useVeitPosition()` in `@veit/react-map`: Standort ohne Karte.
 - Neu `veitMapImage()` in `@veit/react-map` (Vorschaubilder), `useVeitPhotoPick()` in `@veit/react-photo` und `VeitNumberField` in `@veit/ui`; `useVeitBasemapChoice()` (gemerkter Hintergrund) und `VeitMapDrawBar` (Hinweis, Zurücknehmen, Abbrechen, Fertig) zu `useVeitMapDraw`; `printVeitHtml(html, blatt, name)` druckt eigene Seiten in echter Größe (App und Webseite); `useVeitMapImport(onRead)` (Datei wählen und lesen) zu `VeitMapExport`, dessen `build(format)` auch eine fertige Datei liefern darf; `VeitDateTimeField` in `@veit/ui` (App: `@react-native-community/datetimepicker`).
 - `@veit/web-push` stellt auch an die Android-App zu: `new WebPushService({ …, fcm: createFcmSender({ account }) })`, die

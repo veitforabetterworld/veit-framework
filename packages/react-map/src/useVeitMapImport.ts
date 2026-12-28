@@ -1,7 +1,6 @@
 import { readImportFile, VEIT_IMPORT_ACCEPT, VeitImportError, type VeitImportDocument } from '@veit/map/import';
-import { useVeitToast, useVeitUiLocale } from '@veit/ui';
+import { useVeitToast, useVeitUiLocale, veitFiles } from '@veit/ui';
 import { useState } from 'react';
-import { mapOutput } from './output';
 import { mapTexts } from './texts.js';
 
 /**
@@ -13,7 +12,7 @@ export function useVeitMapImport(onRead: (document: VeitImportDocument) => Promi
   const texts = mapTexts(useVeitUiLocale());
   const [busy, setBusy] = useState(false);
   const start = async () => {
-    const file = await mapOutput.pick(VEIT_IMPORT_ACCEPT);
+    const file = await veitFiles.pick(VEIT_IMPORT_ACCEPT);
     if (!file) return;
     setBusy(true);
     try {

@@ -1,8 +1,7 @@
 import { exportDocument, exportFileName, VEIT_EXPORT_FORMATS, type VeitExportDocument, type VeitExportFormat, type VeitExportFormatInfo } from '@veit/map/export';
-import { SPACE, useVeitToast, useVeitUiLocale, VeitButton } from '@veit/ui';
+import { SPACE, useVeitToast, useVeitUiLocale, VeitButton, veitFiles } from '@veit/ui';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { mapOutput } from './output';
 import { mapTexts } from './texts.js';
 
 /** Fertige Datei, z. B. vom Server. */
@@ -21,8 +20,8 @@ export function VeitMapExport({ build, disabled }: { build: (format: VeitExportF
     setBusy(format);
     try {
       const built = await build(format);
-      if (built && 'content' in built) await mapOutput.save(built.content, built.fileName, mime);
-      else if (built) await mapOutput.save(exportDocument(built, format), exportFileName(built.name, format), mime);
+      if (built && 'content' in built) await veitFiles.save(built.content, built.fileName, mime);
+      else if (built) await veitFiles.save(exportDocument(built, format), exportFileName(built.name, format), mime);
     } catch {
       toast({ message: texts.exportFailed, tone: 'error' });
     } finally {

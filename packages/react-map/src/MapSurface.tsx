@@ -1,6 +1,6 @@
 import { createWebMap, type WebMap, type WebMapScene } from '@veit/map/web';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { MapSurfaceProps } from './mapSurface.types.js';
 import './webMapSetup.js';
 
@@ -17,7 +17,8 @@ export function MapSurface(props: MapSurfaceProps) {
   const web = useRef<WebMap>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
-  useEffect(() => {
+  // Vor `useImperativeHandle`: Das Steuergerät holt beim Anmelden wartende Ausschnitte nach, da muss es die Karte schon geben.
+  useLayoutEffect(() => {
     const { camera, ...first } = latest.current;
     const scene: WebMapScene = { style: first.style, content: first.content, globe: first.globe, terrain: first.terrain };
     const created = createWebMap(box.current!, scene, camera, first.inset, () => ({ onReady: setMap, onView: latest.current.onView, onPress: latest.current.onPress, onLongPress: latest.current.onLongPress, onHover: latest.current.onHover }));

@@ -18,8 +18,8 @@ export type VeitMapLocation = {
   /** Blickrichtung des Geräts, sonst die der Bewegung. */
   heading: number | null;
   locating: boolean;
-  /** Einmal orten und hinfliegen. Klappt es nicht, sagt eine Meldung warum. */
-  locate: () => Promise<VeitMapPosition | null>;
+  /** Einmal orten und hinfliegen (`stay`: ohne). Klappt es nicht, sagt eine Meldung warum, außer mit `quiet`. */
+  locate: (options?: { stay?: boolean; quiet?: boolean }) => Promise<VeitMapPosition | null>;
   /** Punkt, Blickrichtung und Genauigkeit für `content`. */
   content: VeitMapContent;
 };
@@ -32,15 +32,15 @@ export function useVeitMapLocation(map: VeitMapController, { watch = false }: { 
   const [compass, setCompass] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
 
-  const locate = useCallback(async () => {
+  const locate = useCallback<VeitMapLocation['locate']>(async ({ stay = false, quiet = false } = {}) => {
     setLocating(true);
     const found = await deviceLocation.current().finally(() => setLocating(false));
     if (found === null || found === 'denied') {
-      toast({ message: found ? texts.locateDenied : texts.locateFailed, tone: 'error' });
+      if (!quiet) toast({ message: found ? texts.locateDenied : texts.locateFailed, tone: 'error' });
       return null;
     }
     setPosition(found);
-    map.move({ center: found.lngLat, zoom: Math.max(map.view()?.zoom ?? 0, LOCATE_ZOOM) });
+    if (!stay) map.move({ center: found.lngLat, zoom: Math.max(map.view()?.zoom ?? 0, LOCATE_ZOOM) });
     return found;
   }, [map, toast, texts]);
 

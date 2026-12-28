@@ -1,9 +1,10 @@
-import { anchoredMapStyle, attributionParts, basemapAttribution, BUILTIN_BASEMAPS, loadBasemapStyle, mapContentAttribution, mapStyleWithContent, type BasemapDefinition, type VeitMapContent, type VeitMapView } from '@veit/map';
+import { attributionParts, basemapAttribution, BUILTIN_BASEMAPS, mapContentAttribution, type BasemapDefinition, type VeitMapContent, type VeitMapView } from '@veit/map';
 import { fitMapAspect, printFileName, printHtml, printImageSize, printPage, printScale, type VeitPrintDocument, type VeitPrintInfo, type VeitPrintOrientation, type VeitPrintPaper } from '@veit/map/print';
 import { useVeitUiLocale, VeitChoice, VeitField, VeitFormRow, VeitPopup, VeitSwitch } from '@veit/ui';
 import type { StyleSpecification } from 'maplibre-gl';
 import { useRef, useState, type ReactNode } from 'react';
 import type { VeitMapController } from './controller.js';
+import { veitMapImage } from './mapImage.js';
 import { mapOutput } from './output';
 import { mapTexts } from './texts.js';
 
@@ -55,8 +56,7 @@ export function VeitMapPrint({ open, onClose, map, basemap, basemaps = BUILTIN_B
       const page = printPage(paper, orientation, view.bounds);
       const bounds = fitMapAspect(view.bounds, page.widthMm / page.heightMm, 'crop');
       const all = [...(style ? [] : (chosen.tilesAt?.(view) ?? [])), ...content];
-      const [base, own] = await Promise.all([style ?? loadBasemapStyle(chosen, 'light'), parts?.(bounds) ?? {}]);
-      const image = await mapOutput.image(mapStyleWithContent(anchoredMapStyle(base), all), bounds, printImageSize(page));
+      const [image, own] = await Promise.all([veitMapImage({ basemap, basemaps, style, content: all, bounds, ...printImageSize(page) }), parts?.(bounds) ?? {}]);
       const title = info.title.trim() || initial.title;
       const html = printHtml({
         locale,

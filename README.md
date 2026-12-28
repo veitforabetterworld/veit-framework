@@ -18,7 +18,8 @@ Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Form
 | `@veit/react-web-push` | Mitteilungen in Browser und App (`VeitPushPanel`, `ensureVeitPush`), Service Worker für den Start ohne Netz (Vite-Plugin `veitServiceWorker`), Installation der Webseite (`VeitInstallHint`, `VeitInstallGuide`) |
 | `@veit/offline-store` | Gelesene oRPC-Antworten auf dem Gerät: `createOfflineLink` (erst Netz, sonst die Kopie), Speicher für Browser (IndexedDB) und App (SQLite), `createOfflineStatus` |
 | `@veit/react-field-tags` | Tags anzeigen (`VeitTagBadges`), auswählen (`VeitTagPicker`) und als Baum bearbeiten (`VeitTagsEditor`) |
-| `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `uploadVeitPhoto` |
+| `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `useVeitPhotoPick` ohne Vorschaubild; `uploadVeitPhoto` |
+| `@veit/react-live-sync` | `useVeitLiveSync`: neuere Revisionen von `@veit/live-sync` in Browser und App |
 | `@veit/react-share-link` | `VeitShareLink`: Link kopieren, teilen, als QR-Code |
 | `@veit/react-map` | Karte für Webseite und App: `VeitMap` mit Hintergründen, Globus und Gelände, Marker und Griffe, Ortssuche, Standort, Zeichnen, Drucken und Export ([docs/ui.md](docs/ui.md#karte-veitreact-map)) |
 | `@veit/auth-server` | Personen und Sitzungen einer App hinter dem zentralen Konto, Benutzerliste für Admins, Löschung (auch Soft-Delete), Anmeldung mit Passwort für lokale und selbst gehostete Installationen; Adapter `/fastify`, `/pg`, Mailversand `/smtp` |

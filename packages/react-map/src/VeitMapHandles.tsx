@@ -20,7 +20,10 @@ export type VeitMapHandlesProps = {
   color: string;
 };
 
-/** Griffe zum Ziehen, mit Finger und Maus gleich. Nur in `VeitMap`. */
+/** Ab hier lägen die Griffe übereinander und machten die Karte langsam. */
+const MAX_HANDLES = 150;
+
+/** Griffe zum Ziehen, mit Finger und Maus gleich. Sehr viele Stützpunkte: nur der Griff in der Mitte. Nur in `VeitMap`. */
 export function VeitMapHandles({ points, onMove, onDrag, onMoveAll, onDragAll, snapPoints, color }: VeitMapHandlesProps) {
   const texts = mapTexts(useVeitUiLocale());
   const center: VeitMapLngLat = [points.reduce((sum, [lng]) => sum + lng, 0) / points.length, points.reduce((sum, [, lat]) => sum + lat, 0) / points.length];
@@ -28,7 +31,7 @@ export function VeitMapHandles({ points, onMove, onDrag, onMoveAll, onDragAll, s
   if (!points.length) return null;
   return (
     <>
-      {points.map((point, index) => (
+      {(points.length > MAX_HANDLES ? [] : points).map((point, index) => (
         <VeitMapMarker key={index} position={point} label={texts.handle(index + 1)} onDrag={onDrag && ((at) => onDrag(index, at))} onMove={(to) => onMove(index, veitDrawSnap(to, snapPoints))}>
           <View style={{ padding: 9 }}>
             <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: color, backgroundColor: '#ffffff' }} />

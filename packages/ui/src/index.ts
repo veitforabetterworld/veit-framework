@@ -13,6 +13,7 @@ export type { VeitContainerStage } from './logic/veitContainerStage.js';
 export { VeitPressable, type VeitPressableProps } from './controls/VeitPressable.js';
 export { VeitButton, VeitIconButton, type VeitButtonProps, type VeitButtonVariant, type VeitIconButtonProps } from './controls/VeitButton.js';
 export { VeitField, VeitFormRow, VeitSearchField, type VeitFieldProps } from './controls/VeitField.js';
+export { VeitNumberField, type VeitNumberFieldProps } from './controls/VeitNumberField.js';
 export { VeitCheckbox } from './controls/VeitCheckbox.js';
 export { VeitSortableList, type VeitSortItem, type VeitSortResult } from './controls/VeitSortableList.js';
 export { VeitColorDot, VeitColorField } from './controls/VeitColorField.js';

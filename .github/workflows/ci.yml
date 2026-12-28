@@ -102,6 +102,7 @@ jobs:
             - packages/react-field-tags
             - packages/react-groups
             - packages/react-i18n
+            - packages/react-live-sync
             - packages/react-map
             - packages/react-photo
             - packages/react-share-link

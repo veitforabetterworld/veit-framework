@@ -7,14 +7,14 @@ import { VeitText } from '../core/VeitText.js';
 import { useBrandLoading, useVeitTexts, useVeitTheme } from '../core/VeitUiProvider.js';
 import { VeitPressable } from './VeitPressable.js';
 
-/** Fläche mit Rand, auf Wunsch mit Überschrift und Aktion rechts daneben. */
+/** Fläche mit Rand, auf Wunsch mit Überschrift und Aktion rechts daneben, bei wenig Platz darunter. */
 export function VeitPanel({ title, description, action, children, style }: { title?: string; description?: string; action?: ReactNode; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors, radius } = useVeitTheme();
   return (
     <View style={[{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: radius + 4, padding: SPACE[4], gap: SPACE[4] }, style]}>
       {title ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE[3] }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE[3] }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
             <VeitText variant="title">{title}</VeitText>
             {description ? (
               <VeitText variant="small" tone="muted">

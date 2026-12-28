@@ -1,7 +1,7 @@
 export { VeitUiProvider, useVeitSchemeChoice, useVeitTexts, useVeitTheme, useVeitUiLocale, type VeitTheme, type VeitUiProviderProps } from './core/VeitUiProvider.js';
 export { SPACE, TARGET, withAlpha, type VeitBrand, type VeitColors, type VeitScheme, type VeitSchemeChoice } from './core/theme.js';
 export type { VeitUiTexts } from './core/texts.js';
-export { VeitText, type VeitTextProps, type VeitTextTone } from './core/VeitText.js';
+export { VeitLink, VeitText, type VeitTextProps, type VeitTextTone } from './core/VeitText.js';
 export { VeitIcon, type VeitIconType } from './core/VeitIcon.js';
 export { useVeitMeasure, useVeitStage, VeitStage, type VeitBox } from './core/VeitStage.js';
 export { veitAsset } from './core/asset.js';

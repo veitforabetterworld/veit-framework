@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { Linking, Platform, Text, type StyleProp, type TextStyle } from 'react-native';
 import { useVeitTheme } from './VeitUiProvider.js';
 
 const VARIANTS = {
@@ -38,6 +38,18 @@ export function VeitText({ variant = 'body', tone = 'default', color, lines, cen
       selectable={selectable}
       style={[VARIANTS[variant], { color: color ?? toneColor, fontFamily }, center ? { textAlign: 'center' } : null, style]}
     >
+      {children}
+    </Text>
+  );
+}
+
+/** Link nach draußen im Text (`https:`, `mailto:`). Seiten der App öffnet `veitNavigate`. */
+export function VeitLink({ href, children }: { href: string; children: string }) {
+  const { colors, fontFamily } = useVeitTheme();
+  // Im Browser ein echter Link, `href` von react-native-web fehlt in den Typen.
+  const web = Platform.OS === 'web' ? { href } : { onPress: () => void Linking.openURL(href) };
+  return (
+    <Text role="link" {...web} style={[VARIANTS.body, { color: colors.primary, fontFamily, textDecorationLine: 'underline' }]}>
       {children}
     </Text>
   );

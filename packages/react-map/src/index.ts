@@ -11,7 +11,7 @@ export { VeitBasemapList, VeitMapControls, type VeitMapControlsProps } from './V
 export { useVeitBasemapChoice } from './useVeitBasemapChoice.js';
 export { VeitMapSearch, type VeitMapSearchProps } from './VeitMapSearch.js';
 export { veitLocalSearch, type VeitMapSearchHit } from './searchLogic.js';
-export { useVeitMapLocation, type VeitMapLocation } from './useVeitMapLocation.js';
+export { useVeitMapLocation, useVeitPosition, type VeitMapLocation } from './useVeitMapLocation.js';
 export type { VeitMapPosition } from './locationLogic.js';
 export { useVeitMapDraw, type VeitMapDraw, type VeitMapDrawOptions } from './useVeitMapDraw.js';
 export { VeitMapDrawBar } from './VeitMapDrawBar.js';

@@ -20,6 +20,7 @@ Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Form
 | `@veit/react-field-tags` | Tags anzeigen (`VeitTagBadges`), auswählen (`VeitTagPicker`) und als Baum bearbeiten (`VeitTagsEditor`) |
 | `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `useVeitPhotoPick` ohne Vorschaubild; `uploadVeitPhoto` |
 | `@veit/react-live-sync` | `useVeitLiveSync`: neuere Revisionen von `@veit/live-sync` in Browser und App |
+| `@veit/react-region-data` | Offlinekarten: `VeitRegions` (Regionen laden, aktualisieren, löschen), `VeitRegionMissing` (Hinweis auf der Karte) zu `@veit/region-data` |
 | `@veit/react-share-link` | `VeitShareLink`: Link kopieren, teilen, als QR-Code |
 | `@veit/react-map` | Karte für Webseite und App: `VeitMap` mit Hintergründen, Globus und Gelände, Marker und Griffe, Ortssuche, Standort, Zeichnen, Drucken und Export ([docs/ui.md](docs/ui.md#karte-veitreact-map)) |
 | `@veit/auth-server` | Personen und Sitzungen einer App hinter dem zentralen Konto, Benutzerliste für Admins, Löschung (auch Soft-Delete), Anmeldung mit Passwort für lokale und selbst gehostete Installationen; Adapter `/fastify`, `/pg`, Mailversand `/smtp` |

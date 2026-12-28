@@ -1,6 +1,6 @@
 import { BUILTIN_BASEMAPS, getMapConfig, type BasemapDefinition } from '@veit/map';
 import { useVeitTheme, useVeitUiLocale, VeitList, VeitListItem, VeitPopup, VeitToolbar, type VeitIconType, type VeitTool } from '@veit/ui';
-import { Layers, LocateFixed, Minus, Navigation2, Plus } from 'lucide-react-native';
+import { LocateFixed, Map as MapIcon, Minus, Navigation2, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { basemapText } from './basemapTexts.js';
@@ -26,7 +26,7 @@ export function VeitMapControls({ map, location, basemap, tools = [] }: VeitMapC
   const compass = useMemo(() => compassIcon(map), [map]);
   const all: VeitTool[] = [
     ...tools,
-    ...(basemap ? [{ id: 'basemap', group: 'map', label: texts.basemap, icon: Layers, onPress: () => setChoosing(true), priority: 3 }] : []),
+    ...(basemap ? [{ id: 'basemap', group: 'map', label: texts.basemap, icon: MapIcon, onPress: () => setChoosing(true), priority: 3 }] : []),
     { id: 'north', group: 'view', label: texts.north, icon: compass, onPress: () => map.move({ bearing: 0, pitch: 0 }), priority: 2 },
     ...(location ? [{ id: 'locate', group: 'view', label: texts.locate, icon: LocateFixed, onPress: () => void location.locate(), busy: location.locating, priority: 4 }] : []),
     { id: 'in', group: 'zoom', label: texts.zoomIn, icon: Plus, onPress: () => map.zoomBy(1), priority: 1 },

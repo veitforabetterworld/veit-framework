@@ -92,6 +92,8 @@ jobs:
             - packages/intl
             - packages/map
             - packages/offline-store
+            - packages/brouter
+            - packages/region-data
             - packages/ui
             - packages/react-account
             - packages/react-admin
@@ -105,12 +107,13 @@ jobs:
             - packages/react-live-sync
             - packages/react-map
             - packages/react-photo
+            - packages/react-region-data
             - packages/react-share-link
             - packages/react-web-push
           EOF
           echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags run build
+          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags --filter @veit/brouter --filter @veit/region-data run build
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
       - name: Tests

@@ -33,7 +33,7 @@ Bausteine nehmen `tone` oder lesen `useVeitTheme().colors`. Abstände kommen aus
 | Startseite für Gäste | `VeitLandingHero`, `VeitLandingSection`, `VeitLandingCallToAction` |
 | Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitMenu`, `VeitPicker`, `useVeitToast` |
 | Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField` |
-| Inhalt | `VeitText`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitProgress`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
+| Inhalt | `VeitText`, `VeitLink`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitProgress`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
 | Bewegen | `VeitSortableList`, `VeitCanvas` |
 
 In einem Popup gehört ein Fehler in `error`, nicht in einen Toast: Der läge in der App darunter.

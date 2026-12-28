@@ -24,25 +24,37 @@ export type VeitMapLocation = {
   content: VeitMapContent;
 };
 
-/** Eigener Standort auf der Karte: auf Knopfdruck oder mit `watch` laufend samt Blickrichtung. */
-export function useVeitMapLocation(map: VeitMapController, { watch = false }: { watch?: boolean } = {}): VeitMapLocation {
+/** Eigener Standort ohne Karte. Klappt es nicht, sagt eine Meldung warum, außer mit `quiet`. */
+export function useVeitPosition(): { locate: (options?: { quiet?: boolean }) => Promise<VeitMapPosition | null>; locating: boolean } {
   const toast = useVeitToast();
   const texts = mapTexts(useVeitUiLocale());
-  const [position, setPosition] = useState<VeitMapPosition | null>(null);
-  const [compass, setCompass] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
-
-  const locate = useCallback<VeitMapLocation['locate']>(async ({ stay = false, quiet = false } = {}) => {
-    setLocating(true);
-    const found = await deviceLocation.current().finally(() => setLocating(false));
-    if (found === null || found === 'denied') {
+  const locate = useCallback(
+    async ({ quiet = false }: { quiet?: boolean } = {}) => {
+      setLocating(true);
+      const found = await deviceLocation.current().finally(() => setLocating(false));
+      if (found !== null && found !== 'denied') return found;
       if (!quiet) toast({ message: found ? texts.locateDenied : texts.locateFailed, tone: 'error' });
       return null;
-    }
+    },
+    [toast, texts],
+  );
+  return { locate, locating };
+}
+
+/** Eigener Standort auf der Karte: auf Knopfdruck oder mit `watch` laufend samt Blickrichtung. */
+export function useVeitMapLocation(map: VeitMapController, { watch = false }: { watch?: boolean } = {}): VeitMapLocation {
+  const { locate: find, locating } = useVeitPosition();
+  const [position, setPosition] = useState<VeitMapPosition | null>(null);
+  const [compass, setCompass] = useState<number | null>(null);
+
+  const locate = useCallback<VeitMapLocation['locate']>(async ({ stay = false, quiet = false } = {}) => {
+    const found = await find({ quiet });
+    if (!found) return null;
     setPosition(found);
     if (!stay) map.move({ center: found.lngLat, zoom: Math.max(map.view()?.zoom ?? 0, LOCATE_ZOOM) });
     return found;
-  }, [map, toast, texts]);
+  }, [map, find]);
 
   useEffect(() => {
     if (!watch) return setCompass(null);

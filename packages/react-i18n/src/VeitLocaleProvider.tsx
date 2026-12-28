@@ -1,4 +1,4 @@
-import { useOptionalAuth } from '@veit/react-auth';
+import { useOptionalVeitAuth } from '@veit/react-auth/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import {
@@ -6,7 +6,6 @@ import {
   VEIT_LOCALE_STORAGE_KEY,
   initialVeitLocale,
   matchVeitLocale,
-  migrateVeitLocaleLegacyKeys,
   readVeitSessionLocale,
   readVeitStoredLocale,
   setActiveLocale,
@@ -27,7 +26,7 @@ export type VeitLocaleApi<L extends string = string> = {
   /** Sprache des zentralen Kontos, wenn jemand angemeldet ist und das Konto eine passende hat; sonst `null`. */
   accountLocale: L | null;
   /**
-   * Kontosprache von Hand setzen, für Apps ohne `AuthProvider` (veit-konto) oder direkt nach dem Speichern im Konto.
+   * Kontosprache von Hand setzen, für Apps ohne `VeitAuthProvider` (veit-konto) oder direkt nach dem Speichern im Konto.
    * `null`: niemand angemeldet.
    */
   setAccountLocale: (raw: string | null | undefined) => void;
@@ -37,24 +36,20 @@ export type VeitLocaleProviderProps<L extends string = string> = {
   children: ReactNode;
   /** Sprachen der App; Standard `VEIT_LOCALES`. Die erste gilt, wenn weder Konto noch Browser passen. */
   locales?: readonly L[];
-  /** Alte localStorage-Keys des Projekts; ihr Wert wird einmal nach `veit-locale` übernommen und gelöscht. */
-  legacyStorageKeys?: readonly string[];
-  /** Kontosprache von außen (statt `user.locale` aus `useAuth`), z. B. bei eigener Nutzerverwaltung. */
+  /** Kontosprache von außen (statt aus der Anmeldung), z. B. bei eigener Nutzerverwaltung. */
   accountLocale?: string | null;
 };
 
 const VeitLocaleContext = createContext<VeitLocaleApi | null>(null);
 
-/** `user.locale` aus dem `AuthProvider` von `@veit/react-auth`; `null` abgemeldet, `undefined` ohne Provider oder beim Laden. */
+/** Sprache des Kontos; `null` abgemeldet, `undefined` ohne Provider oder solange das noch offen ist. */
 function useAuthLocale(): string | null | undefined {
-  const auth = useOptionalAuth<{ locale?: unknown } | null>();
-  if (!auth || auth.loading) return undefined; // noch unbekannt, ob jemand angemeldet ist
-  const value = auth.user?.locale;
-  return typeof value === 'string' ? value : null;
+  const auth = useOptionalVeitAuth();
+  return !auth || auth.loading ? undefined : (auth.user?.locale ?? null);
 }
 
 /**
- * Sprache der ganzen App. Einmal außen um die App legen, innerhalb des `AuthProvider` (falls es einen gibt). Regeln:
+ * Sprache der ganzen App. Einmal außen um die App legen, innerhalb des `VeitAuthProvider` (falls es einen gibt). Regeln:
  * - Ohne Anmeldung: Wahl dieses Browsers (`veit-locale`), sonst Browser-Sprache, sonst die erste Sprache.
  * - Angemeldet: die Sprache des Kontos (`user.locale`, beim Login aus dem Claim `locale` übernommen). Sie wird auch im
  *   Browser gespeichert, damit der nächste Start ohne Umspringen in ihr beginnt.
@@ -63,13 +58,9 @@ function useAuthLocale(): string | null | undefined {
 export function VeitLocaleProvider<L extends string = string>({
   children,
   locales = VEIT_LOCALES as unknown as readonly L[],
-  legacyStorageKeys,
   accountLocale: accountLocaleProp,
 }: VeitLocaleProviderProps<L>) {
-  const [locale, setLocaleState] = useState<L>(() => {
-    migrateVeitLocaleLegacyKeys(legacyStorageKeys ?? []);
-    return initialVeitLocale(locales);
-  });
+  const [locale, setLocaleState] = useState<L>(() => initialVeitLocale(locales));
   const authLocale = useAuthLocale();
   const [manualAccount, setManualAccount] = useState<string | null | undefined>(undefined);
   const rawAccount = accountLocaleProp !== undefined ? accountLocaleProp : manualAccount !== undefined ? manualAccount : authLocale;
@@ -96,6 +87,7 @@ export function VeitLocaleProvider<L extends string = string>({
 
   // Wahl aus einem anderen Tab übernehmen (nur ohne eigene Wahl im Tab).
   useEffect(() => {
+    if (typeof document === 'undefined') return;
     const onStorage = (event: StorageEvent) => {
       if (event.key !== VEIT_LOCALE_STORAGE_KEY || readVeitSessionLocale(locales)) return;
       const next = readVeitStoredLocale(locales);

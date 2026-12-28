@@ -35,13 +35,15 @@ export type VeitFieldProps = Omit<TextInputProps, 'style' | 'editable' | 'access
   disabled?: boolean;
   /** Passwort: verborgen, mit Auge zum Anzeigen. */
   password?: boolean;
+  /** Holt beim Tippen auf das Auge erst den Wert, z. B. ein gespeichertes Geheimnis; ein Fehler lässt es verborgen. */
+  onReveal?: () => Promise<void>;
   /** Links bzw. rechts im Feld. */
   leading?: ReactNode;
   trailing?: ReactNode;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-export function VeitField({ label, labelHidden, hint, error, disabled, password, leading, trailing, multiline, onFocus, onBlur, ref, ...input }: VeitFieldProps) {
+export function VeitField({ label, labelHidden, hint, error, disabled, password, onReveal, leading, trailing, multiline, onFocus, onBlur, ref, ...input }: VeitFieldProps) {
   const { colors, radius, fontFamily } = useVeitTheme();
   const texts = useVeitTexts();
   const hintId = useId();
@@ -87,7 +89,7 @@ export function VeitField({ label, labelHidden, hint, error, disabled, password,
             { outlineWidth: 0 },
           ]}
         />
-        {password ? <VeitIconButton icon={shown ? EyeOff : Eye} label={shown ? texts.hidePassword : texts.showPassword} onPress={() => setShown(!shown)} /> : null}
+        {password ? <VeitIconButton icon={shown ? EyeOff : Eye} label={shown ? texts.hidePassword : texts.showPassword} onPress={() => void (onReveal && !shown ? onReveal() : Promise.resolve()).then(() => setShown(!shown), () => undefined)} /> : null}
         {trailing}
       </View>
     </VeitFormRow>

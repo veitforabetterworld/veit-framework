@@ -89,7 +89,7 @@ describe('Textdienst', () => {
     // Erstes Bild: gebündelt, ohne Ladeanzeige.
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(screen.getByTestId('bye').textContent).toBe('Tschüss');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     await flush();
     expect(calls.map((call) => call.url)).toEqual([`${SERVICE}/demo/de`]);
     expect(screen.getByTestId('bye').textContent).toBe('Servus');
@@ -102,7 +102,7 @@ describe('Textdienst', () => {
     const { calls } = mockFetch({ [`${SERVICE}/demo/fr`]: { status: 304 } });
     const i18n = make();
     show(i18n);
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('hello').textContent).toBe('Bonjour Ada');
     expect(screen.getByTestId('number').textContent).toBe('1,5');
     expect(document.documentElement.lang).toBe('fr');
@@ -131,13 +131,12 @@ describe('Textdienst', () => {
     );
     const i18n = make();
     const { container } = show(i18n);
-    const status = screen.getByRole('status');
-    expect(status.getAttribute('aria-busy')).toBe('true');
-    expect(status.textContent).toBe('Ładowanie…');
+    const status = screen.getByRole('progressbar');
+    expect(status.getAttribute('aria-label')).toBe('Ładowanie…');
     expect(container.textContent).not.toMatch(/hello|bye|only/);
     release();
     await flush();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('hello').textContent).toBe('Cześć Ada');
     expect(screen.getByTestId('bye').textContent).toBe('Pa');
   });
@@ -151,15 +150,15 @@ describe('Textdienst', () => {
     );
     const i18n = make();
     show(i18n);
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(VEIT_I18N_LOAD_TIMEOUT_MS - 1);
     });
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('hello').textContent).toBe('Hello Ada');
     expect(screen.getByTestId('locale').textContent).toBe('it');
     expect(document.documentElement.lang).toBe('en');
@@ -173,9 +172,9 @@ describe('Textdienst', () => {
     mockFetch({ [`${SERVICE}/demo/cs`]: { status: 0 } });
     const i18n = make();
     show(i18n);
-    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
     await flush();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('bye').textContent).toBe('Bye');
   });
 
@@ -202,10 +201,10 @@ describe('Textdienst', () => {
     act(() => setLocale('es'));
     expect(screen.getByTestId('locale').textContent).toBe('es');
     expect(screen.getByTestId('bye').textContent).toBe('Tschüss');
-    expect(screen.getByRole('status').textContent).toBe('Cargando…');
+    expect(screen.getByRole('progressbar').getAttribute('aria-label')).toBe('Cargando…');
     release();
     await flush();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByTestId('bye').textContent).toBe('Adiós');
   });
 

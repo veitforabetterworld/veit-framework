@@ -1,4 +1,4 @@
-export { VeitUiProvider, useVeitTexts, useVeitTheme, useVeitUiLocale, type VeitTheme, type VeitUiProviderProps } from './core/VeitUiProvider.js';
+export { VeitUiProvider, useVeitSchemeChoice, useVeitTexts, useVeitTheme, useVeitUiLocale, type VeitTheme, type VeitUiProviderProps } from './core/VeitUiProvider.js';
 export { SPACE, TARGET, withAlpha, type VeitBrand, type VeitColors, type VeitScheme, type VeitSchemeChoice } from './core/theme.js';
 export type { VeitUiTexts } from './core/texts.js';
 export { VeitText, type VeitTextProps, type VeitTextTone } from './core/VeitText.js';
@@ -18,5 +18,6 @@ export { useVeitMenuAnchor, VeitMenu, VeitPicker, VeitSelect, type VeitMenuItem,
 export { useVeitToast, type VeitToast } from './popup/VeitToast.js';
 export { VeitHeader } from './layout/VeitHeader.js';
 export { VeitGrid, VeitPage } from './layout/VeitPage.js';
+export { useVeitSchemeTool } from './layout/useVeitSchemeTool.js';
 export { VeitToolbar, type VeitTool } from './layout/VeitToolbar.js';
 export { useVeitDockInset, VeitWorkspace, type VeitWorkspacePanel, type VeitWorkspaceProps } from './layout/VeitWorkspace.js';

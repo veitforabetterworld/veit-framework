@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Reusable account settings UI sections for React.",
+  "description": "Kontoseite einer App: Profil aus dem zentralen Konto, Abschnitte der App, angemeldete Geräte.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -15,28 +15,25 @@
     "@veit/intl": "workspace:*"
   },
   "peerDependencies": {
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "lucide-react": ">=0.400.0",
-    "qrcode.react": ">=3.0.0",
-    "react": ">=18"
-  },
-  "peerDependenciesMeta": {
-    "qrcode.react": {
-      "optional": true
-    }
+    "@veit/react-auth": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88",
+    "react-native-svg": ">=15"
   },
   "devDependencies": {
-    "@types/react": "^18.3.28",
-    "qrcode.react": "^4.2.0",
-    "react": "^18.3.1",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "lucide-react": "^0.454.0",
-    "typescript": "^5.7.2"
+    "@veit/react-auth": "workspace:*",
+    "@veit/ui": "workspace:*",
+    "@types/react": "^19.0.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "typescript": "^5.7.2",
+    "lucide-react-native": "^1.94.0",
+    "react-native-svg": "15.16.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
+    "test": "node --test \"src/*.test.ts\""
   }
 }

@@ -1,4 +1,4 @@
-import { VeitApiError } from '@veit/react-auth';
+import { VeitApiError } from '@veit/react-auth/core';
 import { describe, expect, it } from 'vitest';
 
 import { veitErrorDetail, veitErrorText } from './errors.js';

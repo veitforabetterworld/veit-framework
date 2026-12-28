@@ -1,4 +1,4 @@
-import { veitAuthMessages } from '@veit/react-auth';
+import { veitAuthMessages } from '@veit/react-auth/core';
 
 import { fillPlaceholders, getActiveLocale } from './core.js';
 import { veitI18nTextsFor, type VeitI18nTexts } from './texts.js';

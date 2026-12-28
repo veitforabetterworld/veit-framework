@@ -11,6 +11,30 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 
 - `@veit/api-keys`: kein Umgang mit alten Hashes mehr. Weg sind `legacyHash`, `needs_rotation`, `columns.hashScheme` und
   `@veit/api-keys/migrate`; in `@veit/react-api-keys` die Texte `needsRotation*`.
+- `@veit/react-auth` kennt nur noch die Anmeldung am zentralen Konto. Vorher `createAuthProvider(createOidcAuthClient(base))`,
+  nachher `createVeitAuth({ apiBase, native: { issuer, clientId, scheme } })` → `{ VeitAuthProvider, useAuth }` mit
+  `signIn`, `signOut`, `refresh`, `offline`; in der App mit Token im Keystore statt Cookie. `veitSsoRoutes` und
+  `VeitSsoLoginPage` → `VeitSignInScreen`, `ProtectedRoute` → `VeitSignedIn`, `VeitAuthLayout` → `VeitAuthFrame`,
+  `veitAuthT(locale)(key)` → `veitAuthText(locale, key)`. `veitFetchJson` hängt die Sitzung selbst an (nur an die eigene
+  API) und meldet Verbindungsfehler immer als `VeitApiError(0, 'network')`. Weg: Formulare für eigene Konten, Umleitungen
+  alter Konto-Adressen.
+- `@veit/react-i18n`: `legacyStorageKeys`, `VEIT_DEFAULT_LOCALES` weg; `browserVeitLocale` → `deviceVeitLocale`. Neu
+  `VeitLocaleSelect` für Einstellungsseiten.
+- `@veit/react-theme` geht in `@veit/ui` auf: `VeitThemeProvider` → `VeitUiProvider`, `VeitThemeSwitch` →
+  `useVeitSchemeTool()` in `actions` der Kopfzeile, `veitThemeBoot` → `veitUi({ themeColors })`.
+- `@veit/react-account`: eine Kontoseite für alle Apps. `VeitSsoAccountSettings` → `VeitAccountPage({ client, manageUrl,
+  header, children })`, `VeitAccountSessionsSection` → `VeitSessionsPanel`, neu `VeitAvatar`;
+  `createRestAccountClient(baseUrl)` ohne `fetchJson`. Passwort, Zwei-Faktor, Passkeys und Löschen gibt es nur im
+  zentralen Konto; diese Abschnitte ziehen mit seiner Umstellung nach veit-konto.
+- `@veit/react-app-settings`: `createRestAppSettingsClient(baseUrl)`, `VeitSettingsGroups({ client, groups, values,
+  onSaved })`, `VeitSmtpSettingsSection`/`veitSmtpSettingsGroup` → `veitMailSettingsGroup(locale, client)`. Weg sind
+  eigene Schlüssel für den Mailversand (Plenivo benennt seine per Migration auf `smtp_*` um) und Text-Objekte.
+- `@veit/react-admin`: `VeitAdminLayout` → `VeitAdminArea({ tabs, value, onChange, onHome })` ohne Router,
+  `VeitAdminUsersPage` → `VeitAdminUsers({ client, details })` (Liste mit Suche statt Tabelle), `VeitAdminSettingsPage` →
+  `VeitAdminSettings`. Fehlertexte kommen aus `@veit/react-auth`.
+- `@veit/react-navigation`, `@veit/react-dialog-router` entfallen: Apps navigieren mit React Navigation, Popups schließen
+  mit der Zurück-Taste von selbst.
+- Apps importieren als Erstes `expo-sqlite/localStorage/install`; darauf bauen Sprache, Darstellung und Anmeldung.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
 - `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.
 - `@veit/auth-server`: `createAesGcmSecretBox` ist weg. Nachher: `createSecretBox({ key, context })` aus `@veit/secret-box`.

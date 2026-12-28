@@ -34,7 +34,7 @@ export function VeitHeader({ title, subtitle, onBack, brand, actions = [], trail
           ) : null}
         </View>
         {box && actions.length > 0 ? <VeitToolRow tools={actions} available={box.width - TITLE_MIN - (onBack || brand ? 60 : 16)} /> : null}
-        {trailing}
+        {trailing ? <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center' }}>{trailing}</View> : null}
       </View>
     </View>
   );

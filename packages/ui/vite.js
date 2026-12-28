@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
+
+const BOOT_FILE = 'veit-theme-boot.js';
+const bootSource = () => readFileSync(new URL(`./boot/${BOOT_FILE}`, import.meta.url), 'utf8');
+
 /**
- * Vite-Plugin für Webseiten auf `@veit/ui`: `react-native` ist im Browser `react-native-web`, und Dateien `*.web.ts(x)`
- * gehen vor. Dieselbe Regel gilt in Metro für `*.native.ts(x)`.
+ * Vite-Plugin für Webseiten auf `@veit/ui`:
+ * - `react-native` ist im Browser `react-native-web`, Dateien `*.web.ts(x)` gehen vor (wie `*.native.ts(x)` in Metro).
+ * - `index.html` bekommt die Farbe der Browserleiste und das Boot-Skript für hell/dunkel.
+ *
+ * @param {import('./vite.d.ts').VeitUiPluginOptions} options
  */
-export function veitUi() {
+export function veitUi({ themeColors }) {
+  let base = '/';
   return {
     name: 'veit-ui',
     config: (_config, { mode }) => ({
@@ -13,5 +23,22 @@ export function veitUi() {
         dedupe: ['react', 'react-dom', 'react-native-web', 'react-native-svg', 'lucide-react-native', 'react-native-safe-area-context'],
       },
     }),
+    configResolved(config) {
+      base = config.base.endsWith('/') ? config.base : `${config.base}/`;
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== `${base}${BOOT_FILE}`) return next();
+        res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+        res.end(bootSource());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: BOOT_FILE, source: bootSource() });
+    },
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { name: 'theme-color', content: themeColors.dark, 'data-light': themeColors.light, 'data-dark': themeColors.dark }, injectTo: 'head-prepend' },
+      { tag: 'script', attrs: { src: `${base}${BOOT_FILE}` }, injectTo: 'head-prepend' },
+    ],
   };
 }

@@ -19,6 +19,10 @@ export type VeitUiTexts = {
   unsavedMessage: string;
   unsavedKeep: string;
   unsavedDiscard: string;
+  appearance: string;
+  system: string;
+  light: string;
+  dark: string;
 };
 
 export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
@@ -42,6 +46,10 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     unsavedMessage: 'Du hast ungespeicherte Änderungen.',
     unsavedKeep: 'Weiter bearbeiten',
     unsavedDiscard: 'Verwerfen',
+    appearance: 'Darstellung',
+    system: 'System',
+    light: 'Hell',
+    dark: 'Dunkel',
   },
   en: {
     close: 'Close',
@@ -63,5 +71,9 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     unsavedMessage: 'You have unsaved changes.',
     unsavedKeep: 'Keep editing',
     unsavedDiscard: 'Discard',
+    appearance: 'Appearance',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
   },
 };

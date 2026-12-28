@@ -14,7 +14,7 @@ export function veitButtonColors(colors: VeitColors, variant: VeitButtonVariant,
   return { background: variant === 'secondary' ? colors.muted : 'transparent', text: colors.foreground };
 }
 
-export type VeitButtonProps = Pick<VeitPressableProps, 'onPress' | 'disabled' | 'pressed' | 'href' | 'expanded' | 'ref'> & {
+export type VeitButtonProps = Pick<VeitPressableProps, 'onPress' | 'disabled' | 'pressed' | 'href' | 'expanded' | 'ref' | 'label'> & {
   title: string;
   variant?: VeitButtonVariant;
   icon?: VeitIconType;

@@ -1,5 +1,5 @@
 /**
- * Sprache ohne React: Wahl lesen und speichern, alte Keys übernehmen, Browser-Sprache und Kontosprache auf die
+ * Sprache ohne React: Wahl lesen und speichern, Sprache des Geräts und Kontosprache auf die
  * Sprachen der App abbilden, aktive Sprache für Code außerhalb von Komponenten.
  */
 
@@ -18,8 +18,6 @@ export const VEIT_LOCALES = ['de', 'en', 'fr', 'es', 'it', 'pl', 'nl', 'cs'] as 
 export type VeitLocale = (typeof VEIT_LOCALES)[number];
 /** Sprachen, deren Texte jede App mitbringt: sofort da, nie eine Ladeanzeige. */
 export const VEIT_BUNDLED_LOCALES = ['de', 'en'] as const;
-/** @deprecated Alter Name für die gebündelten Sprachen; neue Apps nehmen `VEIT_LOCALES`. */
-export const VEIT_DEFAULT_LOCALES = VEIT_BUNDLED_LOCALES;
 
 /** Name jeder Sprache in ihr selbst, für den Sprachschalter (Daten, keine Übersetzung). */
 export const VEIT_LOCALE_NAMES: Record<VeitLocale, string> = {
@@ -61,7 +59,7 @@ export function setActiveLocale(locale: string): void {
 
 function store(kind: 'localStorage' | 'sessionStorage'): Storage | null {
   try {
-    return typeof window !== 'undefined' ? window[kind] : null;
+    return globalThis[kind] ?? null;
   } catch {
     return null; // gesperrter Speicher
   }
@@ -81,12 +79,12 @@ export function matchVeitLocale<L extends string>(raw: unknown, locales: readonl
   return locales.find((locale) => locale.toLowerCase() === primary) ?? locales.find((locale) => locale.toLowerCase().split('-')[0] === primary) ?? null;
 }
 
-/** Beste Sprache aus den Browser-Einstellungen, sonst `null`. */
-export function browserVeitLocale<L extends string>(locales: readonly L[]): L | null {
-  if (typeof navigator === 'undefined') return null;
-  const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];
-  for (const candidate of candidates) {
-    const match = matchVeitLocale(candidate, locales);
+/** Beste Sprache aus den Einstellungen von Browser bzw. Gerät, sonst `null`. */
+export function deviceVeitLocale<L extends string>(locales: readonly L[]): L | null {
+  // React Native kennt `navigator.languages` nicht, `Intl` nennt dort die Sprache des Geräts.
+  const languages = typeof navigator === 'undefined' ? undefined : navigator.languages;
+  for (const tag of languages?.length ? languages : [new Intl.DateTimeFormat().resolvedOptions().locale]) {
+    const match = matchVeitLocale(tag, locales);
     if (match) return match;
   }
   return null;
@@ -111,40 +109,6 @@ function write(kind: 'localStorage' | 'sessionStorage', key: string, value: stri
   }
 }
 
-/** Sprach-Tag (`de`, `pt-br`, …), kleingeschrieben; `null`, wenn es keins ist. */
-export function normalizeVeitLocaleTag(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const tag = raw.trim().replace(/_/g, '-').toLowerCase();
-  return /^[a-z]{2,3}(-[a-z0-9]{1,8})*$/.test(tag) ? tag : null;
-}
-
-/**
- * Übernimmt alte Keys einmalig: Der erste Wert, der ein Sprach-Tag ist, landet unter `veit-locale`, wenn dort noch
- * keins steht. Alle alten Keys werden danach gelöscht. Ob die App die Sprache kennt, zählt erst beim Lesen (die
- * Sprachen können vom Server nachkommen).
- */
-export function migrateVeitLocaleLegacyKeys(legacyStorageKeys: readonly string[]): void {
-  const local = store('localStorage');
-  if (!local || legacyStorageKeys.length === 0) return;
-  try {
-    let current = normalizeVeitLocaleTag(local.getItem(VEIT_LOCALE_STORAGE_KEY));
-    for (const raw of legacyStorageKeys) {
-      const key = raw.trim();
-      if (!key || key === VEIT_LOCALE_STORAGE_KEY) continue;
-      const old = local.getItem(key);
-      if (old === null) continue;
-      const match = normalizeVeitLocaleTag(old);
-      if (!current && match) {
-        local.setItem(VEIT_LOCALE_STORAGE_KEY, match);
-        current = match;
-      }
-      local.removeItem(key);
-    }
-  } catch {
-    /* Speicher nicht nutzbar */
-  }
-}
-
 /** Gespeicherte Wahl dieses Browsers, `null` ohne gültigen Eintrag. */
 export function readVeitStoredLocale<L extends string>(locales: readonly L[]): L | null {
   return matchVeitLocale(read('localStorage', VEIT_LOCALE_STORAGE_KEY), locales);
@@ -164,20 +128,14 @@ export function storeVeitSessionLocale(locale: string | null): void {
 }
 
 /**
- * Sprache beim Start: Wahl im Tab, sonst gespeicherte Wahl, sonst Browser, sonst die erste Sprache. Wer eine Sprache
+ * Sprache beim Start: Wahl im Tab, sonst gespeicherte Wahl, sonst Gerät, sonst die erste Sprache. Wer eine Sprache
  * eingestellt hat, die es in dieser App (noch) nicht gibt, bekommt Englisch statt Deutsch.
  */
 export function initialVeitLocale<L extends string>(locales: readonly L[]): L {
-  const match = readVeitSessionLocale(locales) ?? readVeitStoredLocale(locales) ?? browserVeitLocale(locales);
+  const match = readVeitSessionLocale(locales) ?? readVeitStoredLocale(locales) ?? deviceVeitLocale(locales);
   if (match) return match;
-  const wanted = readVeitStoredLocale(VEIT_LOCALES) ?? browserVeitLocale(VEIT_LOCALES);
+  const wanted = readVeitStoredLocale(VEIT_LOCALES) ?? deviceVeitLocale(VEIT_LOCALES);
   return (wanted && matchVeitLocale('en', locales)) || locales[0]!;
-}
-
-/** Nächste Sprache für den Schalter (bei zwei Sprachen: die andere). */
-export function nextVeitLocale<L extends string>(locale: L, locales: readonly L[]): L {
-  const index = locales.indexOf(locale);
-  return locales[(index + 1) % locales.length] ?? locale;
 }
 
 /** Ersetzt `{name}` und `{{name}}` durch den Wert; unbekannte Platzhalter bleiben stehen. */

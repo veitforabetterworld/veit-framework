@@ -1,4 +1,4 @@
-import type { AuthClient, AuthLoginResult, AuthRegisterInput } from './types.js';
+import { sessionInit } from './apiBase.js';
 
 /** Status of a VeitApiError when no answer arrived at all (offline, DNS, CORS, aborted). */
 export const VEIT_NETWORK_ERROR_STATUS = 0;
@@ -40,7 +40,7 @@ export class VeitApiError extends Error {
   }
 }
 
-/** True for a request that got no answer: fetch's TypeError, or a VeitApiError with status 0. */
+/** True for a request that got no answer. */
 export function isVeitNetworkError(error: unknown): boolean {
   if (error instanceof VeitApiError) return error.status === VEIT_NETWORK_ERROR_STATUS;
   return error instanceof TypeError;
@@ -48,23 +48,17 @@ export function isVeitNetworkError(error: unknown): boolean {
 
 /**
  * Options of veitFetchJson. Everything of RequestInit except `body` is passed to fetch (cache, signal, keepalive,
- * mode, priority …); `body` is JSON-encoded. `credentials` defaults to 'include'.
+ * mode, priority …); `body` is JSON-encoded.
  */
 export type VeitFetchJsonInit = Omit<RequestInit, 'body' | 'headers' | 'method'> & {
   method?: string;
   body?: unknown;
   /** Extra headers (e.g. a CSRF token or a tenant id); they win over the JSON content type. */
   headers?: HeadersInit;
-  /**
-   * When fetch itself fails, throw VeitApiError(0, 'network') instead of fetch's TypeError.
-   * Off by default, because existing hosts check for TypeError.
-   */
-  networkErrorAsApiError?: boolean;
 };
 
-function mergeHeaders(json: boolean, extra: HeadersInit | undefined): Headers | undefined {
-  if (!json && extra === undefined) return undefined;
-  const headers = new Headers(json ? { 'Content-Type': 'application/json' } : undefined);
+function mergeHeaders(json: boolean, session: Record<string, string>, extra: HeadersInit | undefined): Headers {
+  const headers = new Headers({ ...session, ...(json ? { 'Content-Type': 'application/json' } : {}) });
   new Headers(extra).forEach((value, key) => headers.set(key, value));
   return headers;
 }
@@ -79,23 +73,25 @@ function parseFields(raw: unknown): Pick<VeitApiErrorExtra, 'fields' | 'fieldErr
   return {};
 }
 
-/** JSON request with the session cookie; throws VeitApiError on a non-2xx answer. */
+/**
+ * JSON request with the session (cookie on the web, token in the app, only to the app's own API); throws VeitApiError on
+ * a non-2xx answer and when no answer arrived (`network`).
+ */
 export async function veitFetchJson<T>(url: string, init?: VeitFetchJsonInit): Promise<T> {
-  const { method, body: payload, headers, networkErrorAsApiError, ...requestInit } = init ?? {};
+  const { method, body: payload, headers, ...requestInit } = init ?? {};
+  const session = sessionInit(url);
   let res: Response;
   try {
     res = await fetch(url, {
-      credentials: 'include',
+      credentials: session.credentials,
       ...requestInit,
       method: method ?? 'GET',
-      headers: mergeHeaders(payload !== undefined, headers),
+      headers: mergeHeaders(payload !== undefined, session.headers, headers),
       body: payload === undefined ? undefined : JSON.stringify(payload),
     });
   } catch (err) {
-    if (networkErrorAsApiError && !(err instanceof DOMException && err.name === 'AbortError')) {
-      throw new VeitApiError(VEIT_NETWORK_ERROR_STATUS, 'network', [], { cause: err });
-    }
-    throw err;
+    if (init?.signal?.aborted) throw err;
+    throw new VeitApiError(VEIT_NETWORK_ERROR_STATUS, 'network', [], { cause: err });
   }
   const text = await res.text();
   let body: Record<string, unknown> | null = null;
@@ -114,88 +110,4 @@ export async function veitFetchJson<T>(url: string, init?: VeitFetchJsonInit): P
     });
   }
   return body as T;
-}
-
-/** User as the '@veit/auth-server' Express adapter sends it, plus whatever the host adds (extendUser). */
-export type VeitWireUser = {
-  id: string | number;
-  email: string;
-  first_name: string;
-  last_name: string;
-  display_name: string;
-  email_verified_at: string | null;
-  mfa_enabled: boolean;
-  mfa_method: 'totp' | 'email' | null;
-  is_admin: boolean;
-  /** Sprache des zentralen Kontos (SSO), z. B. `de`; null ohne Angabe. `@veit/react-i18n` nimmt sie als UI-Sprache. */
-  locale?: string | null;
-  created_at: string;
-  [extra: string]: unknown;
-};
-
-export type VeitRestAuthClient<User> = AuthClient<User> & {
-  verifyEmail: (token: string) => Promise<void>;
-  resendVerification: () => Promise<void>;
-  suggestPassword: () => Promise<string>;
-};
-
-/**
- * AuthClient for the Express adapter of '@veit/auth-server', mounted at baseUrl (e.g. '/api/v1').
- * mapUser turns the wire user into the host's user type.
- */
-export function createRestAuthClient<User = VeitWireUser>(
-  baseUrl: string,
-  mapUser: (wire: VeitWireUser) => User = (wire) => wire as unknown as User,
-): VeitRestAuthClient<User> {
-  const url = (path: string) => `${baseUrl.replace(/\/$/, '')}${path}`;
-  type LoginWire =
-    | { mfa_required: true; mfa_token: string; mfa_methods: string[] }
-    | { mfa_required: false; password_insecure: boolean; password_security_reasons: string[] };
-
-  const loginResult = (wire: LoginWire): AuthLoginResult =>
-    wire.mfa_required
-      ? { needsMfa: true, mfaToken: wire.mfa_token, mfaMethods: wire.mfa_methods }
-      : { needsMfa: false, passwordInsecure: wire.password_insecure, passwordSecurityReasons: wire.password_security_reasons };
-
-  return {
-    getCurrentUser: async () => {
-      const { user } = await veitFetchJson<{ user: VeitWireUser | null }>(url('/auth/session'));
-      if (!user) throw new VeitApiError(401, 'auth.unauthenticated');
-      return mapUser(user);
-    },
-    login: async (email, password) =>
-      loginResult(await veitFetchJson<LoginWire>(url('/auth/login'), { method: 'POST', body: { email, password } })),
-    completeMfaLogin: async (mfaToken, code) => {
-      const wire = await veitFetchJson<LoginWire>(url('/auth/login/mfa'), { method: 'POST', body: { mfa_token: mfaToken, code } });
-      const result = loginResult(wire);
-      return result.needsMfa ? {} : { passwordInsecure: result.passwordInsecure, passwordSecurityReasons: result.passwordSecurityReasons };
-    },
-    sendLoginMfaEmailCode: async (mfaToken) =>
-      veitFetchJson<{ message?: string }>(url('/auth/login/mfa/email'), { method: 'POST', body: { mfa_token: mfaToken } }).then(
-        (r) => ({ messageKey: r.message }),
-      ),
-    register: async (input: AuthRegisterInput) => {
-      const result = await veitFetchJson<{ message: string }>(url('/auth/register'), {
-        method: 'POST',
-        body: { email: input.email, password: input.password, first_name: input.firstName, last_name: input.lastName },
-      });
-      return result.message;
-    },
-    logout: async () => {
-      await veitFetchJson(url('/auth/logout'), { method: 'POST' });
-    },
-    requestPasswordReset: async (email) => {
-      await veitFetchJson(url('/auth/password-reset'), { method: 'POST', body: { email } });
-    },
-    confirmPasswordReset: async (token, newPassword) => {
-      await veitFetchJson(url('/auth/password-reset/confirm'), { method: 'POST', body: { token, new_password: newPassword } });
-    },
-    verifyEmail: async (token) => {
-      await veitFetchJson(url('/auth/verify-email'), { method: 'POST', body: { token } });
-    },
-    resendVerification: async () => {
-      await veitFetchJson(url('/auth/verification/resend'), { method: 'POST' });
-    },
-    suggestPassword: async () => (await veitFetchJson<{ password: string }>(url('/auth/suggest-password'))).password,
-  };
 }

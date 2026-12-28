@@ -1,18 +1,6 @@
-export { VeitAdminLayout, veitAdminActivePath, type VeitAdminLayoutProps, type VeitAdminNavItem } from './VeitAdminLayout.js';
-export {
-  VeitAdminUsersPage,
-  createRestAdminUsersClient,
-  veitAdminUserName,
-  type VeitAdminUser,
-  type VeitAdminUsersClient,
-  type VeitAdminUsersList,
-  type VeitAdminUsersPageProps,
-} from './users.js';
-export { VeitAdminSettingsPage, veitTestMailErrorText, type VeitAdminSettingsPageProps } from './settings.js';
-export {
-  resolveVeitAdminTexts,
-  veitAdminLocale,
-  veitAdminTexts,
-  type VeitAdminLocale,
-  type VeitAdminTexts,
-} from './texts.js';
+export { adminTexts as veitAdminTextsFor } from './texts.js';
+export type { VeitAdminUser } from './userList.js';
+export { createRestAdminUsersClient, type VeitAdminUsersClient } from './users.js';
+export { VeitAdminArea, type VeitAdminTab } from './VeitAdminArea.js';
+export { VeitAdminSettings } from './VeitAdminSettings.js';
+export { VeitAdminUsers } from './VeitAdminUsers.js';

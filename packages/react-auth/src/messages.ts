@@ -1,41 +1,12 @@
-/**
- * Texts of the auth forms and the error codes of '@veit/auth-server', in German and English. Hosts with their own
- * catalogue pass their t(); others use veitAuthT(locale) and add or override keys.
- */
+/** Texte der Anmeldung und der Fehlercodes von `@veit/auth-server`, `@veit/api-keys` und `@veit/app-settings`. */
 export const veitAuthMessages = {
   de: {
-    'common.loading': 'Lädt …',
-    'common.show_password': 'Passwort anzeigen',
-    'common.hide_password': 'Passwort verbergen',
     'account.email': 'E-Mail',
-    'account.first_name': 'Vorname',
-    'account.last_name': 'Nachname',
     'account.password': 'Passwort',
     'auth.login': 'Anmelden',
     'auth.register': 'Registrieren',
-    'auth.forgot_password': 'Passwort vergessen?',
-    'auth.forgot_password_hint': 'Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link zum Zurücksetzen.',
-    'auth.send_reset_link': 'Link senden',
-    'auth.reset_password': 'Neues Passwort',
-    'auth.reset_password_hint': 'Wähle ein neues Passwort für dein Konto.',
-    'auth.set_new_password': 'Passwort speichern',
-    'auth.suggest_password': 'Passwort vorschlagen',
-    'auth.password_min_length_label': 'Mindestens 10 Zeichen',
-    'auth.privacy_agree_required': 'Bitte stimme der Datenschutzerklärung zu.',
-    'auth.privacy_agree_before': 'Ich habe die ',
-    'auth.privacy_link': 'Datenschutzerklärung',
-    'auth.privacy_agree_after': ' gelesen und stimme ihr zu.',
-    'auth.resend': 'Erneut senden',
-    'auth.forgot_spam_hint': 'Nichts angekommen? Schau auch im Spam-Ordner.',
-    'auth.mfa_login_title': 'Bestätigungscode',
-    'auth.mfa_login_hint': 'Gib den sechsstelligen Code aus deiner Authenticator-App oder deiner E-Mail ein.',
-    'auth.mfa_code_label': 'Code',
-    'auth.mfa_verify': 'Bestätigen',
-    'auth.mfa_back': 'Zurück',
-    'auth.mfa_send_code_email': 'Code per E-Mail senden',
     'auth.mfa_email_sent': 'Code wurde gesendet.',
     'auth.mfa_setup_email_sent': 'Code wurde an deine E-Mail-Adresse gesendet.',
-    'auth.verify_title': 'E-Mail-Adresse bestätigen',
     'auth.verification_success': 'Deine E-Mail-Adresse ist bestätigt.',
     'auth.verification_invalid': 'Der Bestätigungslink ist ungültig oder abgelaufen.',
     'auth.verification_email_sent': 'Wir haben dir einen Bestätigungslink geschickt.',
@@ -81,9 +52,8 @@ export const veitAuthMessages = {
     'auth.sso_only': 'Das änderst du in deinem Plenivo-Konto.',
     'auth.sso_unavailable': 'Die Anmeldung ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.',
     'auth.sso_redirecting': 'Weiter zur Anmeldung …',
-    'auth.sso_retry': 'Erneut anmelden',
+    'auth.retry': 'Erneut versuchen',
     'auth.sso_manage_account': 'Konto verwalten',
-    'auth.sso_home': 'Zur Startseite',
     'auth.sso_error.no_access': 'Dein Konto hat für diesen Dienst noch keinen Zugang.',
     'auth.sso_error.login_required': 'Bitte melde dich an.',
     'auth.sso_error.callback_invalid': 'Die Anmeldung ist abgelaufen oder ungültig. Bitte versuche es noch einmal.',
@@ -99,38 +69,12 @@ export const veitAuthMessages = {
     internal: 'Ein Fehler ist aufgetreten. Bitte später erneut versuchen.',
   },
   en: {
-    'common.loading': 'Loading …',
-    'common.show_password': 'Show password',
-    'common.hide_password': 'Hide password',
     'account.email': 'E-mail',
-    'account.first_name': 'First name',
-    'account.last_name': 'Last name',
     'account.password': 'Password',
     'auth.login': 'Sign in',
     'auth.register': 'Create account',
-    'auth.forgot_password': 'Forgot your password?',
-    'auth.forgot_password_hint': 'Enter your e-mail address and we send you a link to reset it.',
-    'auth.send_reset_link': 'Send link',
-    'auth.reset_password': 'New password',
-    'auth.reset_password_hint': 'Choose a new password for your account.',
-    'auth.set_new_password': 'Save password',
-    'auth.suggest_password': 'Suggest a password',
-    'auth.password_min_length_label': 'At least 10 characters',
-    'auth.privacy_agree_required': 'Please agree to the privacy policy.',
-    'auth.privacy_agree_before': 'I have read and agree to the ',
-    'auth.privacy_link': 'privacy policy',
-    'auth.privacy_agree_after': '.',
-    'auth.resend': 'Send again',
-    'auth.forgot_spam_hint': 'Nothing arrived? Check your spam folder too.',
-    'auth.mfa_login_title': 'Confirmation code',
-    'auth.mfa_login_hint': 'Enter the six-digit code from your authenticator app or your e-mail.',
-    'auth.mfa_code_label': 'Code',
-    'auth.mfa_verify': 'Confirm',
-    'auth.mfa_back': 'Back',
-    'auth.mfa_send_code_email': 'Send code by e-mail',
     'auth.mfa_email_sent': 'Code sent.',
     'auth.mfa_setup_email_sent': 'A code was sent to your e-mail address.',
-    'auth.verify_title': 'Confirm your e-mail address',
     'auth.verification_success': 'Your e-mail address is confirmed.',
     'auth.verification_invalid': 'The confirmation link is invalid or has expired.',
     'auth.verification_email_sent': 'We sent you a confirmation link.',
@@ -176,9 +120,8 @@ export const veitAuthMessages = {
     'auth.sso_only': 'You change this in your Plenivo account.',
     'auth.sso_unavailable': 'Sign-in is not reachable right now. Please try again shortly.',
     'auth.sso_redirecting': 'Continuing to sign-in …',
-    'auth.sso_retry': 'Sign in again',
+    'auth.retry': 'Try again',
     'auth.sso_manage_account': 'Manage account',
-    'auth.sso_home': 'To the start page',
     'auth.sso_error.no_access': 'Your account has no access to this service yet.',
     'auth.sso_error.login_required': 'Please sign in.',
     'auth.sso_error.callback_invalid': 'The sign-in expired or is invalid. Please try again.',
@@ -195,20 +138,13 @@ export const veitAuthMessages = {
   },
 } as const;
 
-export type VeitAuthLocale = keyof typeof veitAuthMessages;
-
-/** t() over the built-in texts; overrides win, unknown keys come back unchanged. */
-export function veitAuthT(locale: VeitAuthLocale, overrides: Record<string, string> = {}): (key: string) => string {
-  const table: Record<string, string> = veitAuthMessages[locale];
-  return (key) => overrides[key] ?? table[key] ?? key;
+/** Text zu einem Schlüssel in der Sprache der App (`de…` deutsch, sonst englisch). */
+export function veitAuthText(locale: string, key: keyof typeof veitAuthMessages.de): string {
+  return veitAuthMessages[locale.toLowerCase().startsWith('de') ? 'de' : 'en'][key];
 }
 
-/** The text for an error thrown by the REST clients (VeitApiError carries the server's code). */
-export function veitAuthErrorText(error: unknown, t: (key: string) => string): string {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error && typeof (error as { code: unknown }).code === 'string'
-      ? (error as { code: string }).code
-      : 'internal';
-  const text = t(code);
-  return text === code ? t('internal') : text;
+/** Text zum Code eines Fehlers; ohne Code oder mit unbekanntem der allgemeine. */
+export function veitAuthErrorText(locale: string, error: unknown): string {
+  const code = typeof error === 'object' && error !== null ? String((error as { code?: unknown }).code) : '';
+  return veitAuthText(locale, code in veitAuthMessages.de ? (code as keyof typeof veitAuthMessages.de) : 'internal');
 }

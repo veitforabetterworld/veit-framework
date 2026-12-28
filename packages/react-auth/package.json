@@ -4,30 +4,53 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Headless and UI-ready auth building blocks for React apps.",
+  "description": "Anmeldung am zentralen Konto für Webseite und App: Sitzung, Anmeldeseite, Fehlertexte.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./core": {
+      "types": "./src/core.ts",
+      "default": "./src/core.ts"
     }
   },
-  "dependencies": {
-    "@veit/password-policy": "workspace:*"
-  },
   "peerDependencies": {
-    "@veit/react-controls": "workspace:*",
-    "react": ">=18",
-    "react-router-dom": ">=6.22.0"
+    "@veit/ui": "workspace:*",
+    "expo-auth-session": ">=58",
+    "expo-crypto": ">=58",
+    "expo-secure-store": ">=58",
+    "expo-web-browser": ">=58",
+    "react": ">=19",
+    "react-native": ">=0.88"
   },
   "devDependencies": {
-    "@types/react": "^18.3.28",
-    "react": "^18.3.1",
-    "@veit/react-controls": "workspace:*",
-    "typescript": "^5.7.2",
-    "react-router-dom": "^7.18.0"
+    "@types/react": "^19.0.2",
+    "@veit/ui": "workspace:*",
+    "expo-auth-session": "~58.0.20",
+    "expo-crypto": "~58.0.9",
+    "expo-secure-store": "~58.0.4",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "typescript": "^5.7.2"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test src/*.test.ts"
+    "test": "node --test \"src/*.test.ts\""
+  },
+  "peerDependenciesMeta": {
+    "expo-auth-session": {
+      "optional": true
+    },
+    "expo-crypto": {
+      "optional": true
+    },
+    "expo-secure-store": {
+      "optional": true
+    },
+    "expo-web-browser": {
+      "optional": true
+    }
   }
 }

@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "The admin area of every host: guard and navigation (VeitAdminLayout), user list with roles from the central account (VeitAdminUsersPage), settings with SMTP and test mail (VeitAdminSettingsPage).",
+  "description": "Adminbereich jeder App: Zugang, Reiter, Benutzer und Einstellungen.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -15,33 +15,27 @@
     "@veit/intl": "workspace:*"
   },
   "peerDependencies": {
+    "@veit/react-account": "workspace:*",
     "@veit/react-app-settings": "workspace:*",
     "@veit/react-auth": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "lucide-react": ">=0.400.0",
-    "react": ">=18",
-    "react-router-dom": ">=6.22.0"
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88"
   },
   "devDependencies": {
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.0.2",
-    "@types/react-dom": "^19.0.2",
+    "@veit/react-account": "workspace:*",
     "@veit/react-app-settings": "workspace:*",
     "@veit/react-auth": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "@veit/react-dialog": "workspace:*",
-    "jsdom": "^31.0.1",
-    "lucide-react": "^0.454.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.0",
+    "@veit/ui": "workspace:*",
+    "@types/react": "^19.0.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "typescript": "^5.7.2",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "lucide-react-native": "^1.94.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "node --test \"src/*.test.ts\""
   }
 }

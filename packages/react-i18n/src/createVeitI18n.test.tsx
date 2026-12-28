@@ -1,64 +1,58 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createAuthProvider, type AuthClient } from '@veit/react-auth';
-import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { createVeitAuth, type VeitUser } from '@veit/react-auth/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { VEIT_LOCALE_SESSION_KEY, VEIT_LOCALE_STORAGE_KEY, getActiveLocale } from './core.js';
 import { createVeitI18n } from './createVeitI18n.js';
-import { VeitLocaleSwitch } from './VeitLocaleSwitch.js';
 
 const de = { hello: 'Hallo {name}', errLamp: 'Lampe fehlt.', fieldName: 'Name' };
 const en: Record<keyof typeof de, string> = { hello: 'Hello {name}', errLamp: 'Lamp missing.', fieldName: 'Name' };
-const i18n = createVeitI18n({ app: 'test', catalogs: { de, en }, legacyStorageKeys: ['app-locale'], serviceUrl: null });
+const i18n = createVeitI18n({ app: 'test', catalogs: { de, en }, serviceUrl: null });
 const { errorText } = i18n.errorTexts({ codes: { 'lamp.not_found': 'errLamp' }, fields: { name: 'fieldName' } });
 
 function Probe() {
-  const { tf, locale, formatNumber } = i18n.useI18n();
+  const { tf, locale, locales, setLocale, formatNumber } = i18n.useI18n();
   return (
     <div>
       <p data-testid="text">{tf('hello', { name: 'Ada' })}</p>
       <p data-testid="locale">{locale}</p>
       <p data-testid="number">{formatNumber(1.25, 2)}</p>
       <p data-testid="outside">{i18n.tr('errLamp')}</p>
-      <VeitLocaleSwitch />
+      {locales.map((code) => (
+        <button key={code} onClick={() => setLocale(code)}>
+          {code}
+        </button>
+      ))}
     </div>
   );
 }
 
-type User = { id: string; locale: string | null };
-
-function authWith(user: User | null) {
-  const client = {
-    getCurrentUser: async () => {
-      if (!user) throw new Error('anonym');
-      return user;
-    },
-    logout: async () => undefined,
-  } as unknown as AuthClient<User>;
-  return createAuthProvider(client);
+/** Angemeldet als jemand mit dieser Sprache im Konto. */
+function signedInWith(locale: string) {
+  const user: VeitUser = { id: '1', email: 'ada@example.org', first_name: 'Ada', last_name: '', display_name: 'Ada', is_admin: false, locale };
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ user }), { status: 200 }));
+  return createVeitAuth({ apiBase: '/api' }).VeitAuthProvider;
 }
+const press = (code: string) => fireEvent.click(screen.getByRole('button', { name: code }));
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
   sessionStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 describe('createVeitI18n', () => {
   it('ohne Anmeldung: gespeicherte Wahl, Schalter speichert im Browser', () => {
-    localStorage.setItem('app-locale', 'en');
+    localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'en');
     render(
       <i18n.I18nProvider>
         <Probe />
       </i18n.I18nProvider>,
     );
     expect(screen.getByTestId('text').textContent).toBe('Hello Ada');
-    expect(localStorage.getItem('app-locale')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
-    const select = screen.getByRole('combobox');
-    expect(select.getAttribute('aria-label')).toBe('Language');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Deutsch', 'English']);
-    fireEvent.change(select, { target: { value: 'de' } });
+    press('de');
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(screen.getByTestId('number').textContent).toBe('1,25');
     expect(screen.getByTestId('outside').textContent).toBe('Lampe fehlt.');
@@ -69,7 +63,7 @@ describe('createVeitI18n', () => {
 
   it('angemeldet gilt die Kontosprache; der Schalter nur für den Tab', async () => {
     localStorage.setItem(VEIT_LOCALE_STORAGE_KEY, 'de');
-    const AuthProvider = authWith({ id: '1', locale: 'en-US' });
+    const AuthProvider = signedInWith('en-US');
     render(
       <AuthProvider>
         <i18n.I18nProvider>
@@ -79,14 +73,14 @@ describe('createVeitI18n', () => {
     );
     expect(await screen.findByText('Hello Ada')).toBeTruthy();
     expect(localStorage.getItem(VEIT_LOCALE_STORAGE_KEY)).toBe('en');
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'de' } });
+    press('de');
     expect(screen.getByTestId('locale').textContent).toBe('de');
     expect(sessionStorage.getItem(VEIT_LOCALE_SESSION_KEY)).toBe('de');
   });
 
   it('eine Wahl im Tab gewinnt gegen das Konto', async () => {
     sessionStorage.setItem(VEIT_LOCALE_SESSION_KEY, 'de');
-    const AuthProvider = authWith({ id: '1', locale: 'en' });
+    const AuthProvider = signedInWith('en');
     render(
       <AuthProvider>
         <i18n.I18nProvider>
@@ -100,27 +94,13 @@ describe('createVeitI18n', () => {
     expect(screen.getByTestId('locale').textContent).toBe('de');
   });
 
-  it('accountLocale von außen und onChange am Schalter', () => {
-    const saved: string[] = [];
-    function Konto() {
-      const [account, setAccount] = useState<string | null>('en');
-      return (
-        <i18n.I18nProvider accountLocale={account}>
-          <Probe />
-          <VeitLocaleSwitch
-            onChange={(next) => {
-              saved.push(next);
-              setAccount(next);
-            }}
-          />
-        </i18n.I18nProvider>
-      );
-    }
-    render(<Konto />);
+  it('Kontosprache von außen (veit-konto)', () => {
+    render(
+      <i18n.I18nProvider accountLocale="en">
+        <Probe />
+      </i18n.I18nProvider>,
+    );
     expect(screen.getByTestId('locale').textContent).toBe('en');
-    fireEvent.change(screen.getAllByRole('combobox')[1]!, { target: { value: 'de' } });
-    expect(saved).toEqual(['de']);
-    expect(screen.getByTestId('locale').textContent).toBe('de');
   });
 
   it('Fehlertexte über die Tabelle der App', () => {
@@ -129,7 +109,7 @@ describe('createVeitI18n', () => {
         <Probe />
       </i18n.I18nProvider>,
     );
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'de' } });
+    press('de');
     const lang = screen.getByTestId('locale').textContent;
     const lamp = lang === 'de' ? 'Lampe fehlt.' : 'Lamp missing.';
     expect(errorText({ code: 'lamp.not_found' })).toBe(lamp);

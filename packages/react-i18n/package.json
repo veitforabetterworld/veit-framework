@@ -20,8 +20,9 @@
   },
   "peerDependencies": {
     "@veit/react-auth": "workspace:*",
-    "@veit/react-controls": "workspace:*",
-    "react": ">=18"
+    "@veit/ui": "workspace:*",
+    "react": ">=19",
+    "react-native": ">=0.88"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
@@ -29,11 +30,12 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "@veit/react-auth": "workspace:*",
-    "@veit/react-controls": "workspace:*",
+    "@veit/ui": "workspace:*",
     "jsdom": "^31.0.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "^0.22.0",
     "typescript": "^5.7.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

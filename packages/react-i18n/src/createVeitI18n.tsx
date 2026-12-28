@@ -1,6 +1,6 @@
 import { formatDecimalNumber, formatLocalizedDateTime } from '@veit/intl';
-import { VeitSpinner } from '@veit/react-controls';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { VEIT_LOCALES, fillPlaceholders, getActiveLocale, isVeitBundledLocale, matchVeitLocale, veitBaseLocale, type VeitLocale } from './core.js';
 import { veitErrorText } from './errors.js';
@@ -40,8 +40,6 @@ export type VeitI18nOptions<K extends string> = {
    * gespeichert hat, und für zusammengesetzte Schlüssel; feste Aufrufe nehmen gleich den gemeinsamen Schlüssel.
    */
   aliases?: Readonly<Record<string, string>>;
-  /** Alte localStorage-Keys der App (z. B. `['tracker-locale']`), werden einmal nach `veit-locale` übernommen. */
-  legacyStorageKeys?: readonly string[];
   /** Textdienst; Standard `https://account.plenivo.de/api/v1/i18n`. `null`: nur die gebündelten Texte (Tests). */
   serviceUrl?: string | null;
 };
@@ -53,8 +51,9 @@ export type VeitI18nErrorTable<K extends string> = {
   fields?: Partial<Record<string, K>>;
 };
 
-function isDev(): boolean {
-  return (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
+/** Steht außerhalb von `VeitUiProvider`, der die Sprache schon braucht. */
+function Waiting({ label }: { label: string }) {
+  return <ActivityIndicator accessibilityLabel={label} color="#888888" />;
 }
 
 /**
@@ -68,7 +67,7 @@ function isDev(): boolean {
  * Texte: gewählte Sprache → `en` → `de`; ein fehlender Text ist leer, nie der Schlüssel (in der Entwicklung einmal
  * `console.error` je Schlüssel).
  */
-export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, legacyStorageKeys, serviceUrl = VEIT_I18N_SERVICE_URL }: VeitI18nOptions<K>) {
+export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, serviceUrl = VEIT_I18N_SERVICE_URL }: VeitI18nOptions<K>) {
   if (typeof app !== 'string' || !app.trim()) throw new Error('createVeitI18n needs app'); // i18n-ignore: Entwicklerfehler
   const remote = createVeitI18nRemote({ app, serviceUrl });
   const bundled: Record<'de' | 'en', Record<string, string>> = { de: catalogs.de, en: catalogs.en };
@@ -95,7 +94,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
     }
     const empty = bundled.de[key];
     if (typeof empty === 'string') return empty;
-    if (isDev() && !reported.has(key)) {
+    if (__DEV__ && !reported.has(key)) {
       reported.add(key);
       console.error(`[veit-i18n] ${app}: no text for "${key}"`); // i18n-ignore: Entwicklerhinweis
     }
@@ -128,7 +127,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
 
     // `<html lang>` folgt den sichtbaren Texten (VeitLocaleProvider setzt die gewählte Sprache).
     useEffect(() => {
-      if (textLocale && textLocale !== locale) document.documentElement.lang = textLocale;
+      if (textLocale && textLocale !== locale && typeof document !== 'undefined') document.documentElement.lang = textLocale;
     });
 
     const api = useMemo<VeitI18nApi<K>>(() => {
@@ -150,18 +149,18 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
     if (!textLocale) {
       // Erster Start in einer Sprache ohne Cache: kurz warten statt Schlüssel oder eine andere Sprache zu zeigen.
       return (
-        <div className="flex min-h-dvh items-center justify-center">
-          <VeitSpinner size="lg" label={veitI18nTextsFor(locale).loading} />
-        </div>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Waiting label={veitI18nTextsFor(locale).loading} />
+        </View>
       );
     }
     return (
       <I18nContext.Provider value={api}>
         {waiting ? (
           // Wechsel zur Laufzeit: die App bleibt stehen, bis die Texte da sind.
-          <div className="pointer-events-none fixed inset-x-0 top-2 z-1000 flex justify-center">
-            <VeitSpinner size="sm" label={veitI18nTextsFor(locale).loading} />
-          </div>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 0, right: 0, zIndex: 1000, alignItems: 'center' }}>
+            <Waiting label={veitI18nTextsFor(locale).loading} />
+          </View>
         ) : null}
         {children}
       </I18nContext.Provider>
@@ -169,7 +168,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
   }
 
   /**
-   * Sprache und Texte der App; innerhalb des `AuthProvider` legen, damit die Kontosprache gilt. `accountLocale` für
+   * Sprache und Texte der App; innerhalb des `VeitAuthProvider` legen, damit die Kontosprache gilt. `accountLocale` für
    * Apps, die die Kontosprache anders kennen (eigene Nutzerverwaltung, veit-konto).
    */
   function I18nProvider({ children, accountLocale }: { children: ReactNode } & Pick<VeitLocaleProviderProps<VeitLocale>, 'accountLocale'>) {
@@ -179,7 +178,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
       remote.loadLocales();
     }, []);
     return (
-      <VeitLocaleProvider locales={list} legacyStorageKeys={legacyStorageKeys} accountLocale={accountLocale}>
+      <VeitLocaleProvider locales={list} accountLocale={accountLocale}>
         <Inner>{children}</Inner>
       </VeitLocaleProvider>
     );
@@ -232,7 +231,7 @@ export function createVeitI18n<K extends string>({ app, catalogs, aliases = {}, 
     errorTexts,
     /** Gewählte Sprache, typisiert auf `VEIT_LOCALES` (für Formatierer außerhalb von Komponenten). */
     getActiveLocale: () => (matchVeitLocale(getActiveLocale(), VEIT_LOCALES) ?? 'de') as VeitLocale,
-    /** Sprache für Framework-Texte, die es nur auf `de`/`en` gibt (z. B. `VeitThemeSwitch locale`). */
+    /** Sprache für Framework-Texte, die es nur auf `de`/`en` gibt . */
     getBaseLocale: () => veitBaseLocale(textLocaleNow()),
   };
 }

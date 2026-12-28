@@ -2,8 +2,10 @@ export { createRestWebPushClient, type VeitWebPushClient, type VeitWebPushStatus
 export {
   VEIT_WEB_PUSH_OPEN_MESSAGE,
   VEIT_WEB_PUSH_SW_URL,
+  clearVeitKeptFiles,
   currentVeitPushSubscription,
   ensureVeitWebPush,
+  keepVeitStorage,
   registerVeitServiceWorker,
   subscribeVeitPush,
   veitNotificationPermission,
@@ -18,3 +20,11 @@ export {
   type VeitWebPushSectionProps,
   type VeitWebPushTexts,
 } from './VeitWebPushSection.js';
+export {
+  VeitInstallGuide,
+  VeitInstallHint,
+  useVeitInstall,
+  veitInstallTexts,
+  type VeitInstallTexts,
+} from './VeitInstall.js';
+export type { VeitInstallState } from './installState.js';

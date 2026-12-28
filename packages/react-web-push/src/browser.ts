@@ -15,12 +15,12 @@ export const VEIT_WEB_PUSH_SW_URL = '/sw.js';
 /** Message the service worker posts to an open window when a notification is clicked. */
 export const VEIT_WEB_PUSH_OPEN_MESSAGE = 'veit-web-push-open';
 
-function isIos(): boolean {
+export function isIos(): boolean {
   const ua = navigator.userAgent;
   return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
 }
 
-function isStandalone(): boolean {
+export function isStandalone(): boolean {
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
@@ -35,6 +35,23 @@ export function veitWebPushSupport(): VeitWebPushSupport {
 /** Current notification permission, or 'default' where the API is missing. */
 export function veitNotificationPermission(): NotificationPermission {
   return typeof Notification === 'undefined' ? 'default' : Notification.permission;
+}
+
+/** Removes the files kept by the service worker (`keep` of the Vite plugin), on sign-out. */
+export async function clearVeitKeptFiles(): Promise<void> {
+  if (typeof caches !== 'undefined') await caches.delete('veit-files').catch(() => false);
+}
+
+/**
+ * Asks the browser not to delete the data of this site when space runs low. Browsers decide on their own, mostly in
+ * favour of installed apps; false means the data may go.
+ */
+export async function keepVeitStorage(): Promise<boolean> {
+  try {
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch {
+    return false;
+  }
 }
 
 /**

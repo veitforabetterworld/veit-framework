@@ -1,4 +1,11 @@
-export { createAuthProvider, useAuth, useOptionalAuth, type AuthContextValue } from './AuthContext.js';
+export {
+  createAuthProvider,
+  useAuth,
+  useOptionalAuth,
+  veitSessionRefused,
+  type AuthContextValue,
+  type VeitAuthOfflineOptions,
+} from './AuthContext.js';
 export { ProtectedRoute, veitLoginPathWithNext } from './ProtectedRoute.js';
 export { resolvePostLoginPath, safeNextParam } from './postLoginPath.js';
 export { useRedirectIfAuthenticated } from './useRedirectIfAuthenticated.js';

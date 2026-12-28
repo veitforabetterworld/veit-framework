@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Web Push in the browser (pairs with @veit/web-push): service worker, subscription per device, switch, test notification; account section with texts de/en.",
+  "description": "The web app on the device: Web Push (pairs with @veit/web-push) with a subscription per device, service worker with app shell for starting without a connection, installation (button, guide for iPhone); texts de/en.",
   "bin": {
     "veit-web-push-sw": "./sw/cli.mjs"
   },
@@ -12,21 +12,31 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./vite": {
+      "types": "./vite.d.mts",
+      "default": "./vite.mjs"
     }
   },
   "peerDependencies": {
     "@veit/react-account": "workspace:*",
     "@veit/react-controls": "workspace:*",
+    "@veit/react-dialog": "workspace:*",
+    "lucide-react": ">=0.400.0",
     "react": ">=18"
   },
   "devDependencies": {
-    "@types/react": "^18.3.28",
+    "@types/react": "^19.0.2",
     "@veit/react-account": "workspace:*",
     "@veit/react-controls": "workspace:*",
-    "react": "^18.3.1",
-    "typescript": "^5.7.2"
+    "@veit/react-dialog": "workspace:*",
+    "lucide-react": "^0.454.0",
+    "react": "^19.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.0"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"sw/**/*.test.mjs\""
   }
 }

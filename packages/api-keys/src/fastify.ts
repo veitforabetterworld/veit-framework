@@ -3,7 +3,7 @@ import { ApiKeyError, apiKeyJson, type ApiKeyRecord, type ApiKeyService, type Us
 import { parseApiKeyInput } from './wire.js';
 
 /**
- * Fastify-Anbindung, gleiche Routen und gleiches JSON wie `createExpressApiKeys`:
+ * Fastify-Anbindung:
  *   GET    {prefix}/me/api-keys           { keys, permissions }
  *   POST   {prefix}/me/api-keys           → 201 { key, api_key }
  *   PATCH  {prefix}/me/api-keys/:id       → api_key
@@ -25,7 +25,7 @@ export type FastifyApiKeysOptions = {
   attachEverywhere?: boolean;
   /**
    * Standard true: die Routen `/me/api-keys` registrieren. false: nur den Key der Anfragen auflösen, wenn der Host
-   * Keys selbst verwaltet (wie `createExpressApiKeys`, dessen `router` der Host nicht einhängt).
+   * Keys selbst verwaltet.
    */
   routes?: boolean;
 };

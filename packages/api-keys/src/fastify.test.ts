@@ -17,7 +17,6 @@ const record = (id: string, label: string): ApiKeyRecord =>
     lastUsedAt: null,
     revokedAt: null,
     revealable: true,
-    legacyHash: false,
   }) as ApiKeyRecord;
 
 /** Nur was die Routen brauchen. */
@@ -49,7 +48,7 @@ function fakeService(): ApiKeyService {
 }
 
 describe('fastify routes', () => {
-  it('same routes and JSON as the express router, key per header', async () => {
+  it('routes and key per header', async () => {
     const app = Fastify({ logger: false });
     registerFastifyApiKeys(app, {
       service: fakeService(),

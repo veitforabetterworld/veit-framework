@@ -1,0 +1,67 @@
+/** Texte der Bausteine. Apps nehmen sie nicht in ihren Katalog auf. */
+export type VeitUiTexts = {
+  close: string;
+  cancel: string;
+  back: string;
+  save: string;
+  delete: string;
+  more: string;
+  search: string;
+  clear: string;
+  loading: string;
+  noResults: string;
+  showPassword: string;
+  hidePassword: string;
+  expand: string;
+  collapse: string;
+  retry: string;
+  unsavedTitle: string;
+  unsavedMessage: string;
+  unsavedKeep: string;
+  unsavedDiscard: string;
+};
+
+export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
+  de: {
+    close: 'Schließen',
+    cancel: 'Abbrechen',
+    back: 'Zurück',
+    save: 'Speichern',
+    delete: 'Löschen',
+    more: 'Mehr',
+    search: 'Suchen',
+    clear: 'Leeren',
+    loading: 'Lädt…',
+    noResults: 'Nichts gefunden',
+    showPassword: 'Passwort anzeigen',
+    hidePassword: 'Passwort verbergen',
+    expand: 'Aufklappen',
+    collapse: 'Einklappen',
+    retry: 'Erneut versuchen',
+    unsavedTitle: 'Änderungen verwerfen?',
+    unsavedMessage: 'Du hast ungespeicherte Änderungen.',
+    unsavedKeep: 'Weiter bearbeiten',
+    unsavedDiscard: 'Verwerfen',
+  },
+  en: {
+    close: 'Close',
+    cancel: 'Cancel',
+    back: 'Back',
+    save: 'Save',
+    delete: 'Delete',
+    more: 'More',
+    search: 'Search',
+    clear: 'Clear',
+    loading: 'Loading…',
+    noResults: 'Nothing found',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    expand: 'Expand',
+    collapse: 'Collapse',
+    retry: 'Try again',
+    unsavedTitle: 'Discard changes?',
+    unsavedMessage: 'You have unsaved changes.',
+    unsavedKeep: 'Keep editing',
+    unsavedDiscard: 'Discard',
+  },
+};

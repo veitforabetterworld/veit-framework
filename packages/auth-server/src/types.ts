@@ -158,7 +158,7 @@ export interface AuthMailer {
   sendMfaSetupCode(input: MailTo & { code: string }): Promise<void>;
 }
 
-/** Encrypts TOTP secrets at rest: createSecretBox from '@veit/secret-box' (createAesGcmSecretBox is deprecated). */
+/** Encrypts TOTP secrets at rest: createSecretBox from '@veit/secret-box'. */
 export interface SecretBox {
   encrypt(plain: string): string;
   /** The plain value; may return '' or throw when the value cannot be decrypted. */

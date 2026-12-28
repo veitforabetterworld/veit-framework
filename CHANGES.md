@@ -1,5 +1,21 @@
 # Änderungen
 
+## Oberfläche in React Native (`@veit/ui`), Altbestand entfernt
+
+Eine Oberfläche für Webseite und Android-App. `@veit/ui` ersetzt Schritt für Schritt `@veit/react-controls`,
+`@veit/react-dialog` und die übrigen `react-*`-Pakete; die alten Pakete werden dabei entfernt, nicht weitergeführt. Webseiten
+binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist dort `react-native-web`). Farben kommen als
+`brand` an `VeitUiProvider` statt aus CSS.
+
+**Brechend:**
+
+- `@veit/api-keys`: kein Umgang mit alten Hashes mehr. Weg sind `legacyHash`, `needs_rotation`, `columns.hashScheme` und
+  `@veit/api-keys/migrate`; in `@veit/react-api-keys` die Texte `needsRotation*`.
+- `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
+- `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.
+- `@veit/auth-server`: `createAesGcmSecretBox` ist weg. Nachher: `createSecretBox({ key, context })` aus `@veit/secret-box`.
+- Neue Regel `docs/agent-rules/sauberer-code.md`: Hosts binden sie in ihrer `CLAUDE.md` neben `texte.md` ein.
+
 ## Offlinekarten
 
 - `@veit/map-regions` ist neu (Server): `runRegionWorker` baut Ausschnitte je Region (weltweit rund 100 GB), eigener

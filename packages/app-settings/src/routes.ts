@@ -1,6 +1,6 @@
 import { AppSettingsError, type AppSettings } from './index.js';
 
-/** Gemeinsamer Teil der Express- und Fastify-Anbindung: Fehler-JSON, Werte aus dem Body, Speichern. */
+/** Fehler-JSON, Werte aus dem Body, Speichern. */
 
 export type AppSettingsValidate = (
   values: Record<string, string | null>,

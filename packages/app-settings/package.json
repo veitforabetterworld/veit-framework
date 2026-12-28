@@ -12,10 +12,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./express": {
-      "types": "./dist/express.d.ts",
-      "import": "./dist/express.js"
-    },
     "./fastify": {
       "types": "./dist/fastify.d.ts",
       "import": "./dist/fastify.js"
@@ -31,11 +27,9 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "@veit/secret-box": "workspace:*",
-    "express": "^4.21.2"
+    "@veit/secret-box": "workspace:*"
   },
   "devDependencies": {
-    "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@veit/auth-server": "workspace:*",
     "fastify": "^5.2.1",
@@ -46,6 +40,8 @@
     "fastify": ">=5"
   },
   "peerDependenciesMeta": {
-    "fastify": { "optional": true }
+    "fastify": {
+      "optional": true
+    }
   }
 }

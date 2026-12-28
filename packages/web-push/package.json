@@ -12,10 +12,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./express": {
-      "types": "./dist/express.d.ts",
-      "import": "./dist/express.js"
-    },
     "./fastify": {
       "types": "./dist/fastify.d.ts",
       "import": "./dist/fastify.js"
@@ -35,7 +31,6 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "express": "^4.21.2",
     "web-push": "^3.6.7"
   },
   "peerDependencies": {
@@ -51,7 +46,6 @@
     }
   },
   "devDependencies": {
-    "@types/express": "^5.0.0",
     "@types/node": "^22.10.5",
     "@types/pg": "^8.11.10",
     "@types/web-push": "^3.6.4",

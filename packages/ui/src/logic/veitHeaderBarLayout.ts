@@ -1,7 +1,5 @@
 import { resolveVeitFitLevel, veitFits } from './veitFit.js';
 
-export { readInnerWidth, readRowGap } from './veitFit.js';
-
 /**
  * Stufen der Kopfzeile, von viel zu wenig Platz:
  * - `0`: alles in der Leiste (Name, Menü, Aktionen mit Text)

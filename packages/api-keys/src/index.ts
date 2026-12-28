@@ -26,8 +26,6 @@ export type ApiKeyRecord = {
   revokedAt: Date | null;
   /** Stored encrypted, so reveal() can show it again. */
   revealable: boolean;
-  /** Still hashed with a host's former scheme (see `legacyHash`); the owner should replace the key. */
-  legacyHash?: boolean;
 };
 
 export type ApiKeyInput = {
@@ -57,10 +55,6 @@ export interface ApiKeyStore {
   findKeyEnc?(userId: UserId, id: string): Promise<string | null>;
   /** An active key by its hash. */
   findByHash(keyHash: string): Promise<ApiKeyRecord | null>;
-  /** Transition only (option `legacyHash`): an active key still marked with the former hash scheme. */
-  findByLegacyHash?(legacyHash: string): Promise<ApiKeyRecord | null>;
-  /** Transition only: stores the current hash of a marked key and clears the mark. */
-  upgradeHash?(id: string, keyHash: string): Promise<void>;
   update(userId: UserId, id: string, patch: Partial<ApiKeyInput>): Promise<ApiKeyRecord | null>;
   revoke(userId: UserId, id: string): Promise<boolean>;
   touch(id: string): Promise<void>;
@@ -113,13 +107,6 @@ export type ApiKeyServiceOptions = {
   secret?: () => string;
   /** Context of the secret box; default API_KEYS_SECRET_CONTEXT ('veit-api-keys'). */
   secretContext?: string;
-  /**
-   * Transition after a host moved existing keys onto this service: the hash of its former scheme, e.g.
-   * legacySha256Hash from '@veit/api-keys/migrate'. A key the store marks as legacy (findByLegacyHash) is accepted
-   * and re-hashed to the current scheme on its first use (upgradeHash). Remove the option when the transition ends;
-   * keys still marked then stop working and are listed with `needs_rotation`.
-   */
-  legacyHash?: (raw: string) => string;
   /** Rejects resource ids the user does not own; returns the ones that are not allowed. */
   foreignResources?: (userId: UserId, resources: string[]) => Promise<string[]>;
   maxKeysPerUser?: number;
@@ -221,14 +208,7 @@ export class ApiKeyService {
   async authenticate(raw: string | undefined | null): Promise<ApiKeyRecord | null> {
     if (!raw || !raw.startsWith(`${this.o.prefix}_`)) return null;
     const keyHash = hashApiKey(raw, this.pepper());
-    let record = await this.o.store.findByHash(keyHash);
-    if (!record && this.o.legacyHash && this.o.store.findByLegacyHash && this.o.store.upgradeHash) {
-      const legacy = await this.o.store.findByLegacyHash(this.o.legacyHash(raw));
-      if (legacy) {
-        await this.o.store.upgradeHash(legacy.id, keyHash);
-        record = { ...legacy, legacyHash: false };
-      }
-    }
+    const record = await this.o.store.findByHash(keyHash);
     if (!record) return null;
     const now = Date.now();
     if ((this.lastTouch.get(record.id) ?? 0) < now - TOUCH_INTERVAL_MS) {
@@ -262,7 +242,5 @@ export function apiKeyJson(record: ApiKeyRecord) {
     last_used_at: record.lastUsedAt?.toISOString() ?? null,
     revoked_at: record.revokedAt?.toISOString() ?? null,
     revealable: record.revealable && !record.revokedAt,
-    /** Still hashed with the host's former scheme; the owner should replace it. */
-    needs_rotation: Boolean(record.legacyHash) && !record.revokedAt,
   };
 }

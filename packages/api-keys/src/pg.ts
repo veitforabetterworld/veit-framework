@@ -40,9 +40,6 @@ export type PgApiKeyColumns = {
   keyEnc: string | null;
   /** Who created the key, when the owner is not a user; null: not stored. */
   createdBy: string | null;
-  /** Mark of keys hashed with a former scheme (markLegacyHashedKeys from '@veit/api-keys/migrate'); NULL means the
-   * current scheme. null: the table has no such column. */
-  hashScheme: string | null;
 };
 
 export type PgApiKeyStoreOptions = {
@@ -65,7 +62,6 @@ const DEFAULT_COLUMNS: PgApiKeyColumns = {
   revokedAt: 'revoked_at',
   keyEnc: 'key_enc',
   createdBy: null,
-  hashScheme: null,
 };
 
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -89,7 +85,6 @@ type Row = {
   last_used_at: Date | null;
   revoked_at: Date | null;
   revealable: boolean;
-  legacy_hash: boolean;
 };
 
 function toRecord(row: Row | undefined): ApiKeyRecord | null {
@@ -106,7 +101,6 @@ function toRecord(row: Row | undefined): ApiKeyRecord | null {
     lastUsedAt: row.last_used_at,
     revokedAt: row.revoked_at,
     revealable: row.revealable,
-    legacyHash: row.legacy_hash,
   };
 }
 
@@ -129,13 +123,11 @@ export function createPgApiKeyStore(pool: Pool, options: PgApiKeyStoreOptions = 
     revokedAt: q(names.revokedAt),
     keyEnc: names.keyEnc === null ? null : q(names.keyEnc),
     createdBy: names.createdBy === null ? null : q(names.createdBy),
-    hashScheme: names.hashScheme === null ? null : q(names.hashScheme),
   };
   const selectColumns = `${c.id}::text AS id, ${c.owner}::text AS user_id, ${c.label} AS label, ${c.prefix} AS key_prefix,
     ${c.permissions} AS permissions, ${c.allResources} AS all_resources, ${c.resources} AS resources,
     ${c.createdAt} AS created_at, ${c.lastUsedAt} AS last_used_at, ${c.revokedAt} AS revoked_at,
-    ${c.keyEnc ? `${c.keyEnc} IS NOT NULL` : 'false'} AS revealable,
-    ${c.hashScheme ? `${c.hashScheme} IS NOT NULL` : 'false'} AS legacy_hash`;
+    ${c.keyEnc ? `${c.keyEnc} IS NOT NULL` : 'false'} AS revealable`;
 
   const store: ApiKeyStore = {
     async insert(input) {
@@ -174,9 +166,8 @@ export function createPgApiKeyStore(pool: Pool, options: PgApiKeyStoreOptions = 
     },
 
     async findByHash(keyHash) {
-      const current = c.hashScheme ? ` AND ${c.hashScheme} IS NULL` : '';
       const result = await pool.query<Row>(
-        `SELECT ${selectColumns} FROM ${t} WHERE ${c.keyHash} = $1 AND ${c.revokedAt} IS NULL${current}`,
+        `SELECT ${selectColumns} FROM ${t} WHERE ${c.keyHash} = $1 AND ${c.revokedAt} IS NULL`,
         [keyHash],
       );
       return toRecord(result.rows[0]);
@@ -238,20 +229,6 @@ export function createPgApiKeyStore(pool: Pool, options: PgApiKeyStoreOptions = 
         [userId, id],
       );
       return result.rows[0]?.key_enc ?? null;
-    };
-  }
-
-  const hashScheme = c.hashScheme;
-  if (hashScheme) {
-    store.findByLegacyHash = async (legacyHash) => {
-      const result = await pool.query<Row>(
-        `SELECT ${selectColumns} FROM ${t} WHERE ${c.keyHash} = $1 AND ${c.revokedAt} IS NULL AND ${hashScheme} IS NOT NULL`,
-        [legacyHash],
-      );
-      return toRecord(result.rows[0]);
-    };
-    store.upgradeHash = async (id, keyHash) => {
-      await pool.query(`UPDATE ${t} SET ${c.keyHash} = $2, ${hashScheme} = NULL WHERE ${c.id}::text = $1`, [id, keyHash]);
     };
   }
 

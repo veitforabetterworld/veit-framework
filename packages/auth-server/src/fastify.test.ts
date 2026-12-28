@@ -7,7 +7,7 @@ import pg from 'pg';
 import { AuthError } from './errors.js';
 import { getAuthUser, registerFastifyAdminUsers, registerFastifyAuth, zitadelConsoleUrl, type AdminUsersResponse } from './fastify.js';
 import { AUTH_SCHEMA_SQL, createPgAuthStore } from './pg.js';
-import { createAesGcmSecretBox } from './secretBox.js';
+import { createSecretBox } from '@veit/secret-box';
 import { AuthService } from './service.js';
 import type { AuthMailer, AuthUserRecord } from './types.js';
 
@@ -131,7 +131,7 @@ describe('auth flows over fastify and postgres', { skip: databaseUrl ? false : '
     const service = new AuthService({
       store: createPgAuthStore(pool),
       mailer,
-      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
       totpIssuer: 'Test',
     });
     app = Fastify({ logger: false });
@@ -280,7 +280,7 @@ describe('Admins und Löschen über postgres', { skip: databaseUrl ? false : 'DA
     service = new AuthService({
       store: createPgAuthStore(pool, { softDelete: true }),
       mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
       totpIssuer: 'Test',
       firstAccountIsAdmin: true,
     });
@@ -335,7 +335,7 @@ describe('SSO-Konten über postgres', { skip: databaseUrl ? false : 'DATABASE_UR
     service = new AuthService({
       store: createPgAuthStore(pool),
       mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
       totpIssuer: 'Test',
     });
   });
@@ -412,7 +412,7 @@ describe('Benutzerliste des Adminbereichs über postgres', { skip: databaseUrl ?
     const service = new AuthService({
       store: createPgAuthStore(pool, { softDelete: true }),
       mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createAesGcmSecretBox(() => 'test-key', 'test-mfa'),
+      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
       totpIssuer: 'Test',
     });
     const a = await service.signInWithIdp({ ...person, subject: 'sub-a', email: 'a@example.org', firstName: 'Anna', isAdmin: true, roles: ['admin', 'user'] }, req);

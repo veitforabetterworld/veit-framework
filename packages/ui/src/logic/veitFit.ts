@@ -3,7 +3,7 @@
  * Messkopien) und nimmt die erste Stufe, in der alles in eine Zeile passt. Ohne DOM testbar.
  */
 
-/** Rundungsreserve: Breiten aus `offsetWidth`/`getComputedStyle` sind gerundet bzw. gebrochen. */
+/** Rundungsreserve: gemessene Breiten sind gerundet bzw. gebrochen. */
 export const VEIT_FIT_SLACK_PX = 0.5;
 
 /** Gemessene Werte einer Leiste: Innenbreite, Abstand zwischen den Teilen und die Breite jedes Teils (`0` = fehlt). */
@@ -65,26 +65,4 @@ export function sameVeitFit(a: unknown, b: unknown): boolean {
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
   return ka.every((k) => Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
-}
-
-/** Breite des Gaps einer Flex-Zeile in px. */
-export function readRowGap(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  return Number.parseFloat(style.columnGap || style.gap || '0') || 0;
-}
-
-/** Innenbreite ohne Padding. */
-export function readInnerWidth(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  return el.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
-}
-
-/** Breite einer Messkopie; leer (ohne Kindknoten) zählt als `0` = „gibt es nicht“. */
-export function readContentWidth(el: HTMLElement): number {
-  return el.childNodes.length > 0 ? el.offsetWidth : 0;
-}
-
-/** Mindestbreite aus dem CSS (z. B. ein wachsender Mittelbereich mit `min-w-40`). */
-export function readMinWidth(el: HTMLElement): number {
-  return Number.parseFloat(getComputedStyle(el).minWidth) || 0;
 }

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { WebPushError, type UserId, type WebPushPayload, type WebPushService } from './index.js';
 
 /**
- * Fastify-Anbindung, gleiche Routen und gleiches JSON wie `createExpressWebPush`:
+ * Fastify-Anbindung:
  *   GET    {prefix}/me/push                 { configured, public_key, enabled, devices }
  *   PUT    {prefix}/me/push                 { enabled } → wie GET
  *   POST   {prefix}/me/push/subscriptions   PushSubscription.toJSON() → 201 { id }

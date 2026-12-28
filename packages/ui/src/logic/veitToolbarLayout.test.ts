@@ -12,7 +12,6 @@ import {
   type VeitToolbarAxisSizes,
   type VeitToolbarLayoutItem,
 } from './veitToolbarLayout.ts';
-import { veitToolbarTextsFor } from './veitToolbarTexts.ts';
 
 // Maus: Knopf 36 px, Trenner 1 px + 2 × 2 px Rand, Abstand 2 px, Rand der Leiste 2 × 4 px + 2 × 1 px.
 const H: VeitToolbarAxisSizes = { tool: 36, more: 36, separator: 5 };
@@ -130,10 +129,4 @@ test('Tastatur: Pfeile entlang der Ausrichtung mit Umlauf, Pos1/Ende', () => {
 
 test('Gruppenwechsel für Trenner im Menü', () => {
   assert.deepEqual(veitToolbarGroupBreaks(brass), [false, false, true, false, false, true, false]);
-});
-
-test('Texte de/en', () => {
-  assert.equal(veitToolbarTextsFor(undefined).more, 'Mehr');
-  assert.equal(veitToolbarTextsFor('en-GB').moreTitle, 'More tools');
-  assert.equal(veitToolbarTextsFor('fr').more, 'More');
 });

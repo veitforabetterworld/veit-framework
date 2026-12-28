@@ -3,7 +3,7 @@ import { AppSettingsError, type AppSettings } from './index.js';
 import { appSettingsErrorBody, listSettings, saveSettings } from './routes.js';
 
 /**
- * Fastify-Anbindung der Admin-Einstellungen, gleiche Routen und gleiches JSON wie `createAppSettingsRouter`:
+ * Fastify-Anbindung der Admin-Einstellungen:
  *   GET  {prefix}              { settings: { key: value | { stored } } }
  *   PUT  {prefix}              body { key: value }; Geheimnisse: '' behält, null löscht. Antwort wie GET.
  *   GET  {prefix}/:key/secret  { value } eines Geheimnisses, nicht gecacht.
@@ -19,7 +19,7 @@ export type FastifyAppSettingsOptions = {
   prefix: string;
   /** preHandler vor jeder Route, z. B. nur Admins durchlassen (antwortet selbst mit 401/403). */
   guard: preHandlerAsyncHookHandler;
-  /** Wie bei Express: Fehlercode (400 mit `fields`) oder null. */
+  /** Fehlercode (400 mit `fields`) oder null. */
   validate?(
     values: Record<string, string | null>,
     current: Record<string, string | null>,
@@ -67,23 +67,15 @@ export function registerFastifyAppSettings(app: FastifyInstance, options: Fastif
       }
     };
 
-  // Mit und ohne Schrägstrich am Ende: ältere Clients (und Express) riefen `{prefix}/` auf, Fastify trennt beides.
-  const roots = prefix ? [prefix, `${prefix}/`] : ['/'];
   const list = handle(async () => listSettings(settings, keys));
   const save = handle(async (req) => {
     const saved = await saveSettings(settings, keys, req.body, options.validate?.bind(options));
     await options.onSaved?.(saved);
     return listSettings(settings, keys);
   });
-  for (const root of roots) {
-    try {
-      app.get(root, route, list);
-      app.put(root, route, save);
-    } catch (error) {
-      // Mit `ignoreTrailingSlash` (z. B. hochwasserdienst) ist `{prefix}/` schon dieselbe Route wie `{prefix}`.
-      if ((error as { code?: unknown }).code !== 'FST_ERR_DUPLICATED_ROUTE') throw error;
-    }
-  }
+  const root = prefix || '/';
+  app.get(root, route, list);
+  app.put(root, route, save);
 
   app.get(
     `${prefix}/:key/secret`,

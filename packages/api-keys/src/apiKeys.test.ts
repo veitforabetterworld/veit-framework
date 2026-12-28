@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
-import express from 'express';
+import Fastify, { type FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { createExpressApiKeys, getApiKey } from './express.js';
+import { getApiKey, registerFastifyApiKeys } from './fastify.js';
 import { ApiKeyService, apiKeyAllows, type ApiKeyRecord } from './index.js';
 import { API_KEYS_SCHEMA_SQL, createPgApiKeyStore } from './pg.js';
 
@@ -35,11 +34,10 @@ describe('apiKeyAllows', () => {
 
 const databaseUrl = process.env.DATABASE_URL;
 
-describe('api keys over express and postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
+describe('api keys over fastify and postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
   const schema = `apikeys_test_${randomBytes(4).toString('hex')}`;
   let pool: pg.Pool;
-  let server: ReturnType<express.Express['listen']>;
-  let url = '';
+  let app: FastifyInstance;
   let service: ApiKeyService;
 
   before(async () => {
@@ -58,35 +56,26 @@ describe('api keys over express and postgres', { skip: databaseUrl ? false : 'DA
       secret: () => 'secret',
       foreignResources: async (_user, resources) => resources.filter((r) => !r.startsWith('own-')),
     });
-    const keys = createExpressApiKeys({ service, userId: (req) => req.get('x-test-user') ?? null });
-    const app = express();
-    app.use(express.json());
-    app.use(keys.attachApiKey);
-    app.use(keys.router);
-    app.get('/whoami', (req, res) => {
+    app = Fastify({ logger: false });
+    registerFastifyApiKeys(app, { service, prefix: '', userId: (req) => (req.headers['x-test-user'] ? String(req.headers['x-test-user']) : null) });
+    app.get('/whoami', async (req, reply) => {
       const key = getApiKey(req);
-      res.json(key ? { user: key.userId, resources: key.resources } : null);
+      return reply.send(JSON.stringify(key ? { user: key.userId, resources: key.resources } : null));
     });
-    server = app.listen(0);
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   after(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await app.close();
     await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     await pool.end();
   });
 
-  const call = async (path: string, init: { method?: string; user?: string; key?: string; body?: unknown } = {}) => {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const call = async (path: string, init: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; user?: string; key?: string; body?: Record<string, unknown> } = {}) => {
+    const headers: Record<string, string> = {};
     if (init.user) headers['x-test-user'] = init.user;
-    if (init.key) headers['X-API-Key'] = init.key;
-    const res = await fetch(`${url}${path}`, {
-      method: init.method ?? 'GET',
-      headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
-    return { status: res.status, body: await res.json() };
+    if (init.key) headers['x-api-key'] = init.key;
+    const res = await app.inject({ url: path, method: init.method ?? 'GET', headers, payload: init.body });
+    return { status: res.statusCode, body: JSON.parse(res.body) };
   };
 
   it('creates, uses, narrows and revokes a key', async () => {

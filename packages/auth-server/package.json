@@ -33,7 +33,6 @@
   "dependencies": {
     "@veit/intl": "workspace:*",
     "@veit/password-policy": "workspace:*",
-    "@veit/secret-box": "workspace:*",
     "bcryptjs": "^3.0.2",
     "nodemailer": "^10.3.1",
     "otplib": "^13.4.0"
@@ -54,6 +53,7 @@
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^8.0.0",
     "@types/pg": "^8.11.10",
+    "@veit/secret-box": "workspace:*",
     "fastify": "^5.2.1",
     "pg": "^8.13.1",
     "tsx": "^4.19.2",

@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
 import { describe, it } from 'node:test';
-import express from 'express';
 import Fastify from 'fastify';
 import type { SmtpSettings } from '@veit/auth-server/smtp';
 import { createSecretBox } from '@veit/secret-box';
-import { createAppSettingsRouter } from './express.js';
 import { registerFastifyAppSettings } from './fastify.js';
 import { createAppSettings, type SqlQuery } from './index.js';
 import { PLENIVO_SMTP_SETTING_KEYS, smtpSettingsFromAppSettings, smtpSettingsFromValues } from './smtp.js';
@@ -122,77 +119,8 @@ describe('smtp mapping', () => {
   });
 });
 
-describe('express router', () => {
+describe('admin routes', () => {
   it('lists masked, saves, validates and reveals', async () => {
-    const db = fakeTable({ smtp_host: 'h' });
-    const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
-    let admin = true;
-    const saved: string[][] = [];
-    const app = express();
-    app.use(express.json());
-    app.use(
-      '/settings',
-      createAppSettingsRouter({
-        settings,
-        keys: ['smtp_host', 'smtp_secure', 'smtp_password'],
-        guard: (_req, res, next) => (admin ? next() : res.status(403).json({ code: 'admin.required' })),
-        validate: (values) => (values.smtp_host === 'bad' ? { code: 'settings.host_invalid', key: 'smtp_host' } : null),
-        onSaved: (keys) => {
-          saved.push(keys);
-        },
-      }),
-    );
-    const server = app.listen(0);
-    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/settings`;
-    const call = async (path: string, method = 'GET', body?: unknown) => {
-      const res = await fetch(url + path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
-    };
-    try {
-      assert.deepEqual((await call('')).body, { settings: { smtp_host: 'h', smtp_secure: '', smtp_password: { stored: false } } });
-      const put = await call('', 'PUT', { smtp_host: ' mail ', smtp_secure: true, smtp_password: 'pw' });
-      assert.deepEqual(put.body, { settings: { smtp_host: 'mail', smtp_secure: '1', smtp_password: { stored: true } } });
-      assert.deepEqual(saved, [['smtp_host', 'smtp_secure', 'smtp_password']]);
-      assert.deepEqual((await call('/smtp_password/secret')).body, { value: 'pw' });
-      assert.equal((await call('/smtp_host/secret')).status, 404);
-      assert.equal((await call('', 'PUT', { other: 'x' })).body.code, 'settings.unknown_key');
-      const invalid = await call('', 'PUT', { smtp_host: 'bad' });
-      assert.equal(invalid.status, 400);
-      assert.deepEqual(invalid.body, {
-        error: 'settings.host_invalid',
-        code: 'settings.host_invalid',
-        key: 'smtp_host',
-        fields: { smtp_host: 'settings.host_invalid' },
-      });
-      assert.deepEqual((await call('', 'PUT', { smtp_secure: [] })).body.fields, { smtp_secure: 'settings.value_invalid' });
-      // null deletes a secret and clears a plain value.
-      const cleared = await call('', 'PUT', { smtp_password: null, smtp_secure: null });
-      assert.deepEqual(cleared.body, { settings: { smtp_host: 'mail', smtp_secure: '', smtp_password: { stored: false } } });
-      // Mit Schrägstrich am Ende (ältere Clients riefen `{prefix}/` auf): dieselben Routen statt 404.
-      assert.equal((await call('/')).status, 200);
-      assert.equal((await call('/', 'PUT', { smtp_host: 'mail' })).status, 200);
-      admin = false;
-      assert.equal((await call('/smtp_password/secret')).status, 403);
-      assert.equal((await call('/')).status, 403);
-    } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
-  });
-});
-
-describe('fastify routes', () => {
-  it('mit ignoreTrailingSlash keine doppelte Route', async () => {
-    const db = fakeTable({ smtp_host: 'h' });
-    const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
-    const app = Fastify({ logger: false, routerOptions: { ignoreTrailingSlash: true } });
-    registerFastifyAppSettings(app, { settings, prefix: '/settings', keys: ['smtp_host'], guard: async () => undefined });
-    await app.ready();
-    assert.equal((await app.inject({ url: '/settings' })).statusCode, 200);
-    assert.equal((await app.inject({ url: '/settings/' })).statusCode, 200);
-    await app.close();
-  });
-
-  it('same routes and JSON as the express router', async () => {
     const db = fakeTable({ smtp_host: 'h' });
     const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
     let admin = true;
@@ -202,16 +130,14 @@ describe('fastify routes', () => {
       settings,
       prefix: '/settings',
       keys: ['smtp_host', 'smtp_secure', 'smtp_password'],
-      guard: async (_req, reply) => {
-        if (!admin) return reply.status(403).send({ code: 'admin.required' });
-      },
+      guard: async (_req, reply) => (admin ? undefined : reply.status(403).send({ code: 'admin.required' })),
       validate: (values) => (values.smtp_host === 'bad' ? { code: 'settings.host_invalid', key: 'smtp_host' } : null),
       onSaved: (keys) => {
         saved.push(keys);
       },
     });
-    const call = async (path: string, method: 'GET' | 'PUT' = 'GET', payload?: unknown) => {
-      const res = await app.inject({ url: '/settings' + path, method, payload: payload as Record<string, unknown> });
+    const call = async (path: string, method: 'GET' | 'PUT' = 'GET', payload?: Record<string, unknown>) => {
+      const res = await app.inject({ url: `/settings${path}`, method, payload });
       return { status: res.statusCode, body: res.json() as Record<string, unknown>, headers: res.headers };
     };
     try {
@@ -232,8 +158,13 @@ describe('fastify routes', () => {
         key: 'smtp_host',
         fields: { smtp_host: 'settings.host_invalid' },
       });
+      assert.deepEqual((await call('', 'PUT', { smtp_secure: [] })).body.fields, { smtp_secure: 'settings.value_invalid' });
+      // null deletes a secret and clears a plain value.
+      const cleared = await call('', 'PUT', { smtp_password: null, smtp_secure: null });
+      assert.deepEqual(cleared.body, { settings: { smtp_host: 'mail', smtp_secure: '', smtp_password: { stored: false } } });
       admin = false;
       assert.equal((await call('/smtp_password/secret')).status, 403);
+      assert.equal((await call('')).status, 403);
     } finally {
       await app.close();
     }

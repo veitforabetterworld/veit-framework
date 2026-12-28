@@ -8,7 +8,7 @@ const vapid = { publicKey: 'BPub', privateKey: 'priv', subject: 'mailto:test@exa
 const sub = { endpoint: 'https://push.example.invalid/1', keys: { p256dh: 'BKey_-1', auth: 'auth1' } };
 
 describe('fastify routes', () => {
-  it('same routes and JSON as the express router', async () => {
+  it('routes and JSON', async () => {
     let status = 201;
     const sender: WebPushSender = async () => ({ statusCode: status });
     const service = new WebPushService({ store: createMemoryWebPushStore(), vapid: () => vapid, sender });

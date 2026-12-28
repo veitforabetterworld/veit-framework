@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Account logic for Node servers: registration, login, sessions, MFA, password reset, account deletion.",
+  "description": "Persons and sessions of an app behind the central account (SSO), admin user list, SMTP.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -32,10 +32,8 @@
   },
   "dependencies": {
     "@veit/intl": "workspace:*",
-    "@veit/password-policy": "workspace:*",
     "bcryptjs": "^3.0.2",
-    "nodemailer": "^10.3.1",
-    "otplib": "^13.4.0"
+    "nodemailer": "^10.3.1"
   },
   "peerDependencies": {
     "fastify": ">=5",
@@ -53,7 +51,6 @@
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^8.0.0",
     "@types/pg": "^8.11.10",
-    "@veit/secret-box": "workspace:*",
     "fastify": "^5.2.1",
     "pg": "^8.13.1",
     "tsx": "^4.19.2",

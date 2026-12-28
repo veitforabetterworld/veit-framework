@@ -19,7 +19,6 @@ export type AdminUserJson = {
   roles: string[];
   /** Mit dem zentralen Konto verknüpft (`users.idp_subject`). */
   sso: boolean;
-  email_verified_at: string | null;
   created_at: string;
   /** Letzte Anmeldung in dieser App (jüngste Sitzung), null ohne Sitzung. */
   last_login_at: string | null;
@@ -46,7 +45,6 @@ type Row = {
   is_admin: boolean;
   idp_roles: string[] | null;
   idp_subject: string | null;
-  email_verified_at: Date | null;
   created_at: Date;
   last_login_at: Date | null;
 };
@@ -57,7 +55,7 @@ const iso = (value: Date | null) => (value ? value.toISOString() : null);
 export async function listAdminUsers(db: AdminUsersDb): Promise<AdminUserJson[]> {
   const { rows } = await db.query(
     `SELECT u.id::text AS id, u.email, u.first_name, u.last_name, u.picture_url, u.is_admin, u.idp_roles, u.idp_subject,
-            u.email_verified_at, u.created_at, s.last_login_at
+            u.created_at, s.last_login_at
        FROM users u
        LEFT JOIN (SELECT user_id, max(login_time) AS last_login_at FROM user_sessions GROUP BY user_id) s ON s.user_id = u.id
       WHERE u.deleted_at IS NULL
@@ -72,7 +70,6 @@ export async function listAdminUsers(db: AdminUsersDb): Promise<AdminUserJson[]>
     is_admin: row.is_admin,
     roles: row.idp_roles ?? (row.is_admin ? ['admin'] : []),
     sso: row.idp_subject !== null,
-    email_verified_at: iso(row.email_verified_at),
     created_at: row.created_at.toISOString(),
     last_login_at: iso(row.last_login_at),
   }));
@@ -96,7 +93,7 @@ export type FastifyAdminUsersOptions = {
   /**
    * `DELETE {prefix}/users/:id` löscht das Konto in dieser App mit ihren Daten (`AuthService.deleteAccount`, also
    * mit `beforeDeleteUser` und Soft-Delete des Stores). Meldet sich die Person wieder an, entsteht ein leeres Konto.
-   * 400 `auth.admin_delete_self` für das eigene Konto, 400 `auth.last_admin`, 404 `auth.user_not_found`. Standard aus.
+   * 400 `auth.admin_delete_self` für das eigene Konto, 404 `auth.user_not_found`. Standard aus.
    */
   allowDelete?: boolean;
 };

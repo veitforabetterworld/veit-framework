@@ -5,8 +5,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
  * with a 12-byte IV and a 16-byte tag. The key is sha256(`${material}|${context}`), with the material trimmed, so one
  * key material can serve several purposes. Sprachassistent's Rust reader (src/secrets.rs) reads the same layout.
  *
- * Nothing else is read at runtime: no plain text, no older layouts. Stored values in an older layout are converted
- * once with '@veit/secret-box/migrate'.
+ * Nothing else is read: no plain text, no other layout. '@veit/secret-box/rotate' moves stored values to a new key.
  */
 
 export const SECRET_BOX_PREFIX = 'enc1:';
@@ -42,7 +41,7 @@ export class SecretBoxError extends Error {
 type Payload = { iv: Buffer; tag: Buffer; data: Buffer };
 
 /** The payload of a canonical value, or null when the layout does not match. */
-export function parseCanonical(stored: string): Payload | null {
+function parseCanonical(stored: string): Payload | null {
   if (!stored.startsWith(SECRET_BOX_PREFIX)) return null;
   try {
     const json = JSON.parse(Buffer.from(stored.slice(SECRET_BOX_PREFIX.length), 'base64').toString('utf8')) as unknown;
@@ -57,14 +56,14 @@ export function parseCanonical(stored: string): Payload | null {
 }
 
 /** AES-256-GCM; throws on a wrong key or tampered data. */
-export function openAesGcm(key: Buffer, payload: Payload): string {
+function openAesGcm(key: Buffer, payload: Payload): string {
   const decipher = createDecipheriv('aes-256-gcm', key, payload.iv);
   decipher.setAuthTag(payload.tag);
   return Buffer.concat([decipher.update(payload.data), decipher.final()]).toString('utf8');
 }
 
-/** sha256(`${material}|${context}`), the key of the canonical format. */
-export function deriveSecretBoxKey(material: string, context: string): Buffer {
+/** sha256(`${material}|${context}`), the key of the format. */
+function deriveSecretBoxKey(material: string, context: string): Buffer {
   return createHash('sha256').update(`${material}|${context}`, 'utf8').digest();
 }
 

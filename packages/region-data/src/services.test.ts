@@ -34,7 +34,7 @@ function mapFile(features: Feature[]): Uint8Array {
         const tile = index.getTile(14, x, y);
         return tile ? [[name, tile] as const] : [];
       });
-      if (found.length) tiles.push({ id: zxyToTileId(14, x, y), data: gzipSync(fromGeojsonVt(Object.fromEntries(found) as never, { version: 2 })) });
+      if (found.length) tiles.push({ id: zxyToTileId(14, x, y), data: gzipSync(fromGeojsonVt(Object.fromEntries(found) as never, { version: 2, extent: 4096 })) });
     }
   }
   tiles.sort((a, b) => a.id - b.id);

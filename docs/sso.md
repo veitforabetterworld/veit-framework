@@ -7,7 +7,7 @@ Stand 2026-12-04. Konten liegen zentral in ZITADEL auf `account.plenivo.de`. Anm
 | Paket | Rolle |
 |---|---|
 | `@veit/oidc-client` | `registerFastifyOidc`: `/auth/login`, `/auth/callback`, `/auth/logout`, `/auth/backchannel-logout` |
-| `@veit/auth-server` | Konto und Sitzung der App: `signInWithIdp`, `logoutFromIdp`; `localLogin: false` sperrt die lokalen Kontowege |
+| `@veit/auth-server` | Konto und Sitzung der App: `signInWithIdp`, `logoutFromIdp`; mit `localLogin` dazu die Anmeldung mit Passwort ohne zentrales Konto |
 | `@veit/react-auth` | `createOidcAuthClient`, `veitSsoRoutes` (`VeitSsoLoginPage`, `VeitSsoAccountRedirect`), `useVeitSsoLoginHref`/`VeitSsoLoginLink`, `ProtectedRoute external` |
 | `@veit/react-account` | `VeitSsoAccountSettings`: wer angemeldet ist, Link „Konto verwalten“, Abschnitte der App, Sitzungen dieser App |
 | `@veit/zitadel` | Client für veit-konto, die Kontoübernahme und Hosts mit Organisationen |
@@ -28,7 +28,7 @@ Stand 2026-12-04. Konten liegen zentral in ZITADEL auf `account.plenivo.de`. Anm
 ```ts
 const auth = registerFastifyAuth(app, {
   service: authService, cookieName: 'trk_session', prefix: '/v1',
-  localLogin: process.env.LOCAL_LOGIN === '1', // Notfall-Login nur per Instanz-Variable
+  localLogin: process.env.LOCAL_LOGIN === '1', // lokal, selbst gehostet, Notfall; Konten: authService.saveLocalAccount
 });
 const sso = oidcOptionsFromEnv();             // SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET; null ohne (nicht in Produktion)
 if (sso) registerFastifyOidc(app, {

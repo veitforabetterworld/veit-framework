@@ -9,7 +9,7 @@ import type { FastifyAuth } from '@veit/auth-server/fastify';
  * Single sign-on against the central account (ZITADEL on account.plenivo.de). The host stays a BFF: the browser never
  * sees a token, the host keeps its own session cookie in `user_sessions` (`registerFastifyAuth`).
  *
- *   const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+ *   const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1' });
  *   registerFastifyOidc(app, { auth, prefix: '/v1', issuer, clientId, clientSecret,
  *     redirectUri: 'https://tracker.plenivo.de/v1/auth/callback', postLogoutRedirectUri: 'https://tracker.plenivo.de/' });
  *
@@ -197,7 +197,6 @@ export function registerFastifyOidc(app: FastifyInstance, options: FastifyOidcOp
   const info = (req: FastifyRequest): RequestInfo => ({
     ip: req.ip ?? null,
     userAgent: firstHeader(req, 'user-agent') || null,
-    origin: new URL(options.redirectUri).origin,
     deviceName: options.deviceName?.(req) ?? null,
   });
 

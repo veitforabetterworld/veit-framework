@@ -46,6 +46,7 @@ jobs:
             - packages/api-keys
             - packages/app-settings
             - packages/auth-server
+            - packages/brouter
             - packages/db
             - packages/embeds
             - packages/field-tags
@@ -56,6 +57,7 @@ jobs:
             - packages/map-regions
             - packages/node-server
             - packages/password-policy
+            - packages/region-data
             - packages/secret-box
             - packages/web-push
             - packages/oidc-client

@@ -81,24 +81,14 @@ export function maxUploadBytesFromEnv(env: NodeJS.ProcessEnv = process.env): num
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_UPLOAD_BYTES;
 }
 
-export type StorageRootOptions = {
-  /**
-   * Eine Wurzel, die auf `/uploads` endet (alte Einstellung `STORAGE_LOCAL_ROOT=./storage/uploads`), eine Ebene höher
-   * legen: Die Schlüssel beginnen selbst mit `uploads/`. Für Dienste mit diesem Altbestand (Plenivo).
-   */
-  legacyUploadsRoot?: boolean;
-};
-
 /**
  * Wurzel des lokalen Speichers: `STORAGE_LOCAL_ROOT`, sonst `STATE_DIR/storage` (Deploy mit release.sh; bleibt über
  * Releases erhalten und wird gesichert), sonst `fallback` (lokal, z. B. `<repo>/.data/storage`).
  */
-export function resolveStorageRoot(fallback: string, env: NodeJS.ProcessEnv = process.env, options: StorageRootOptions = {}): string {
+export function resolveStorageRoot(fallback: string, env: NodeJS.ProcessEnv = process.env): string {
   const configured = env.STORAGE_LOCAL_ROOT?.trim();
   const stateDir = env.STATE_DIR?.trim();
-  const root = resolve(configured || (stateDir ? join(stateDir, 'storage') : fallback));
-  if (options.legacyUploadsRoot && basename(root).toLowerCase() === 'uploads') return dirname(root);
-  return root;
+  return resolve(configured || (stateDir ? join(stateDir, 'storage') : fallback));
 }
 
 export type StorageDriver = 'local' | 's3';
@@ -143,12 +133,12 @@ export function s3OptionsFromEnv(env: NodeJS.ProcessEnv = process.env): S3Storag
  * `s3`/`r2`/`minio` → `S3FileStorage` aus `@veit/file-storage/s3` (braucht `@aws-sdk/client-s3`, wird erst beim
  * ersten Zugriff geladen). Fehlt `S3_BUCKET`, wirft der Aufruf sofort.
  */
-export function createFileStorageFromEnv(fallbackRoot: string, env: NodeJS.ProcessEnv = process.env, options: StorageRootOptions = {}): FileStorage {
+export function createFileStorageFromEnv(fallbackRoot: string, env: NodeJS.ProcessEnv = process.env): FileStorage {
   if (storageDriverFromEnv(env) === 's3') {
     const s3 = s3OptionsFromEnv(env);
     return new LazyFileStorage(async () => new (await import('./s3.js')).S3FileStorage(s3));
   }
-  return new LocalFileStorage(resolveStorageRoot(fallbackRoot, env, options));
+  return new LocalFileStorage(resolveStorageRoot(fallbackRoot, env));
 }
 
 /** Lädt den eigentlichen Speicher beim ersten Zugriff (optionale Abhängigkeit wie `@aws-sdk/client-s3`). */

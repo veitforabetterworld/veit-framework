@@ -1,6 +1,6 @@
 # veit-framework
 
-Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge, Formular-Controls, Karten, Adressen, Tags. Die Pakete liegen unter `packages/` und werden als pnpm-Workspace-Pakete eines Host-Projekts eingebunden.
+Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Formular-Controls, Karten, Adressen, Tags. Die Pakete liegen unter `packages/` und werden als pnpm-Workspace-Pakete eines Host-Projekts eingebunden.
 
 ## Module
 
@@ -20,7 +20,7 @@ Fertige Module für Node- und React-Projekte: Konten mit MFA, API-Keys, Dialoge,
 | `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `uploadVeitPhoto` |
 | `@veit/react-share-link` | `VeitShareLink`: Link kopieren, teilen, als QR-Code |
 | `@veit/react-map` | Karte für Webseite und App: `VeitMap` mit Hintergründen, Globus und Gelände, Marker und Griffe, Ortssuche, Standort, Zeichnen, Drucken und Export ([docs/ui.md](docs/ui.md#karte-veitreact-map)) |
-| `@veit/auth-server` | Die eine Kontologik aller Hosts: Registrierung mit E-Mail-Bestätigung, Login mit TOTP/E-Mail-Code, Cookie-Sessions, Passwort-Reset, Profil, Löschung (auch Soft-Delete), Admin-Rolle (`is_admin` und `idp_roles` aus dem zentralen Konto, letzter Admin bleibt), Benutzerliste des Adminbereichs (`registerFastifyAdminUsers`, `listAdminUsers`), Login-Limit; Postgres (`/pg`), SMTP mit eigenem Mailversand des Hosts (`/smtp`), Fastify (`/fastify`: Routen `/auth/*` und `/me/*`, `requireUser`, `requireAdmin`, Bestätigungspflicht) |
+| `@veit/auth-server` | Personen und Sitzungen einer App hinter dem zentralen Konto, Benutzerliste für Admins, Löschung (auch Soft-Delete), Anmeldung mit Passwort für lokale und selbst gehostete Installationen; Adapter `/fastify`, `/pg`, Mailversand `/smtp` |
 | `@veit/oidc-client` | Single Sign-on gegen das zentrale Konto (ZITADEL auf account.plenivo.de): `registerFastifyOidc` mit Login über PKCE, Callback, Logout und Back-Channel-Logout; die App behält ihr eigenes Session-Cookie (`user_sessions`), Name, E-Mail, Bild, Sprache (`locale`) und `is_admin` kommen vom IdP. Siehe [docs/sso.md](docs/sso.md) |
 | `@veit/zitadel` | Schlanker Client für die ZITADEL-APIs: Nutzer, Sessions, OIDC-Auth-Requests, Organisationen, Projekte, Grants |
 | `@veit/api-keys` | API-Keys pro Benutzer oder Organisation: Berechtigungen, alle Ressourcen oder Auswahl, optional verschlüsselt wieder anzeigbar; Postgres mit eigener Tabelle (`/pg`), Fastify (`/fastify`), einmalige Migration (`/migrate`); Express (`/express`) ist veraltet |

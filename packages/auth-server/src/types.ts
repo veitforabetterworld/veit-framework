@@ -1,55 +1,30 @@
-/**
- * Ports of the account logic. The host implements AuthStore against its own tables (or uses createPgAuthStore from
- * '@veit/auth-server/pg') and AuthMailer against its mail setup (or createSmtpMailer from '@veit/auth-server/smtp').
- */
+/** Der Speicher der Kontologik: `createPgAuthStore` aus `@veit/auth-server/pg` oder eine eigene Umsetzung. */
 
 export type UserId = string | number;
-
-export type MfaMethod = 'totp' | 'email';
 
 export type AuthUserRecord = {
   id: UserId;
   email: string;
   firstName: string;
   lastName: string;
-  /** null for an account that only signs in through the identity provider (SSO). */
+  /** Nur für die lokale Anmeldung (`localLogin`); null für Konten, die über das zentrale Konto kommen. */
   passwordHash: string | null;
-  emailVerifiedAt: Date | null;
-  emailVerificationToken: string | null;
-  emailVerificationExpiresAt: Date | null;
-  mfaEnabled: boolean;
-  mfaMethod: MfaMethod | null;
-  mfaTotpSecretEnc: string | null;
-  mfaTotpSetupSecretEnc: string | null;
-  mfaTotpSetupExpiresAt: Date | null;
-  mfaEmailSetupCodeHash: string | null;
-  mfaEmailSetupExpiresAt: Date | null;
-  /** Admin of the instance (users.is_admin). */
+  /** Folgt bei jeder Anmeldung der Rolle im zentralen Konto. */
   isAdmin: boolean;
-  /** `sub` at the identity provider (SSO), null for a local account. */
+  /** `sub` am zentralen Konto, null für ein lokales Konto. */
   idpSubject: string | null;
-  /** Profile picture from the identity provider. */
   pictureUrl: string | null;
-  /**
-   * Sprache des zentralen Kontos (Claim `locale`, bei ZITADEL `preferredLanguage`), z. B. `de`; null ohne Angabe.
-   * Optional, damit eigene Stores ohne Spalte weiter passen.
-   */
-  locale?: string | null;
-  /**
-   * Rollen dieses Projekts beim letzten Login über das zentrale Konto (z. B. `['admin', 'user']`); null ohne SSO-Login.
-   * Optional wie `locale`.
-   */
-  idpRoles?: string[] | null;
+  /** Sprache des zentralen Kontos (Claim `locale`), z. B. `de`; null ohne Angabe. */
+  locale: string | null;
+  /** Rollen dieses Projekts bei der letzten Anmeldung, z. B. `['admin', 'user']`; null ohne zentrale Anmeldung. */
+  idpRoles: string[] | null;
   createdAt: Date;
 };
 
-/** Fields a store writes; never id or createdAt. */
+/** Felder, die ein Speicher schreibt. */
 export type AuthUserPatch = Partial<Omit<AuthUserRecord, 'id' | 'createdAt'>>;
 
-export type NewAuthUser = Pick<
-  AuthUserRecord,
-  'email' | 'firstName' | 'lastName' | 'passwordHash' | 'emailVerificationToken' | 'emailVerificationExpiresAt'
->;
+export type NewAuthUser = Pick<AuthUserRecord, 'email' | 'firstName' | 'lastName' | 'passwordHash' | 'idpSubject'>;
 
 export type SessionRecord = {
   id: UserId;
@@ -64,113 +39,45 @@ export type SessionRecord = {
 
 export type NewSession = {
   userId: UserId;
-  /** The cookie value; the store decides whether it keeps it hashed. */
+  /** Wert des Cookies; der Speicher legt nur einen Hash ab. */
   token: string;
   expiresAt: Date;
   ipAddress: string | null;
   userAgent: string | null;
   deviceName: string | null;
-  /** Session id (`sid`) at the identity provider, for back-channel logout. */
-  idpSid?: string | null;
+  /** Sitzung am zentralen Konto (`sid`), damit dessen Abmeldung auch hier wirkt. */
+  idpSid: string | null;
 };
-
-export type MfaChallengeRecord = {
-  id: UserId;
-  userId: UserId;
-  expiresAt: Date;
-  emailOtpHash: string | null;
-  emailOtpExpiresAt: Date | null;
-  emailSendCount: number;
-  lastEmailSentAt: Date | null;
-  passwordInsecure: boolean;
-  passwordSecurityReasons: string[];
-};
-
-export type PasswordResetRecord = { id: UserId; userId: UserId | null };
 
 export interface AuthStore {
   findUserById(id: UserId): Promise<AuthUserRecord | null>;
-  /** emailNorm is trimmed and lower case; deleted users are not found. */
-  findUserByEmail(emailNorm: string): Promise<AuthUserRecord | null>;
-  findUserByVerificationToken(token: string): Promise<AuthUserRecord | null>;
+  /** `email` ist getrimmt und kleingeschrieben; gelöschte Personen werden nicht gefunden. */
+  findUserByEmail(email: string): Promise<AuthUserRecord | null>;
+  findUserByIdpSubject(subject: string): Promise<AuthUserRecord | null>;
   insertUser(user: NewAuthUser): Promise<UserId>;
   updateUser(id: UserId, patch: AuthUserPatch): Promise<void>;
-  /** Removes the user (hard or soft, see createPgAuthStore) together with its sessions and challenges. */
+  /** Entfernt die Person samt Sitzungen (hart oder weich, siehe `createPgAuthStore`). */
   deleteUser(id: UserId): Promise<void>;
-  /** Number of admins, without `exceptUserId` when given. */
-  countAdmins(exceptUserId?: UserId): Promise<number>;
-  /** Makes the user an admin when the instance has none yet (atomic); true when it did. */
-  makeFirstAdmin(userId: UserId): Promise<boolean>;
-  /** The user linked to this `sub` of the identity provider. */
-  findUserByIdpSubject(subject: string): Promise<AuthUserRecord | null>;
-  /** A user that exists only at the identity provider: no password, address confirmed there. */
-  insertSsoUser(user: { idpSubject: string; email: string; firstName: string; lastName: string }): Promise<UserId>;
-  /** Ends the sessions of an identity-provider session (`sid`); without sid all sessions of the `sub`. */
-  revokeSessionsByIdp(input: { sid?: string | null; subject?: string | null }): Promise<number>;
 
   createSession(session: NewSession): Promise<void>;
-  /** The user of a valid (not revoked, not expired) session, or null. */
+  /** Die Person einer gültigen Sitzung, sonst null. */
   findSessionUser(token: string): Promise<AuthUserRecord | null>;
-  /** Sets last_used_at; called at most every few minutes per session. */
+  /** Setzt `last_used_at`. */
   touchSession(token: string): Promise<void>;
   listSessions(userId: UserId, currentToken: string | null): Promise<SessionRecord[]>;
   revokeSession(userId: UserId, sessionId: UserId): Promise<boolean>;
   revokeSessionByToken(token: string): Promise<void>;
   revokeAllSessions(userId: UserId): Promise<void>;
-
-  /** Replaces any open challenge of the user. tokenHash is sha256 hex of the token handed to the client. */
-  createMfaChallenge(input: {
-    userId: UserId;
-    tokenHash: string;
-    expiresAt: Date;
-    passwordInsecure: boolean;
-    passwordSecurityReasons: string[];
-  }): Promise<void>;
-  findMfaChallenge(tokenHash: string): Promise<MfaChallengeRecord | null>;
-  updateMfaChallenge(
-    id: UserId,
-    patch: { emailOtpHash: string; emailOtpExpiresAt: Date; emailSendCount: number; lastEmailSentAt: Date },
-  ): Promise<void>;
-  deleteMfaChallenges(userId: UserId): Promise<void>;
-
-  countPasswordResets(emailHash: string, since: Date): Promise<number>;
-  insertPasswordReset(input: {
-    userId: UserId | null;
-    emailHash: string;
-    tokenHash: string;
-    expiresAt: Date;
-    requestIp: string | null;
-  }): Promise<void>;
-  /** An unused, unexpired reset. */
-  findPasswordReset(tokenHash: string): Promise<PasswordResetRecord | null>;
-  markPasswordResetUsed(id: UserId): Promise<void>;
-
-  /** Drops expired sessions, challenges, resets and stale verification tokens. */
-  purgeExpired(): Promise<void>;
+  /** Beendet die Sitzungen zu einer `sid` des zentralen Kontos, ohne `sid` alle der `sub`. */
+  revokeSessionsByIdp(input: { sid?: string | null; subject?: string | null }): Promise<number>;
+  /** Löscht Sitzungen, die seit einem Tag abgelaufen sind. */
+  purgeExpiredSessions(): Promise<void>;
 }
 
-export type MailTo = { to: string };
-
-export interface AuthMailer {
-  sendVerification(input: MailTo & { token: string; url: string }): Promise<void>;
-  sendPasswordReset(input: MailTo & { token: string; url: string }): Promise<void>;
-  sendMfaLoginCode(input: MailTo & { code: string }): Promise<void>;
-  sendMfaSetupCode(input: MailTo & { code: string }): Promise<void>;
-}
-
-/** Encrypts TOTP secrets at rest: createSecretBox from '@veit/secret-box'. */
-export interface SecretBox {
-  encrypt(plain: string): string;
-  /** The plain value; may return '' or throw when the value cannot be decrypted. */
-  decrypt(stored: string): string;
-}
-
-/** What the transport knows about the request. */
+/** Was der Transport über die Anfrage weiß. */
 export type RequestInfo = {
   ip: string | null;
   userAgent: string | null;
-  /** Public origin of the web app, for links in mails (https://example.org). */
-  origin: string;
-  /** Optional label of the client, e.g. 'App'. */
+  /** Name des Geräts oder Programms, z. B. `App`. */
   deviceName?: string | null;
 };

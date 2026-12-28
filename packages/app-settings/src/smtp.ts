@@ -84,7 +84,7 @@ export function smtpSettingsFromValues(
 }
 
 /**
- * The settings getter that createSmtpMailer and createSmtpSender of '@veit/auth-server/smtp' take. The password key
+ * The settings getter that createSmtpSender of '@veit/auth-server/smtp' takes. The password key
  * should be one of the AppSettings' secretKeys; it is decrypted on every read.
  */
 export function smtpSettingsFromAppSettings(

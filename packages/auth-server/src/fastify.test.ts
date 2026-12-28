@@ -2,14 +2,12 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { generateSync } from 'otplib';
 import pg from 'pg';
 import { AuthError } from './errors.js';
 import { getAuthUser, registerFastifyAdminUsers, registerFastifyAuth, zitadelConsoleUrl, type AdminUsersResponse } from './fastify.js';
 import { AUTH_SCHEMA_SQL, createPgAuthStore } from './pg.js';
-import { createSecretBox } from '@veit/secret-box';
 import { AuthService } from './service.js';
-import type { AuthMailer, AuthUserRecord } from './types.js';
+import type { AuthUserRecord } from './types.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 const NATIVE_TOKEN = 'native-app-token-0123456789';
@@ -19,11 +17,14 @@ const ada: AuthUserRecord = {
   email: 'ada@example.org',
   firstName: 'Ada',
   lastName: 'L',
-  emailVerifiedAt: null,
-  mfaEnabled: false,
-  mfaMethod: null,
+  passwordHash: null,
+  isAdmin: false,
+  idpSubject: 'sub-ada',
+  pictureUrl: null,
+  locale: 'de',
+  idpRoles: ['user'],
   createdAt: new Date('2026-01-01T00:00:00Z'),
-} as AuthUserRecord;
+};
 
 /** Nur die Teile des AuthService, die diese Tests brauchen. */
 function fakeService(): AuthService {
@@ -32,18 +33,12 @@ function fakeService(): AuthService {
     async userForSession(token: string | null) {
       return token === 'gut' || token === NATIVE_TOKEN ? ada : null;
     },
-    async login(email: string) {
+    async signInLocally(email: string) {
       if (email !== ada.email) throw new AuthError('auth.invalid_credentials', 401);
-      return {
-        mfaRequired: false,
-        user: ada,
-        session: { token: 'gut', expiresAt: new Date(Date.now() + 3600_000) },
-        passwordInsecure: false,
-        passwordSecurityReasons: [],
-      };
+      return { user: ada, session: { token: 'gut', expiresAt: new Date(Date.now() + 3600_000) } };
     },
     async logout() {},
-    async patchProfile() {
+    async listSessions() {
       throw new Error('db kaputt');
     },
   } as unknown as AuthService;
@@ -54,7 +49,7 @@ describe('registerFastifyAuth ohne Datenbank', () => {
 
   before(async () => {
     app = Fastify({ logger: false });
-    const auth = registerFastifyAuth(app, { service: fakeService(), cookieName: 'sid', prefix: '/v1/', extendUser: () => ({ is_admin: true }) });
+    const auth = registerFastifyAuth(app, { service: fakeService(), cookieName: 'sid', prefix: '/v1/', localLogin: true, extendUser: () => ({ is_admin: true }) });
     app.get('/v1/eigen', { preHandler: auth.requireUser }, async (req) => ({ id: getAuthUser(req)!.id }));
     app.get('/offen', async (req) => ({ user: getAuthUser(req)?.email ?? null }));
     await app.ready();
@@ -85,9 +80,18 @@ describe('registerFastifyAuth ohne Datenbank', () => {
     const wrong = await app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email: 'x@example.org' } });
     assert.equal(wrong.statusCode, 401);
     assert.equal(wrong.json().code, 'auth.invalid_credentials');
-    const boom = await app.inject({ method: 'PATCH', url: '/v1/me', headers: { cookie: 'sid=gut' }, payload: {} });
+    const boom = await app.inject({ url: '/v1/me/sessions', headers: { cookie: 'sid=gut' } });
     assert.equal(boom.statusCode, 500);
     assert.deepEqual(boom.json(), { error: 'internal', code: 'internal' });
+  });
+
+  it('lässt ohne localLogin keine Anmeldung mit Passwort zu', async () => {
+    const sso = Fastify({ logger: false });
+    registerFastifyAuth(sso, { service: fakeService(), cookieName: 'sid' });
+    const res = await sso.inject({ method: 'POST', url: '/auth/login', payload: { email: 'ada@example.org', password: 'x' } });
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.json().code, 'auth.sso_only');
+    await sso.close();
   });
 
   it('schützt eigene Routen und löst den Nutzer überall auf', async () => {
@@ -108,19 +112,15 @@ describe('registerFastifyAuth ohne Datenbank', () => {
   });
 });
 
-describe('auth flows over fastify and postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
+describe('Anmeldung und Sitzungen über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
   const schema = `auth_fastify_test_${randomBytes(4).toString('hex')}`;
   let pool: pg.Pool;
   let app: FastifyInstance;
-  const mails: Array<{ kind: string; to: string; token?: string; code?: string }> = [];
-  const password = `Pegel-${randomBytes(9).toString('base64url')}-Aurach`;
-  const mailer: AuthMailer = {
-    sendVerification: async ({ to, token }) => void mails.push({ kind: 'verify', to, token }),
-    sendPasswordReset: async ({ to, token }) => void mails.push({ kind: 'reset', to, token }),
-    sendMfaLoginCode: async ({ to, code }) => void mails.push({ kind: 'mfa-login', to, code }),
-    sendMfaSetupCode: async ({ to, code }) => void mails.push({ kind: 'mfa-setup', to, code }),
-  };
-  const last = (kind: string) => [...mails].reverse().find((m) => m.kind === kind)!;
+  let service: AuthService;
+  const deleted: string[] = [];
+  const req = { ip: '127.0.0.1', userAgent: null };
+  const identity = { subject: 'sub-1', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'L', locale: 'de_CH', isAdmin: true, sid: 'sid-1' };
+  const status = (error: unknown) => (error as AuthError).code;
 
   before(async () => {
     const admin = new pg.Pool({ connectionString: databaseUrl });
@@ -128,74 +128,89 @@ describe('auth flows over fastify and postgres', { skip: databaseUrl ? false : '
     await admin.end();
     pool = new pg.Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
     await pool.query(AUTH_SCHEMA_SQL);
-    const service = new AuthService({
-      store: createPgAuthStore(pool),
-      mailer,
-      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
-      totpIssuer: 'Test',
-    });
+    await pool.query(AUTH_SCHEMA_SQL);
+    service = new AuthService({ store: createPgAuthStore(pool, { softDelete: true }), beforeDeleteUser: async (id) => void deleted.push(String(id)) });
     app = Fastify({ logger: false });
-    registerFastifyAuth(app, { service, cookieName: 'sid', rateLimit: false });
+    registerFastifyAuth(app, { service, cookieName: 'sid', localLogin: true, rateLimit: false });
     await app.ready();
   });
-
   after(async () => {
     await app.close();
     await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     await pool.end();
   });
 
-  function client() {
-    let cookie = '';
-    return async (url: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', payload?: Record<string, unknown>) => {
-      const res = await app.inject({ url, method, payload, headers: cookie ? { cookie } : {} });
-      const set = res.headers['set-cookie'];
-      if (set) {
-        const first = String(set).split(';')[0];
-        cookie = first.endsWith('=') ? '' : first;
-      }
-      return { status: res.statusCode, body: res.body ? res.json() : null };
-    };
-  }
+  const me = (token: string) => app.inject({ url: '/me', headers: { cookie: `sid=${token}` } });
 
-  it('registriert, bestätigt, meldet an und ab', async () => {
-    const c = client();
-    const reg = await c('/auth/register', 'POST', { email: 'Ada@Example.org', password, first_name: 'Ada', last_name: 'L' });
-    assert.equal(reg.status, 201);
-    assert.equal((await c('/auth/verify-email', 'POST', { token: last('verify').token })).status, 200);
-    assert.notEqual((await c('/me')).body.email_verified_at, null);
-    await c('/auth/logout', 'POST');
-    assert.equal((await c('/me')).status, 401);
-    const login = await c('/auth/login', 'POST', { email: 'ada@example.org', password });
-    assert.equal(login.body.mfa_required, false);
-    // Die Sitzung der Registrierung endete mit dem Logout.
-    assert.equal(((await c('/me/sessions')).body.sessions as unknown[]).length, 1);
+  it('folgt dem zentralen Konto und meldet mit ihm ab', async () => {
+    const first = await service.signInWithIdp(identity, req);
+    assert.equal(first.created, true);
+    assert.equal(first.user.email, 'ada@example.org');
+    assert.equal(first.user.locale, 'de-ch');
+    const second = await service.signInWithIdp({ ...identity, email: 'neu@example.org', lastName: 'Lovelace', locale: null, isAdmin: false, sid: 'sid-2' }, req);
+    assert.equal(second.created, false);
+    assert.equal(second.user.id, first.user.id);
+    assert.deepEqual([second.user.email, second.user.lastName, second.user.locale, second.user.isAdmin], ['neu@example.org', 'Lovelace', 'de-ch', false]);
+    assert.equal(await service.logoutFromIdp({ sid: 'sid-1' }), 1);
+    assert.equal((await me(first.session.token)).statusCode, 401);
+    assert.equal((await me(second.session.token)).statusCode, 200);
+    assert.equal(await service.logoutFromIdp({ subject: 'sub-1' }), 1);
+    assert.equal((await me(second.session.token)).statusCode, 401);
   });
 
-  it('TOTP an, Login mit zweitem Faktor', async () => {
-    const c = client();
-    await c('/auth/login', 'POST', { email: 'ada@example.org', password });
-    const setup = await c('/me/mfa/totp/start', 'POST');
-    const secret = setup.body.secret_base32 as string;
-    assert.equal((await c('/me/mfa/totp/confirm', 'POST', { code: generateSync({ secret }) })).status, 200);
-    const d = client();
-    const step1 = await d('/auth/login', 'POST', { email: 'ada@example.org', password });
-    assert.equal(step1.body.mfa_required, true);
-    const step2 = await d('/auth/login/mfa', 'POST', { mfa_token: step1.body.mfa_token, code: generateSync({ secret }) });
-    assert.equal(step2.status, 200);
-    assert.equal((await d('/me', 'DELETE')).status, 200);
-    assert.equal((await d('/auth/login', 'POST', { email: 'ada@example.org', password })).status, 401);
+  it('verknüpft nur bestätigte Adressen und nie ein fremdes Konto', async () => {
+    const id = await service.saveLocalAccount({ email: 'bob@example.org', password: 'lang-genug-1', firstName: 'Bob', lastName: 'B' });
+    const bob = { ...identity, subject: 'sub-bob', email: 'bob@example.org' };
+    await assert.rejects(service.signInWithIdp({ ...bob, emailVerified: false }, req), (e) => status(e) === 'auth.sso_email_not_verified');
+    assert.equal((await service.signInWithIdp(bob, req)).user.id, id);
+    await assert.rejects(service.signInWithIdp({ ...bob, subject: 'sub-dieb' }, req), (e) => status(e) === 'auth.sso_account_taken');
+    await assert.rejects(service.signInWithIdp({ ...bob, email: 'kaputt' }, req), (e) => status(e) === 'auth.sso_identity_invalid');
+  });
+
+  it('meldet lokale Konten mit Passwort an, andere nicht', async () => {
+    const login = (email: string, password: string) => app.inject({ method: 'POST', url: '/auth/login', payload: { email, password } });
+    await service.saveLocalAccount({ email: 'Cleo@example.org', password: 'erstes-Passwort', firstName: 'Cleo', lastName: '', isAdmin: true });
+    const ok = await login(' cleo@example.org', 'erstes-Passwort');
+    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.json().user.is_admin, true);
+    const token = ok.cookies[0].value;
+    await service.saveLocalAccount({ email: 'cleo@example.org', password: 'zweites-Passwort', firstName: 'Cleo', lastName: '' });
+    assert.equal((await me(token)).statusCode, 401);
+    assert.equal((await login('cleo@example.org', 'erstes-Passwort')).json().code, 'auth.invalid_credentials');
+    assert.equal((await login('cleo@example.org', 'zweites-Passwort')).json().user.is_admin, true);
+    assert.equal((await login('neu@example.org', '')).statusCode, 401);
+    assert.equal((await login('niemand@example.org', 'x')).statusCode, 401);
+    await assert.rejects(service.saveLocalAccount({ email: 'd@example.org', password: 'kurz', firstName: 'D', lastName: '' }));
+  });
+
+  it('räumt abgelaufene Sitzungen bei der nächsten Anmeldung weg', async () => {
+    const { user } = await service.signInWithIdp({ ...identity, subject: 'sub-alt', email: 'alt@example.org' }, req);
+    await pool.query(`UPDATE user_sessions SET expires_at = NOW() - INTERVAL '2 days' WHERE user_id = $1`, [user.id]);
+    await service.signInWithIdp({ ...identity, subject: 'sub-alt', email: 'alt@example.org' }, req);
+    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM user_sessions WHERE user_id = $1`, [user.id]);
+    assert.equal(rows[0].n, 1);
+  });
+
+  it('löscht mit dem zentralen Konto', async () => {
+    const { user, session } = await service.signInWithIdp({ ...identity, subject: 'sub-weg', email: 'weg@example.org' }, req);
+    assert.equal(await service.deleteAccountFromIdp('sub-weg'), true);
+    assert.deepEqual(deleted, [String(user.id)]);
+    assert.equal((await me(session.token)).statusCode, 401);
+    assert.equal(await service.deleteAccountFromIdp('sub-weg'), false);
+    // Weich gelöscht: Die Zeile bleibt ohne persönliche Angaben, die Adresse ist wieder frei.
+    const { rows } = await pool.query(`SELECT email, first_name, idp_subject, deleted_at FROM users WHERE id = $1`, [user.id]);
+    assert.deepEqual({ ...rows[0], deleted_at: null }, { email: `deleted-${user.id}@invalid`, first_name: '', idp_subject: null, deleted_at: null });
+    assert.notEqual(rows[0].deleted_at, null);
+    assert.notEqual((await service.signInWithIdp({ ...identity, subject: 'sub-weg', email: 'weg@example.org' }, req)).user.id, user.id);
   });
 });
 
-describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () => {
+describe('Admin-Rolle und Login-Limit ohne Datenbank', () => {
   const users: Record<string, AuthUserRecord> = {
-    admin: { ...ada, id: '2', isAdmin: true, emailVerifiedAt: null },
-    neu: { ...ada, id: '3', isAdmin: false, emailVerifiedAt: null },
-    ok: { ...ada, id: '4', isAdmin: false, emailVerifiedAt: new Date() },
+    admin: { ...ada, id: '2', isAdmin: true },
+    ok: { ...ada, id: '4' },
   };
   let app: FastifyInstance;
-  let verify = true;
 
   before(async () => {
     app = Fastify({ logger: false });
@@ -208,12 +223,10 @@ describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () 
     const auth = registerFastifyAuth(app, {
       service,
       cookieName: 'sid',
-      requireVerifiedEmail: () => verify,
+      localLogin: true,
       rateLimit: { max: 3, windowMs: 60_000 },
     });
-    app.get('/eigen', { preHandler: auth.requireUser }, async () => ({ ok: true }));
     app.get('/admin', { preHandler: auth.requireAdmin }, async () => ({ ok: true }));
-    app.get('/frei', async () => ({ ok: true }));
     await app.ready();
   });
   after(() => app.close());
@@ -226,22 +239,6 @@ describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () 
     assert.equal(denied.statusCode, 403);
     assert.equal(denied.json().code, 'auth.admin_required');
     assert.equal((await get('/admin', 'admin')).statusCode, 200);
-  });
-
-  it('unbestätigte Konten nur, solange die Pflicht aus ist; Admins ausgenommen', async () => {
-    const blocked = await get('/eigen', 'neu');
-    assert.equal(blocked.statusCode, 403);
-    assert.equal(blocked.json().code, 'auth.email_not_verified');
-    assert.equal((await get('/admin', 'neu')).json().code, 'auth.email_not_verified');
-    assert.equal((await get('/eigen', 'admin')).statusCode, 200);
-    assert.equal((await get('/eigen', 'ok')).statusCode, 200);
-    assert.equal((await get('/frei', 'neu')).json().code, 'auth.email_not_verified');
-    assert.equal((await get('/frei')).statusCode, 200);
-    assert.equal((await get('/v1/auth/session', 'neu')).statusCode, 404);
-    assert.equal((await get('/auth/session', 'neu')).json().user.is_admin, false);
-    verify = false;
-    assert.equal((await get('/eigen', 'neu')).statusCode, 200);
-    verify = true;
   });
 
   it('begrenzt Anmeldeversuche je IP mit 429 und Retry-After', async () => {
@@ -262,136 +259,6 @@ describe('Admin-Rolle, Bestätigungspflicht und Login-Limit ohne Datenbank', () 
   });
 });
 
-describe('Admins und Löschen über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
-  const schema = `auth_admin_test_${randomBytes(4).toString('hex')}`;
-  let pool: pg.Pool;
-  let service: AuthService;
-  const password = `Wehr-${randomBytes(9).toString('base64url')}-Regnitz`;
-  const noMail = async () => {};
-  const req = { ip: '127.0.0.1', userAgent: null, origin: 'http://localhost' };
-
-  before(async () => {
-    const admin = new pg.Pool({ connectionString: databaseUrl });
-    await admin.query(`CREATE SCHEMA ${schema}`);
-    await admin.end();
-    pool = new pg.Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
-    await pool.query(AUTH_SCHEMA_SQL);
-    await pool.query(AUTH_SCHEMA_SQL); // idempotent
-    service = new AuthService({
-      store: createPgAuthStore(pool, { softDelete: true }),
-      mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
-      totpIssuer: 'Test',
-      firstAccountIsAdmin: true,
-    });
-  });
-
-  after(async () => {
-    await pool.query(`DROP SCHEMA ${schema} CASCADE`);
-    await pool.end();
-  });
-
-  it('das erste Konto wird Admin, das zweite nicht; der letzte Admin bleibt', async () => {
-    const first = await service.register({ email: 'erst@example.org', password, firstName: 'E', lastName: 'A' }, req);
-    const second = await service.register({ email: 'zweit@example.org', password, firstName: 'Z', lastName: 'B' }, req);
-    assert.equal(first.user.isAdmin, true);
-    assert.equal(second.user.isAdmin, false);
-    await assert.rejects(service.deleteAccount(first.user.id), { code: 'auth.last_admin' });
-    // Die Rolle vergibt sonst das zentrale Konto beim Login (signInWithIdp).
-    await pool.query(`UPDATE users SET is_admin = (id = $1) WHERE id IN ($1, $2)`, [second.user.id, first.user.id]);
-  });
-
-  it('Soft-Delete: Zeile bleibt, Adresse wird frei, Sitzung endet', async () => {
-    const login = await service.login('erst@example.org', password, req);
-    assert.equal(login.mfaRequired, false);
-    const token = login.mfaRequired ? '' : login.session.token;
-    const user = await service.userForSession(token);
-    await service.deleteAccount(user!.id);
-    assert.equal(await service.userForSession(token), null);
-    const row = await pool.query(`SELECT email, deleted_at FROM users WHERE id = $1`, [user!.id]);
-    assert.equal(row.rows[0].email, `deleted-${user!.id}@invalid`);
-    assert.notEqual(row.rows[0].deleted_at, null);
-    await assert.rejects(service.login('erst@example.org', password, req), { code: 'auth.invalid_credentials' });
-    const again = await service.register({ email: 'erst@example.org', password, firstName: 'E', lastName: 'A' }, req);
-    assert.notEqual(again.user.id, user!.id);
-  });
-});
-
-describe('SSO-Konten über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
-  const schema = `auth_sso_test_${randomBytes(4).toString('hex')}`;
-  let pool: pg.Pool;
-  let service: AuthService;
-  const password = `Kanal-${randomBytes(9).toString('base64url')}-Aisch`;
-  const noMail = async () => {};
-  const req = { ip: '127.0.0.1', userAgent: null, origin: 'http://localhost' };
-  const ada = { subject: 'sub-ada', email: 'Ada@Example.org', emailVerified: true, firstName: 'Ada', lastName: 'L', isAdmin: false, sid: 'sid-1' };
-
-  before(async () => {
-    const admin = new pg.Pool({ connectionString: databaseUrl });
-    await admin.query(`CREATE SCHEMA ${schema}`);
-    await admin.end();
-    pool = new pg.Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
-    await pool.query(AUTH_SCHEMA_SQL);
-    service = new AuthService({
-      store: createPgAuthStore(pool),
-      mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
-      totpIssuer: 'Test',
-    });
-  });
-  after(async () => {
-    await pool.query(`DROP SCHEMA ${schema} CASCADE`);
-    await pool.end();
-  });
-
-  it('verknüpft ein lokales Konto über die bestätigte Adresse und übernimmt Profil und Rolle', async () => {
-    const local = await service.register({ email: 'ada@example.org', password, firstName: 'Alt', lastName: 'Name' }, req);
-    const first = await service.signInWithIdp({ ...ada, isAdmin: true, pictureUrl: 'https://a/p.png', locale: 'en_US' }, req);
-    assert.equal(first.user.id, local.user.id);
-    assert.equal(first.created, false);
-    assert.equal(first.user.idpSubject, 'sub-ada');
-    assert.equal(first.user.firstName, 'Ada');
-    assert.equal(first.user.isAdmin, true);
-    assert.equal(first.user.pictureUrl, 'https://a/p.png');
-    assert.equal(first.user.locale, 'en-us');
-    assert.notEqual(first.user.emailVerifiedAt, null);
-    // Beim nächsten Login über sub, auch mit neuer Adresse.
-    const again = await service.signInWithIdp({ ...ada, email: 'ada@neu.example', isAdmin: false }, req);
-    assert.equal(again.user.id, local.user.id);
-    assert.equal(again.user.email, 'ada@neu.example');
-    assert.equal(again.user.isAdmin, false);
-    // Ohne Claim bleibt die Sprache des Kontos.
-    assert.equal(again.user.locale, 'en-us');
-  });
-
-  it('legt neue Konten ohne Passwort an und verlangt eine bestätigte Adresse', async () => {
-    const fresh = await service.signInWithIdp({ ...ada, subject: 'sub-bob', email: 'bob@example.org', sid: 'sid-2' }, req);
-    assert.equal(fresh.created, true);
-    assert.equal(fresh.user.passwordHash, null);
-    await assert.rejects(service.changePassword(fresh.user.id, 'x', password, req), { code: 'auth.sso_only' });
-    await assert.rejects(service.login('bob@example.org', '', req), { code: 'auth.login_credentials_required' });
-    await assert.rejects(service.login('bob@example.org', password, req), { code: 'auth.invalid_credentials' });
-    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-eve', email: 'eve@example.org', emailVerified: false }, req), {
-      code: 'auth.sso_email_not_verified',
-    });
-    // Unbestätigt übernimmt kein vorhandenes Konto.
-    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-mallory', email: 'bob@example.org', emailVerified: false }, req), {
-      code: 'auth.sso_email_not_verified',
-    });
-    await assert.rejects(service.signInWithIdp({ ...ada, subject: 'sub-other', email: 'bob@example.org' }, req), { code: 'auth.sso_account_taken' });
-  });
-
-  it('Back-Channel-Logout widerruft die Sitzungen des sid bzw. des sub', async () => {
-    const s1 = await service.signInWithIdp({ ...ada, sid: 'sid-x' }, req);
-    const s2 = await service.signInWithIdp({ ...ada, sid: 'sid-y' }, req);
-    assert.equal(await service.logoutFromIdp({ sid: 'sid-x' }), 1);
-    assert.equal(await service.userForSession(s1.session.token), null);
-    assert.notEqual(await service.userForSession(s2.session.token), null);
-    assert.ok((await service.logoutFromIdp({ subject: 'sub-ada' })) >= 1);
-    assert.equal(await service.userForSession(s2.session.token), null);
-  });
-});
-
 describe('Benutzerliste des Adminbereichs über postgres', { skip: databaseUrl ? false : 'DATABASE_URL is not set' }, () => {
   const schema = `auth_admin_users_${randomBytes(4).toString('hex')}`;
   let pool: pg.Pool;
@@ -399,8 +266,7 @@ describe('Benutzerliste des Adminbereichs über postgres', { skip: databaseUrl ?
   let adminToken = '';
   let userToken = '';
   let userId = '';
-  const noMail = async () => {};
-  const req = { ip: '127.0.0.1', userAgent: null, origin: 'http://localhost' };
+  const req = { ip: '127.0.0.1', userAgent: null };
   const person = { emailVerified: true, lastName: 'L', sid: null };
 
   before(async () => {
@@ -411,14 +277,10 @@ describe('Benutzerliste des Adminbereichs über postgres', { skip: databaseUrl ?
     await pool.query(AUTH_SCHEMA_SQL);
     const service = new AuthService({
       store: createPgAuthStore(pool, { softDelete: true }),
-      mailer: { sendVerification: noMail, sendPasswordReset: noMail, sendMfaLoginCode: noMail, sendMfaSetupCode: noMail },
-      secretBox: createSecretBox({ key: 'test-key', context: 'test-mfa' }),
-      totpIssuer: 'Test',
     });
     const a = await service.signInWithIdp({ ...person, subject: 'sub-a', email: 'a@example.org', firstName: 'Anna', isAdmin: true, roles: ['admin', 'user'] }, req);
     const b = await service.signInWithIdp({ ...person, subject: 'sub-b', email: 'b@example.org', firstName: 'Bert', isAdmin: false, roles: ['user'] }, req);
-    await service.register({ email: 'lokal@example.org', password: `Lokal-${randomBytes(9).toString('base64url')}`, firstName: 'Lo', lastName: 'K' }, req);
-    await pool.query(`DELETE FROM user_sessions WHERE user_id IN (SELECT id FROM users WHERE email = 'lokal@example.org')`);
+    await service.saveLocalAccount({ email: 'lokal@example.org', password: 'lokales-Passwort', firstName: 'Lo', lastName: 'K' });
     adminToken = a.session.token;
     userToken = b.session.token;
     userId = String(b.user.id);

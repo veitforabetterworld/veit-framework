@@ -50,12 +50,6 @@ describe('keys and roots', () => {
     assert.equal(mimeFromObjectKey('uploads/x'), 'application/octet-stream');
   });
 
-  it('moves a legacy …/uploads root up one level only when asked', () => {
-    assert.equal(resolveStorageRoot('/f', { STORAGE_LOCAL_ROOT: '/srv/p/storage/uploads' }), '/srv/p/storage/uploads');
-    assert.equal(resolveStorageRoot('/f', { STORAGE_LOCAL_ROOT: '/srv/p/storage/uploads' }, { legacyUploadsRoot: true }), '/srv/p/storage');
-    assert.equal(resolveStorageRoot('/f/uploads', {}, { legacyUploadsRoot: true }), '/f');
-  });
-
   it('creates the configured storage from env', async () => {
     const dir = await tempDir();
     const local = createFileStorageFromEnv(dir, {});

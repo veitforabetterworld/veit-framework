@@ -72,6 +72,24 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - Apps importieren als Erstes `expo-sqlite/localStorage/install`; darauf bauen Sprache, Darstellung und Anmeldung.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
 - `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.
+- `@veit/auth-server` führt keine eigenen Konten mehr. Weg sind Registrieren, E-Mail-Bestätigung, Zurücksetzen und Ändern
+  des Passworts, Zwei-Faktor, Profil ändern, `DELETE /me`, `requireVerifiedEmail`, `origin`, `createSmtpMailer`,
+  `germanMailTexts`, die Prüfung auf den letzten Admin und die Felder `email_verified_at`, `mfa_*`. `new AuthService({ store,
+  beforeDeleteUser, sessionLifetimeSec })` braucht weder Mailer noch Secret-Box; User-Agent-Helfer kommen aus `@veit/intl`.
+  `localLogin` (Standard jetzt aus) öffnet nur `POST /auth/login`; Konten dafür legt ein Skript mit
+  `authService.saveLocalAccount` an, Tests melden sich mit `signInWithIdp` an. `purgeExpired` → `purgeExpiredSessions`,
+  läuft jetzt bei jeder Anmeldung (vorher bei zentraler Anmeldung nie). Die App-Migration dazu, danach nicht umkehrbar:
+
+  ```sql
+  ALTER TABLE users DROP COLUMN email_verified_at, DROP COLUMN email_verification_token,
+    DROP COLUMN email_verification_expires_at, DROP COLUMN mfa_enabled, DROP COLUMN mfa_method,
+    DROP COLUMN mfa_totp_secret_enc, DROP COLUMN mfa_totp_setup_secret_enc, DROP COLUMN mfa_totp_setup_expires_at,
+    DROP COLUMN mfa_email_setup_code_hash, DROP COLUMN mfa_email_setup_expires_at;
+  DROP TABLE user_mfa_challenges, user_password_resets;
+  ```
+- `@veit/secret-box/migrate` → `/rotate`, nur noch für den Schlüsselwechsel: `reencryptRows({ …, box, from: [alteBox] })`
+  statt `sources`, `alreadyCanonical` → `alreadyCurrent`. Alte Formate liest nichts mehr.
+- `@veit/file-storage`: `legacyUploadsRoot` ist weg. Wo `STORAGE_LOCAL_ROOT` auf `/uploads` endet (Plenivo), den Teil streichen.
 - `@veit/auth-server`: `createAesGcmSecretBox` ist weg. Nachher: `createSecretBox({ key, context })` aus `@veit/secret-box`.
 - Neue Regel `docs/agent-rules/sauberer-code.md`: Hosts binden sie in ihrer `CLAUDE.md` neben `texte.md` ein.
 

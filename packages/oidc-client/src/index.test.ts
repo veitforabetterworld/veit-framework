@@ -122,7 +122,7 @@ describe('registerFastifyOidc', () => {
       },
     } as unknown as AuthService;
     app = Fastify({ logger: false });
-    const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+    const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1' });
     registerFastifyOidc(app, {
       auth,
       prefix: '/v1',
@@ -278,12 +278,10 @@ describe('registerFastifyOidc', () => {
     assert.match(String(res.headers['set-cookie']), /^sid=; .*Max-Age=0/);
   });
 
-  it('lokale Kontowege sind im SSO-Betrieb zu, Sitzung und Abmelden bleiben', async () => {
-    for (const [method, url] of [['POST', '/v1/auth/login'], ['POST', '/v1/auth/register'], ['POST', '/v1/me/password'], ['PATCH', '/v1/me']] as const) {
-      const res = await app.inject({ method, url, headers: { cookie: 'sid=tok-1' }, payload: {} });
-      assert.equal(res.statusCode, 403, url);
-      assert.equal(res.json().code, 'auth.sso_only');
-    }
+  it('Anmelden mit Passwort ist im SSO-Betrieb zu, Sitzung und Abmelden bleiben', async () => {
+    const res = await app.inject({ method: 'POST', url: '/v1/auth/login', headers: { cookie: 'sid=tok-1' }, payload: {} });
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.json().code, 'auth.sso_only');
     assert.equal((await app.inject({ url: '/v1/auth/session' })).statusCode, 200);
     assert.equal((await app.inject({ method: 'POST', url: '/v1/auth/logout' })).statusCode, 200);
   });
@@ -325,7 +323,7 @@ describe('native Apps', () => {
     } as unknown as AuthService;
     const make = (nativeClientIds?: string[]) => {
       const fastify = Fastify({ logger: false });
-      const auth = registerFastifyAuth(fastify, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+      const auth = registerFastifyAuth(fastify, { service, cookieName: 'sid', prefix: '/v1' });
       registerFastifyOidc(fastify, {
         auth,
         prefix: '/v1',

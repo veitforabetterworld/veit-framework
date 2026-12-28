@@ -11,7 +11,7 @@ Fehlersuche). Die Datenschutzerklärungen der Apps nennen dieselben Werte.
 | Einmalige Ordner unter `/var/backups/veit` (Umzug, Umstellung, Rollout) | 30 Tage nach der letzten Änderung | täglich `veit-retention.timer` |
 | restic-Sicherung des Hosts (`/etc/veit/backup-*.env`) | `KEEP_ARGS="--keep-within 30d"` | `veit-backup` |
 | Datei-Sicherungen der Apps (`STATE_DIR/storage/<art>-backups/<zeit>/`) | 30 Tage, die neueste bleibt | täglich `veit-retention.timer` (Konvention: Ordnername endet auf `-backups`) |
-| Abgelaufene Sitzungen, Codes, Reset-Token | 1 Tag nach Ablauf | `@veit/auth-server` |
+| Abgelaufene Sitzungen | 1 Tag nach Ablauf, bei der nächsten Anmeldung | `@veit/auth-server` |
 | Inhalte der Nutzer:innen | bis zur Löschung (Konto oder Eintrag) | App |
 | Rechnungen, Buchungsbelege | 8 bzw. 10 Jahre (§ 147 AO, § 257 HGB) | nur Plenivo-Abrechnung |
 

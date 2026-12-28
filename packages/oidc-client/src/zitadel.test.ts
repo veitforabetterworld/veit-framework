@@ -52,7 +52,7 @@ describe('SSO gegen ZITADEL', { skip: url && pat ? false : 'ZITADEL_URL/ZITADEL_
       },
     } as unknown as AuthService;
     app = Fastify({ logger: false });
-    const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1', localLogin: false });
+    const auth = registerFastifyAuth(app, { service, cookieName: 'sid', prefix: '/v1' });
     registerFastifyOidc(app, {
       auth, prefix: '/v1', issuer: url!, clientId: oidcApp.clientId, clientSecret: oidcApp.clientSecret!, redirectUri: redirect,
       postLogoutRedirectUri: 'http://app.test/', requiredRoles: ['user'], allowInsecureIssuer: true,

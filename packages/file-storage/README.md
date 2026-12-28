@@ -27,7 +27,7 @@ registerHealthRoutes(app, { checks: { storage: storageHealthCheck(resolveStorage
 | Baustein | Wofür | Wer nutzt es |
 |---|---|---|
 | `LocalFileStorage(root)` | `put`, `getStream` (schlägt beim Öffnen fehl), `deleteObject`, `list(prefix)`, `stat(key)`; Schlüssel außerhalb der Wurzel abgelehnt | alle |
-| `resolveStorageRoot(fallback, env?, { legacyUploadsRoot })` | `STORAGE_LOCAL_ROOT`, sonst `STATE_DIR/storage`, sonst `fallback`; mit `legacyUploadsRoot` wird eine Wurzel `…/uploads` eine Ebene höher gelegt | alle; `legacyUploadsRoot` Plenivo |
+| `resolveStorageRoot(fallback, env?)` | `STORAGE_LOCAL_ROOT`, sonst `STATE_DIR/storage`, sonst `fallback` | alle |
 | `createFileStorageFromEnv(fallback, env?, opts?)` | `STORAGE_DRIVER=local` (Standard) oder `s3`/`r2`/`minio` → S3 (lädt `/s3` erst beim ersten Zugriff) | alle |
 | `S3FileStorage` (`/s3`) | S3, R2, MinIO; Env `S3_BUCKET`, `S3_REGION` (`auto`), `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` bzw. `AWS_*` | Plenivo (optional) |
 | `createObjectKey(mime, prefix = 'uploads')`, `mimeFromObjectKey`, `objectKeyVersion` | `<prefix>/<uuid>.<ext>`, nie der Originalname; Version für `?v=` in URLs | alle |

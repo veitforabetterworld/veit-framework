@@ -130,7 +130,7 @@ export function veitSearchEnterHit<T>(hits: readonly VeitMapSearchHit<T>[], acti
 }
 
 /** Quellen, deren Daten von OpenStreetMap stammen (Pflicht-Hinweis unter der Liste). */
-export const VEIT_OSM_SEARCH_SOURCES: readonly string[] = ['photon', 'nominatim', 'overpass'];
+export const VEIT_OSM_SEARCH_SOURCES: readonly string[] = ['photon', 'nominatim', 'overpass', 'regions'];
 
 export function veitSearchNeedsOsmAttribution(hits: readonly VeitMapSearchHit[]): boolean {
   return hits.some((h) => VEIT_OSM_SEARCH_SOURCES.includes(h.source));

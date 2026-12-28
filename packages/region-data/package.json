@@ -1,0 +1,44 @@
+{
+  "name": "@veit/region-data",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Map regions on the device and what is inside them, the same in the browser, the app and on the server: download, place search, roads near a point, routes.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "import": "./dist/build.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "@veit/brouter": "workspace:*",
+    "fflate": "^0.8.3",
+    "pbf": "^5.2.1",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "@maplibre/geojson-vt": "^7.0.1",
+    "@maplibre/vt-pbf": "^4.3.3",
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

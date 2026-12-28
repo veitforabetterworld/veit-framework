@@ -41,7 +41,7 @@ export type OfflineRoute = {
   ways: RouteWay[];
 };
 
-export type RouteErrorCode = 'region_missing' | 'point_off_road' | 'no_route' | 'too_complex' | 'data_outdated' | 'failed';
+export type RouteErrorCode = 'region_missing' | 'point_off_road' | 'no_route' | 'too_complex' | 'data_outdated' | 'busy' | 'failed';
 
 export class RouteError extends Error {
   readonly code: RouteErrorCode;
@@ -54,6 +54,11 @@ export class RouteError extends Error {
     this.segment = segment;
   }
 }
+
+/** Fehler, wie er aus einem Worker oder vom Server kommt. */
+export type RouteErrorParts = { code: RouteErrorCode; detail: string; segment?: string };
+export const errorParts = (error: unknown): RouteErrorParts =>
+  error instanceof RouteError ? { code: error.code, detail: error.message, segment: error.segment } : { code: 'failed', detail: String(error) };
 
 /** Nummern aus `btools.router.VoiceHint`. */
 const TURN_KINDS: Record<number, RouteTurnKind> = {

@@ -5,8 +5,14 @@ export type RegionListItem = {
   name: string;
   /** Outline: polygons of one ring each, `[lng, lat]`. Only regions that can be downloaded have one. */
   area?: [number, number][][];
-  build?: { version: string; bytes: number };
+  /** What a download consists of. `version` is the day of the map. */
+  build?: { version: string; bytes: number; files: RegionFile[] };
 };
+
+/** `hessen-20261227.pmtiles` (map), `….places` (search), `E5_N50-20261226.rd5` (routing, shared by neighbouring regions). */
+export type RegionFile = { file: string; bytes: number };
+export type RegionFileKind = 'pmtiles' | 'places' | 'rd5';
+export const fileKind = (file: string) => file.slice(file.lastIndexOf('.') + 1) as RegionFileKind;
 
 export const WORLD_REGION = 'world';
 export type LngLat = readonly [lng: number, lat: number];

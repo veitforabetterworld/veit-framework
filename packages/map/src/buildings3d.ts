@@ -27,7 +27,8 @@ export function ensureBuildings3dLayer(map: MapLibreMap): void {
     map.addSource(BUILDINGS3D_SOURCE_ID, {
       type: 'vector',
       ...getMapConfig(map).planet,
-      minzoom: 0,
+      // Coarser tiles merge whole blocks into one outline, which would stand there as a huge box while loading.
+      minzoom: 14,
       maxzoom: 14,
     });
   }
@@ -41,7 +42,7 @@ export function ensureBuildings3dLayer(map: MapLibreMap): void {
       type: 'fill-extrusion',
       source: BUILDINGS3D_SOURCE_ID,
       'source-layer': 'building',
-      minzoom: 13,
+      minzoom: 14,
       filter: ['!=', ['get', 'hide_3d'], true],
       paint: {
         'fill-extrusion-color': [

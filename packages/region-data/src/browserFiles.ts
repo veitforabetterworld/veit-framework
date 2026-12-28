@@ -1,3 +1,4 @@
+import { fileKind } from './regions.js';
 import type { RegionFiles } from './regionStore.js';
 
 const PARTS = 'parts';
@@ -18,16 +19,14 @@ function committed(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-export type BrowserRegionFiles = RegionFiles & {
-  /** Reads across parts, e.g. for PMTiles. */
-  read(file: string, chunkBytes: number, offset: number, length: number): Promise<ArrayBuffer>;
-};
+/** Where the routing tiles go: its engine needs them in a place of its own (`createBrowserRouter`). */
+export type RoutingFiles = { write(file: string, offset: number, bytes: Uint8Array<ArrayBuffer>): Promise<void>; remove(file: string): Promise<void> };
 
 /**
  * Files in IndexedDB, one blob per part: works in every browser, also in the installed web app on the iPhone, and a
  * read only loads the bytes it needs.
  */
-export function createBrowserRegionFiles(name = 'veit-map-regions'): BrowserRegionFiles {
+export function createBrowserRegionFiles(routing: RoutingFiles, name = 'veit-map-regions'): RegionFiles {
   let opened: Promise<IDBDatabase> | null = null;
   const blobs = new Map<string, Blob>();
 
@@ -78,8 +77,10 @@ export function createBrowserRegionFiles(name = 'veit-map-regions'): BrowserRegi
   return {
     readIndex: async () => ((await done((await open()).transaction(INDEX).objectStore(INDEX).get(INDEX))) as string | undefined) ?? null,
     writeIndex: (text) => write(INDEX, (store) => store.put(text, INDEX)),
-    writePart: (file, part, bytes) => write(PARTS, (store) => store.put(new Blob([bytes]), partKey(file, part))),
+    writePart: (file, part, bytes, chunkBytes) =>
+      fileKind(file) === 'rd5' ? routing.write(file, part * chunkBytes, bytes) : write(PARTS, (store) => store.put(new Blob([bytes]), partKey(file, part))),
     remove: async (file) => {
+      if (fileKind(file) === 'rd5') return routing.remove(file);
       for (const key of blobs.keys()) if (key.startsWith(`${file}/`)) blobs.delete(key);
       await write(PARTS, (store) => store.delete(IDBKeyRange.bound([file, 0], [file, Infinity])));
     },
@@ -100,7 +101,7 @@ export function createBrowserRegionFiles(name = 'veit-map-regions'): BrowserRegi
         const start = part * chunkBytes;
         slices.push((await partBlob(file, part)).slice(Math.max(0, offset - start), offset + length - start));
       }
-      return new Blob(slices).arrayBuffer();
+      return new Uint8Array(await new Blob(slices).arrayBuffer());
     },
   };
 }

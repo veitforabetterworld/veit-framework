@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Offline map regions: region tree after Geofabrik, extracts from the OpenFreeMap planet built in the background, delivery in checked parts.",
+  "description": "Offline map regions: region tree after Geofabrik, extracts from the OpenFreeMap planet, search files and routing tiles built in the background, delivery in checked parts, and search and routing on the server.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -19,6 +19,10 @@
     "./worker": {
       "types": "./dist/worker.d.ts",
       "import": "./dist/worker.js"
+    },
+    "./services": {
+      "types": "./dist/services.d.ts",
+      "import": "./dist/services.js"
     }
   },
   "scripts": {
@@ -34,5 +38,9 @@
     "fastify": "^5.2.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@veit/brouter": "workspace:*",
+    "@veit/region-data": "workspace:*"
   }
 }

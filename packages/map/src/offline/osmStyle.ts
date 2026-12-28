@@ -4,9 +4,10 @@ import type { BasemapDefinition } from '../basemaps/types.js';
 import type { MapTheme } from '../types.js';
 import { osmDarkLayers } from './osmDark.js';
 import { osmLightLayers } from './osmLight.js';
-import { WORLD_REGION } from './regions.js';
 
 const SOURCE = 'openmaptiles';
+/** Id of the overview, as in `@veit/region-data`. */
+const WORLD_REGION = 'world';
 
 export type OsmStyleOptions = {
   /** Where the files of `assets.mjs` are: absolute address without a slash at the end. */

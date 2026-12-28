@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { open, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CHUNK_BYTES, readState, regionFile, type RegionState } from './store.js';
+import type { RegionListItem } from '@veit/region-data';
+import { CHUNK_BYTES, placesFile, readState, regionFile, regionFiles, type RegionState } from './store.js';
 import { regionName } from './tree.js';
 
 export type MapRegionsRouteOptions = {
@@ -11,14 +12,6 @@ export type MapRegionsRouteOptions = {
   authorize: (request: FastifyRequest) => void | Promise<void>;
 };
 
-/** Region as the clients get it. Leaves without `build` are not there yet. */
-export type RegionListItem = {
-  id: string;
-  parent: string | null;
-  name: string;
-  area?: [number, number][][];
-  build?: { version: string; bytes: number };
-};
 
 /**
  * - `GET <prefix>/map-regions?locale=de`: the tree with names in that language
@@ -28,9 +21,13 @@ export type RegionListItem = {
 export function registerMapRegions(app: FastifyInstance, { dir, prefix = '', authorize }: MapRegionsRouteOptions): void {
   let cached: { mtime: number; state: RegionState; lists: Map<string, RegionListItem[]> } | null = null;
 
+  let names: Set<string> | null = null;
   async function current() {
     const mtime = await stat(join(dir, 'state.json')).then((s) => s.mtimeMs, () => 0);
-    if (cached?.mtime !== mtime) cached = { mtime, state: await readState(dir), lists: new Map() };
+    if (cached?.mtime !== mtime) {
+      names = null;
+      cached = { mtime, state: await readState(dir), lists: new Map() };
+    }
     return cached;
   }
 
@@ -44,13 +41,13 @@ export function registerMapRegions(app: FastifyInstance, { dir, prefix = '', aut
     let list = now.lists.get(locale);
     if (!list) {
       list = now.state.tree.map(({ id, parent, name, iso, area }) => {
-        const build = now.state.builds[id];
+        const files = regionFiles(now.state, { id, area });
         return {
           id,
           parent,
           name: regionName({ name, iso }, locale),
           ...(area ? { area } : {}),
-          ...(build ? { build: { version: build.version, bytes: build.bytes } } : {}),
+          ...(files ? { build: { version: now.state.builds[id]!.version, bytes: files.reduce((sum, file) => sum + file.bytes, 0), files } } : {}),
         };
       });
       if (now.lists.size < 60) now.lists.set(locale, list);
@@ -61,8 +58,12 @@ export function registerMapRegions(app: FastifyInstance, { dir, prefix = '', aut
   /** Only names that belong to a known region, never a path from the request. */
   async function known(file: string): Promise<string | null> {
     const { state } = await current();
-    const names = [...Object.entries(state.builds).map(([id, build]) => regionFile(id, build.version)), ...state.old.map((entry) => entry.file)];
-    return names.includes(file) ? join(dir, file) : null;
+    names ??= new Set([
+      ...Object.entries(state.builds).flatMap(([id, build]) => [regionFile(id, build.version), placesFile(id, build.version)]),
+      ...Object.values(state.segments).flatMap((segment) => segment.file ?? []),
+      ...state.old.map((entry) => entry.file),
+    ]);
+    return names.has(file) ? join(dir, file) : null;
   }
 
   app.get<{ Params: { file: string } }>(`${prefix}/map-regions/:file.json`, async (request, reply) => {

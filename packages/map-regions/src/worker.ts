@@ -1,12 +1,18 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
 import { chmod, mkdir, readdir, readFile, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { arch, availableParallelism, loadavg } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream } from 'node:stream/web';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { manifestOf, readState, regionFile, writeState, type RegionState } from './store.js';
-import { regionTree, WORLD_REGION, type GeofabrikIndex } from './tree.js';
+import type { PlaceKind } from '@veit/region-data';
+import { manifestOf, placesFile, readState, regionFile, regionFiles, writeState, type RegionState, type Segment } from './store.js';
+import { areaSegments, regionTree, WORLD_REGION, type GeofabrikIndex } from './tree.js';
 
 const run = promisify(execFile);
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,6 +28,12 @@ const TOOL = {
   x64: '3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f',
 };
 const WORLD_MAX_ZOOM = 5;
+/** Routing tiles of BRouter, built weekly from OpenStreetMap. */
+const SEGMENTS_URL = 'https://brouter.de/brouter/segments4/';
+/** Kinds that go into the list of towns, the first ones in every search file. */
+const TOWNS: readonly PlaceKind[] = ['city', 'town', 'airport', 'village'];
+const TOWNS_AGE = 6 * 60 * 60_000;
+const PLACES_HEAP_MB = 2500;
 
 export type RegionWorkerOptions = {
   dir: string;
@@ -50,7 +62,8 @@ export function nextRegion(state: RegionState, first: readonly string[], maxAgeD
   };
   const waits = (id: string) => (state.failed[id] ? Date.parse(state.failed[id].at) > now : false);
   const candidates = state.tree.filter((r) => (r.id === WORLD_REGION || r.area) && !waits(r.id)).map((r) => r.id);
-  const missing = candidates.filter((id) => !state.builds[id]).sort((a, b) => rank(a) - rank(b));
+  const area = new Map(state.tree.map((r) => [r.id, r]));
+  const missing = candidates.filter((id) => !regionFiles(state, area.get(id)!)).sort((a, b) => rank(a) - rank(b));
   if (missing.length) return missing[0]!;
   const age = (id: string) => now - Date.parse(state.builds[id]!.builtAt);
   return candidates.filter((id) => age(id) > maxAgeDays * DAY).sort((a, b) => age(b) - age(a))[0] ?? null;
@@ -94,6 +107,7 @@ export async function runRegionWorker(options: RegionWorkerOptions): Promise<voi
       log(`map-regions: ${state.tree.length} regions`);
     }
     const id = nextRegion(state, first, maxAgeDays, Date.now());
+    if (await townsDue(state, !id)) return 5000;
     if (!id) return 6 * 60 * 60_000;
     const disk = await statfs(dir);
     if (disk.bavail * disk.bsize < minFreeBytes) {
@@ -102,7 +116,7 @@ export async function runRegionWorker(options: RegionWorkerOptions): Promise<voi
     }
     const started = Date.now();
     try {
-      await build(state, id);
+      await complete(state, id);
       delete state.failed[id];
       log(`map-regions: ${id} ${Math.round(state.builds[id]!.bytes / 1e6)} MB in ${Math.round((Date.now() - started) / 1000)} s`);
     } catch (error) {
@@ -132,6 +146,94 @@ export async function runRegionWorker(options: RegionWorkerOptions): Promise<voi
     await writeState(dir, state);
   }
 
+  /** Builds what the region lacks; a region that is complete is built anew. Every finished part is kept. */
+  async function complete(state: RegionState, id: string): Promise<void> {
+    const region = state.tree.find((one) => one.id === id)!;
+    if (!state.builds[id] || regionFiles(state, region)) await build(state, id);
+    if (id === WORLD_REGION) return;
+    if (state.builds[id]!.places === undefined) {
+      await writeState(dir, state);
+      await buildPlaces(state, id);
+    }
+    for (const name of areaSegments(region.area ?? [])) {
+      const known = state.segments[name];
+      if (known && Date.now() - Date.parse(known.builtAt) < maxAgeDays * DAY) continue;
+      state.segments[name] = await loadSegment(state, name);
+      await writeState(dir, state);
+    }
+  }
+
+  async function finish(tmp: string, file: string): Promise<number> {
+    const manifest = await manifestOf(tmp);
+    if (!manifest.bytes) throw new Error(`${file}: empty`);
+    await writeFile(join(dir, `${file}.json`), JSON.stringify(manifest));
+    await rename(tmp, join(dir, file));
+    return manifest.bytes;
+  }
+
+  function replaced(state: RegionState, file: string | null | undefined): void {
+    if (file) state.old.push({ file, until: new Date(Date.now() + 14 * DAY).toISOString() });
+  }
+
+  /** In a process of its own: a large region needs a lot of memory for a few minutes. */
+  async function buildPlaces(state: RegionState, id: string): Promise<void> {
+    const { version } = state.builds[id]!;
+    const file = placesFile(id, version);
+    const tmp = join(dir, `${file}.tmp`);
+    try {
+      const script = fileURLToPath(new URL('./buildPlaces.js', import.meta.url));
+      await low(process.execPath, [`--max-old-space-size=${PLACES_HEAP_MB}`, script, join(dir, regionFile(id, version)), tmp]);
+      state.builds[id] = { ...state.builds[id]!, places: await finish(tmp, file) };
+    } finally {
+      await rm(tmp, { force: true });
+    }
+  }
+
+  async function loadSegment(state: RegionState, name: string): Promise<Segment> {
+    const builtAt = new Date().toISOString();
+    const response = await fetch(SEGMENTS_URL + name, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60 * 60_000)]) : AbortSignal.timeout(60 * 60_000) });
+    // Sea: there is no file.
+    if (response.status === 404) return { file: null, bytes: 0, builtAt };
+    if (!response.ok || !response.body) throw new Error(`${name}: ${response.status}`);
+    const day = new Date(response.headers.get('last-modified') ?? builtAt).toISOString().slice(0, 10).replaceAll('-', '');
+    const file = name.replace('.rd5', `-${day}.rd5`);
+    const before = state.segments[name]?.file;
+    if (before === file) {
+      await response.body.cancel();
+      return { ...state.segments[name]!, builtAt };
+    }
+    const tmp = join(dir, `${file}.tmp`);
+    try {
+      await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(tmp));
+      const bytes = await finish(tmp, file);
+      replaced(state, before);
+      return { file, bytes, builtAt };
+    } finally {
+      await rm(tmp, { force: true });
+    }
+  }
+
+  /** Collects the towns of all regions again when regions were added since; at the end, or every few hours. */
+  async function townsDue(state: RegionState, idle: boolean): Promise<boolean> {
+    const built = Date.parse(state.towns?.builtAt ?? '1970-01-01');
+    const ready = Object.entries(state.builds).filter(([, build]) => build.places !== undefined);
+    if (!ready.some(([, build]) => Date.parse(build.builtAt) > built) || (!idle && Date.now() - built < TOWNS_AGE)) return false;
+    const builtAt = new Date().toISOString();
+    const file = `towns-${Date.now()}.places`;
+    const names = ready.map(([id, build]) => join(dir, placesFile(id, build.version)));
+    const list = join(dir, 'towns.json.tmp');
+    await writeFile(list, JSON.stringify({ files: names, kinds: TOWNS }));
+    await low(process.execPath, [`--max-old-space-size=${PLACES_HEAP_MB}`, fileURLToPath(new URL('./buildTowns.js', import.meta.url)), list, join(dir, `${file}.tmp`)]);
+    await rename(join(dir, `${file}.tmp`), join(dir, file));
+    await rm(list, { force: true });
+    // Only the server reads it, so it can go once the server has seen the new state.
+    if (state.towns) state.old.push({ file: state.towns.file, until: new Date(Date.now() + DAY).toISOString() });
+    state.towns = { file, builtAt };
+    await writeState(dir, state);
+    log(`map-regions: towns of ${ready.length} regions`);
+    return true;
+  }
+
   async function build(state: RegionState, id: string): Promise<void> {
     const planet = newestPlanet(await (await get(`${PLANET_HOST}files.txt`)).text());
     if (!planet) throw new Error('no planet file in the list of the source');
@@ -148,28 +250,28 @@ export async function runRegionWorker(options: RegionWorkerOptions): Promise<voi
     }
     try {
       await tool(args);
-      const manifest = await manifestOf(tmp);
-      if (!manifest.bytes) throw new Error('empty file');
-      await writeFile(join(dir, `${file}.json`), JSON.stringify(manifest));
-      await rename(tmp, join(dir, file));
+      const bytes = await finish(tmp, file);
       const before = state.builds[id];
       if (before && before.version !== planet.version) {
-        state.old.push({ file: regionFile(id, before.version), until: new Date(Date.now() + 14 * DAY).toISOString() });
+        replaced(state, regionFile(id, before.version));
+        if (before.places !== undefined) replaced(state, placesFile(id, before.version));
       }
-      state.builds[id] = { version: planet.version, bytes: manifest.bytes, builtAt: new Date().toISOString() };
+      state.builds[id] = { version: planet.version, bytes, builtAt: new Date().toISOString() };
     } finally {
       await Promise.all([rm(tmp, { force: true }), rm(area, { force: true })]);
     }
   }
 
-  async function tool(args: string[]): Promise<void> {
-    const path = await toolPath();
-    await new Promise<void>((resolve, reject) => {
+  const tool = async (args: string[]) => low(await toolPath(), args);
+
+  /** Runs a program at the lowest priority. */
+  function low(path: string, args: string[]): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
       const child = spawn('nice', ['-n', '19', path, ...args], { stdio: ['ignore', 'ignore', 'pipe'], signal, timeout: 6 * 60 * 60_000 });
       let tail = '';
       child.stderr.on('data', (data: Buffer) => (tail = (tail + data.toString()).slice(-500)));
       child.on('error', reject);
-      child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`pmtiles ${code}: ${tail.trim()}`))));
+      child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${basename(path)} ${code}: ${tail.trim()}`))));
     });
   }
 

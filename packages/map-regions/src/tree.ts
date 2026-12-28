@@ -1,3 +1,6 @@
+import { segmentName, segmentsForBounds } from '@veit/brouter';
+import { regionTouches, WORLD_REGION } from '@veit/region-data';
+
 /** Region of the tree: a group (with children) or a leaf that can be downloaded. */
 export type MapRegion = {
   id: string;
@@ -30,8 +33,7 @@ const CONTINENTS: Record<string, string> = {
   europe: '150', 'north-america': '003', russia: 'RU', 'south-america': '005',
 };
 
-/** Whole planet at low zoom, so the surroundings of a region are not empty. */
-export const WORLD_REGION = 'world';
+export { WORLD_REGION };
 
 export function regionTree(index: GeofabrikIndex): MapRegion[] {
   const features = index.features.filter((f) => !REPEATED.has(f.properties.id));
@@ -107,4 +109,24 @@ function segmentDistance(p: Position, a: Position, b: Position): number {
   const length = dx * dx + dy * dy;
   const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length));
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+
+/** Names of the routing tiles an area touches. */
+export function areaSegments(area: [number, number][][]): string[] {
+  const names = new Set<string>();
+  for (const ring of area) {
+    const lngs = ring.map(([lng]) => lng);
+    const lats = ring.map(([, lat]) => lat);
+    const [west, south, east, north] = [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+    if (segmentsForBounds({ west, south, east, north }).length === 1) {
+      names.add(segmentName(west, south));
+      continue;
+    }
+    for (let lng = Math.floor(west / 5) * 5; lng < east; lng += 5) {
+      for (let lat = Math.floor(south / 5) * 5; lat < north; lat += 5) {
+        if (regionTouches({ area: [ring] }, [lng, lat, lng + 5, lat + 5])) names.add(segmentName(lng, lat));
+      }
+    }
+  }
+  return [...names].sort();
 }

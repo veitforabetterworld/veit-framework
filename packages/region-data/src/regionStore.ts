@@ -1,10 +1,12 @@
-import { WORLD_REGION, type RegionListItem } from './regions.js';
+import { fileKind, WORLD_REGION, type RegionFile, type RegionListItem } from './regions.js';
 
 /** Where a platform keeps the files. Parts of a file are written in order, each exactly once. */
 export type RegionFiles = {
   readIndex(): Promise<string | null>;
   writeIndex(text: string): Promise<void>;
   writePart(file: string, part: number, bytes: Uint8Array<ArrayBuffer>, chunkBytes: number): Promise<void>;
+  /** A piece of a finished file; shorter at its end. */
+  read(file: string, chunkBytes: number, offset: number, length: number): Promise<Uint8Array<ArrayBuffer>>;
   remove(file: string): Promise<void>;
   /** Null when the platform does not say. */
   freeBytes(): Promise<number | null>;
@@ -24,13 +26,8 @@ export type RegionApi = {
 /** Why a download is not running: stopped by the person, mobile data, no connection, no space, or something else. */
 export type RegionWait = 'paused' | 'metered' | 'offline' | 'space' | 'failed';
 
-export type RegionLoad = {
-  version: string;
-  file: string;
-  bytes: number;
-  /** Parts that are on the device. */
-  parts: number;
-  chunkBytes: number;
+type RegionVersion = { version: string; files: RegionFile[] };
+export type RegionLoad = RegionVersion & {
   wait: RegionWait | null;
   /** Mobile data is allowed for this download. */
   metered: boolean;
@@ -40,11 +37,14 @@ export type LocalRegion = {
   id: string;
   name: string;
   area?: [number, number][][];
-  ready?: { version: string; file: string; bytes: number; chunkBytes: number };
+  ready?: RegionVersion;
   load?: RegionLoad;
 };
 
-export type RegionSnapshot = { opened: boolean; regions: readonly LocalRegion[] };
+/** File on the device, whole when `parts * chunkBytes` reaches `bytes`. Neighbouring regions share some. */
+export type LocalFile = { bytes: number; parts: number; chunkBytes: number };
+
+export type RegionSnapshot = { opened: boolean; regions: readonly LocalRegion[]; files: Readonly<Record<string, LocalFile>> };
 
 export type RegionStore = ReturnType<typeof createRegionStore>;
 
@@ -68,34 +68,50 @@ export function createRegionApi(base: string, request: (url: string, init: { sig
   };
 }
 
-export const regionFileName = (id: string, version: string) => `${id.replaceAll('/', '~')}-${version}.pmtiles`;
+const wholeFile = (file: LocalFile | undefined): boolean => !!file && file.chunkBytes > 0 && file.parts * file.chunkBytes >= file.bytes;
+const loadedBytes = (file: LocalFile | undefined): number => (file ? Math.min(file.bytes, file.parts * file.chunkBytes) : 0);
+
+/** Bytes of a download that are on the device, and of all of it. */
+export function regionBytes({ files }: RegionSnapshot, load: Pick<RegionVersion, 'files'>): { loaded: number; total: number } {
+  return {
+    loaded: load.files.reduce((sum, { file }) => sum + loadedBytes(files[file]), 0),
+    total: load.files.reduce((sum, { file, bytes }) => sum + (files[file]?.bytes ?? bytes), 0),
+  };
+}
+
+/** Whether the server offers something for the region that is not on the device. */
+export const regionOutdated = (region: LocalRegion, build: RegionListItem['build']): boolean =>
+  !!region.ready && !!build && build.files.some(({ file }) => !region.ready!.files.some((own) => own.file === file));
 
 /** Space that stays free on the device. */
 const RESERVE_BYTES = 300e6;
 const RETRY_MS = 15_000;
 
+type Index = { regions: LocalRegion[]; files: Record<string, LocalFile> };
+
 /**
  * Regions on this device: downloads one after the other, in checked parts, and goes on after an interruption where it
- * stopped. An update is loaded next to the old file, which stays in use until the new one is complete.
+ * stopped. An update is loaded next to the old files, which stay in use until everything new is complete.
  */
 export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: RegionFiles; api: RegionApi; retryMs?: number }) {
   const regions = new Map<string, LocalRegion>();
+  let device: Record<string, LocalFile> = {};
   const manifests = new Map<string, RegionManifest>();
   const listeners = new Set<() => void>();
-  let snapshot: RegionSnapshot = { opened: false, regions: [] };
+  let snapshot: RegionSnapshot = { opened: false, regions: [], files: {} };
   let opening: Promise<void> | null = null;
   let running: { id: string; abort: AbortController; ended: Promise<void> } | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let saving = Promise.resolve();
 
   function changed(): void {
-    snapshot = { opened: snapshot.opened, regions: [...regions.values()] };
+    snapshot = { opened: snapshot.opened, regions: [...regions.values()], files: device };
     for (const listener of listeners) listener();
   }
 
   /** Writes one after the other, so an older state never lands on top of a newer one. */
   function save(): Promise<void> {
-    const text = () => JSON.stringify([...regions.values()]);
+    const text = () => JSON.stringify({ regions: [...regions.values()], files: device } satisfies Index);
     saving = saving.catch(() => undefined).then(() => files.writeIndex(text()));
     return saving;
   }
@@ -112,11 +128,22 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
     if (load) put(id, { load: { ...load, wait: reason } });
   }
 
+  /** Removes files no region uses any more. Only while nothing is written. */
+  async function tidy(): Promise<void> {
+    const used = new Set([...regions.values()].flatMap(({ ready, load }) => [...(ready?.files ?? []), ...(load?.files ?? [])]).map(({ file }) => file));
+    const gone = Object.keys(device).filter((file) => !used.has(file));
+    device = Object.fromEntries(Object.entries(device).filter(([file]) => used.has(file)));
+    changed();
+    await save();
+    for (const file of gone) await files.remove(file);
+  }
+
   /** Reads what is on the device and goes on with open downloads. Safe to call again. */
   function open(): Promise<void> {
     opening ??= (async () => {
-      const text = await files.readIndex();
-      for (const region of JSON.parse(text ?? '[]') as LocalRegion[]) regions.set(region.id, region);
+      const index = JSON.parse((await files.readIndex()) ?? '{}') as Partial<Index>;
+      for (const region of index.regions ?? []) regions.set(region.id, region);
+      device = index.files ?? {};
       snapshot = { ...snapshot, opened: true };
       changed();
       wake();
@@ -162,33 +189,35 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
   }
 
   async function loadRegion(id: string, signal: AbortSignal): Promise<void> {
-    const load = () => regions.get(id)?.load;
-    const start = load()!;
-    const { file } = start;
-    let manifest = manifests.get(file);
-    if (!manifest) {
-      manifest = await api.manifest(file);
-      manifests.set(file, manifest);
-      if (signal.aborted) return;
-      put(id, { load: { ...load()!, bytes: manifest.bytes, chunkBytes: manifest.chunkBytes } });
-    }
+    const { version, files: wanted } = regions.get(id)!.load!;
+    const { loaded, total } = regionBytes(snapshot, { files: wanted });
     const free = await files.freeBytes();
-    if (free !== null && free - RESERVE_BYTES < manifest.bytes - start.parts * manifest.chunkBytes) throw new NoSpace();
-    for (let part = start.parts; part < manifest.sha256.length; part++) {
-      if (!load()?.metered && (await files.metered())) throw new Metered();
-      const bytes = await loadPart(file, part, manifest.sha256[part]!, signal);
+    if (free !== null && free - RESERVE_BYTES < total - loaded) throw new NoSpace();
+    for (const { file } of wanted) {
+      if (!wholeFile(device[file])) await loadFile(id, file, signal);
       if (signal.aborted) return;
-      await files.writePart(file, part, bytes, manifest.chunkBytes);
-      // Stopped or deleted while writing.
-      if (signal.aborted) return;
-      put(id, { load: { ...load()!, parts: part + 1 } });
-      await save();
     }
-    const old = regions.get(id)?.ready;
-    put(id, { ready: { version: start.version, file, bytes: manifest.bytes, chunkBytes: manifest.chunkBytes }, load: undefined });
+    put(id, { ready: { version, files: wanted }, load: undefined });
+    await tidy();
+  }
+
+  async function loadFile(id: string, file: string, signal: AbortSignal): Promise<void> {
+    const manifest = manifests.get(file) ?? (await api.manifest(file));
+    manifests.set(file, manifest);
+    if (signal.aborted) return;
+    const { bytes, chunkBytes, sha256 } = manifest;
+    for (let part = device[file]?.parts ?? 0; part < sha256.length; part++) {
+      if (!regions.get(id)?.load?.metered && (await files.metered())) throw new Metered();
+      const data = await loadPart(file, part, sha256[part]!, signal);
+      if (signal.aborted) return;
+      await files.writePart(file, part, data, chunkBytes);
+      // Counts even when stopped meanwhile: the part is written.
+      device = { ...device, [file]: { bytes, chunkBytes, parts: part + 1 } };
+      changed();
+      await save();
+      if (signal.aborted) return;
+    }
     manifests.delete(file);
-    await save();
-    if (old && old.file !== file) await files.remove(old.file);
   }
 
   async function loadPart(file: string, part: number, sha256: string, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
@@ -199,22 +228,13 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
     }
   }
 
-  async function enqueue(item: RegionListItem, metered: boolean): Promise<void> {
-    const { id, name, area, build } = item;
+  async function enqueue({ id, name, area, build }: RegionListItem, metered: boolean): Promise<void> {
     if (!build) return;
     const known = regions.get(id);
-    if (known?.ready?.version === build.version || known?.load?.version === build.version) return;
-    if (known?.load) {
-      await stop(id);
-      await files.remove(known.load.file);
-    }
-    regions.set(id, {
-      ...regions.get(id),
-      id,
-      name,
-      area,
-      load: { version: build.version, file: regionFileName(id, build.version), bytes: build.bytes, parts: 0, chunkBytes: 0, wait: null, metered },
-    });
+    const same = (own?: RegionVersion) => !!own && own.files.map(({ file }) => file).join() === build.files.map(({ file }) => file).join();
+    if (same(known?.load) || (same(known?.ready) && !known?.load)) return;
+    await stop(id);
+    regions.set(id, { ...regions.get(id), id, name, area, load: { version: build.version, files: build.files, wait: null, metered } });
   }
 
   /** Returns once nothing is written any more. */
@@ -222,6 +242,13 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
     if (running?.id !== id) return;
     running.abort.abort();
     await running.ended;
+  }
+
+  /** Tidies up while no download is running; one that is interrupted for it goes on afterwards. */
+  async function settle(): Promise<void> {
+    if (running) await stop(running.id);
+    await tidy();
+    void work();
   }
 
   return {
@@ -234,6 +261,10 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
     wake,
     list: () => api.list(),
     metered: () => files.metered(),
+    /** Reads from a finished file. */
+    read(file: string): (offset: number, length: number) => Promise<Uint8Array<ArrayBuffer>> {
+      return (offset, length) => files.read(file, device[file]!.chunkBytes, offset, length);
+    },
     /** Downloads (or updates) regions; the overview of the world comes along. */
     async download(items: readonly RegionListItem[], list: readonly RegionListItem[], options: { metered?: boolean } = {}): Promise<void> {
       await open();
@@ -260,23 +291,21 @@ export function createRegionStore({ files, api, retryMs = RETRY_MS }: { files: R
     /** Deletes the region, or only the running update of one that is there. */
     async remove(id: string, what: 'all' | 'load' = 'all'): Promise<void> {
       await stop(id);
-      const region = regions.get(id);
-      if (!region) return;
-      const gone = [region.load?.file, ...(what === 'all' ? [region.ready?.file] : [])].filter((file) => file !== undefined);
+      if (!regions.has(id)) return;
       put(id, { load: undefined, ...(what === 'all' ? { ready: undefined } : {}) });
       // The overview is only useful next to a region.
-      const world = regions.get(WORLD_REGION);
-      if (world && regions.size === 1) {
+      if (regions.size === 1 && regions.has(WORLD_REGION)) {
         await stop(WORLD_REGION);
-        const last = regions.get(WORLD_REGION);
-        gone.push(...[last?.load?.file, last?.ready?.file].filter((file) => file !== undefined));
         regions.delete(WORLD_REGION);
-        changed();
       }
-      await save();
-      for (const file of gone) await files.remove(file);
+      await settle();
     },
   };
+}
+
+/** Finished files of one kind, e.g. all routing tiles on the device, the newest of each name. */
+export function readyFiles({ regions }: RegionSnapshot, kind: ReturnType<typeof fileKind>): string[] {
+  return [...new Set(regions.flatMap((region) => region.ready?.files ?? []).map(({ file }) => file))].filter((file) => fileKind(file) === kind).sort();
 }
 
 class NoSpace extends Error {}
@@ -288,9 +317,4 @@ function reasonOf(error: unknown): RegionWait {
   if (error instanceof RegionRequestError) return error.status === 429 || error.status >= 502 ? 'offline' : 'failed';
   // `fetch` fails with a TypeError without a connection; everything from the storage is an error of its own.
   return error instanceof TypeError ? 'offline' : 'failed';
-}
-
-/** Share that is loaded, 0 to 1. */
-export function regionProgress(load: RegionLoad): number {
-  return load.bytes === 0 ? 0 : Math.min(1, (load.parts * load.chunkBytes) / load.bytes);
 }

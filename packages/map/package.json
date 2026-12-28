@@ -42,10 +42,6 @@
       "types": "./src/offline/index.ts",
       "default": "./src/offline/index.ts"
     },
-    "./offline/browser": {
-      "types": "./src/offline/browser.ts",
-      "default": "./src/offline/browser.ts"
-    },
     "./assets": {
       "types": "./assets.d.mts",
       "default": "./assets.mjs"
@@ -59,8 +55,7 @@
     "@mapbox/vector-tile": "^3.0.0",
     "@xmldom/xmldom": "^0.9.12",
     "jszip": "^3.10.2",
-    "pbf": "^5.1.2",
-    "pmtiles": "^4.5.0"
+    "pbf": "^5.1.2"
   },
   "peerDependencies": {
     "maplibre-gl": "^6.4.1",

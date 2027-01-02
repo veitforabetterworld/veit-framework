@@ -103,6 +103,7 @@ jobs:
             - packages/react-api-keys
             - packages/react-app-settings
             - packages/react-auth
+            - packages/react-charts
             - packages/react-chat
             - packages/react-field-tags
             - packages/react-groups

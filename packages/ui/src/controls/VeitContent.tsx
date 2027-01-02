@@ -1,10 +1,11 @@
 import { ChevronDown, ChevronRight, ChevronUp, CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react-native';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Children, Fragment, useState, type ReactNode } from 'react';
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SPACE, TARGET, withAlpha } from '../core/theme.js';
 import { VeitIcon, type VeitIconType } from '../core/VeitIcon.js';
 import { VeitText } from '../core/VeitText.js';
 import { useBrandLoading, useVeitTexts, useVeitTheme } from '../core/VeitUiProvider.js';
+import { VeitCheckMark } from './VeitCheckMark.js';
 import { VeitPressable } from './VeitPressable.js';
 
 /** Fläche mit Rand, auf Wunsch mit Überschrift und Aktion rechts daneben, bei wenig Platz darunter. */
@@ -96,13 +97,24 @@ export function VeitLoading({ label }: { label?: string }) {
   );
 }
 
+/** Kleine Ladeanzeige im Inhalt, z. B. in einem Popup, das noch lädt. Für ganze Seiten `VeitLoading`. */
+export function VeitSpinner({ label, style }: { label?: string; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useVeitTheme();
+  const texts = useVeitTexts();
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label ?? texts.loading} style={[{ alignItems: 'center', padding: SPACE[2] }, style]}>
+      <ActivityIndicator size="small" color={colors.primary} />
+    </View>
+  );
+}
+
 /** Fortschritt von 0 bis 1. */
-export function VeitProgress({ value, label }: { value: number; label: string }) {
+export function VeitProgress({ value, label, tone }: { value: number; label: string; tone?: VeitAlertTone }) {
   const { colors } = useVeitTheme();
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 6, borderRadius: 3, backgroundColor: colors.muted, overflow: 'hidden' }}>
-      <View style={{ width: `${percent}%`, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
+      <View style={{ width: `${percent}%`, height: 6, borderRadius: 3, backgroundColor: tone ? colors[TONES[tone].color] : colors.primary }} />
     </View>
   );
 }
@@ -134,13 +146,18 @@ export type VeitListItemProps = {
   onPress?: () => void;
   onLongPress?: () => void;
   href?: string;
+  /** Mehrfachauswahl: die Zeile wird zum Kästchen, `onPress` schaltet um. */
+  checked?: boolean;
+  /** Unter der Zeile, z. B. Knöpfe zu ihr. */
+  children?: ReactNode;
 };
 
-export function VeitListItem({ title, description, icon, leading, badge, trailing, selected, destructive, disabled, onPress, onLongPress, href }: VeitListItemProps) {
+export function VeitListItem({ title, description, icon, leading, badge, trailing, selected, destructive, disabled, onPress, onLongPress, href, checked, children }: VeitListItemProps) {
   const { colors } = useVeitTheme();
   const color = destructive ? colors.destructive : selected ? colors.primary : colors.foreground;
   const content = (
     <>
+      {checked === undefined ? null : <VeitCheckMark checked={checked} />}
       {leading ?? (icon ? <VeitIcon icon={icon} color={color} /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', gap: SPACE[2], alignItems: 'center' }}>
@@ -159,12 +176,12 @@ export function VeitListItem({ title, description, icon, leading, badge, trailin
   );
   const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: SPACE[3], minHeight: 52, paddingVertical: SPACE[2] };
   // Knöpfe rechts stehen neben der antippbaren Fläche, nicht darin.
-  return (
+  const line = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE[2], paddingHorizontal: SPACE[3], backgroundColor: selected ? withAlpha(colors.primary, 0.1) : undefined }}>
       {onPress ? (
-        <VeitPressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} selected={selected} href={href} style={[row, { flex: 1, minWidth: 0 }]}>
+        <VeitPressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} selected={selected} href={href} role={checked === undefined ? undefined : 'checkbox'} checked={checked} style={[row, { flex: 1, minWidth: 0 }]}>
           {content}
-          {trailing || destructive ? null : <VeitIcon icon={ChevronRight} size={18} color={colors.mutedForeground} />}
+          {trailing !== undefined || destructive || checked !== undefined ? null : <VeitIcon icon={ChevronRight} size={18} color={colors.mutedForeground} />}
         </VeitPressable>
       ) : (
         <View style={[row, { flex: 1, minWidth: 0 }]}>{content}</View>
@@ -172,14 +189,21 @@ export function VeitListItem({ title, description, icon, leading, badge, trailin
       {trailing}
     </View>
   );
+  if (!children) return line;
+  return (
+    <View>
+      {line}
+      <View style={{ gap: SPACE[2], paddingHorizontal: SPACE[3], paddingBottom: SPACE[3] }}>{children}</View>
+    </View>
+  );
 }
 
-/** Zeilen mit Trennlinien in einem Rahmen; `plain` ohne Rahmen (im Popup, in der Seitenleiste). */
-export function VeitList({ children, plain }: { children: readonly ReactNode[]; plain?: boolean }) {
+/** Zeilen mit Trennlinien in einem Rahmen, auf Wunsch mit Überschrift; `plain` ohne Rahmen (im Popup, in der Seitenleiste). */
+export function VeitList({ title, aside, children, plain }: { title?: string; aside?: string; children: ReactNode; plain?: boolean }) {
   const { colors, radius } = useVeitTheme();
-  const rows = children.filter((child) => child != null && child !== false);
-  return (
-    <View role="list" style={plain ? null : { borderWidth: 1, borderColor: colors.border, borderRadius: radius + 4, backgroundColor: colors.card, overflow: 'hidden' }}>
+  const rows = Children.toArray(children);
+  const list = (
+    <View role="list" aria-label={title} style={plain ? null : { borderWidth: 1, borderColor: colors.border, borderRadius: radius + 4, backgroundColor: colors.card, overflow: 'hidden' }}>
       {rows.map((row, index) => (
         <Fragment key={index}>
           {index > 0 ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
@@ -188,17 +212,38 @@ export function VeitList({ children, plain }: { children: readonly ReactNode[]; 
       ))}
     </View>
   );
+  if (!title) return list;
+  return (
+    <View style={{ gap: SPACE[1] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: SPACE[2], paddingHorizontal: SPACE[3] }}>
+        <VeitText variant="small" tone="muted" style={{ flex: 1, fontWeight: '600' }}>
+          {title}
+        </VeitText>
+        {aside ? (
+          <VeitText variant="small" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+            {aside}
+          </VeitText>
+        ) : null}
+      </View>
+      {list}
+    </View>
+  );
 }
 
 /** Aufklappbarer Abschnitt. */
-export function VeitDisclosure({ title, open: initial = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+export function VeitDisclosure({ title, description, open: initial = false, children }: { title: string; description?: string; open?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initial);
   return (
     <View style={{ gap: SPACE[2] }}>
       <VeitPressable expanded={open} onPress={() => setOpen(!open)} style={{ minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: SPACE[2] }}>
-        <VeitText variant="label" style={{ flex: 1 }}>
-          {title}
-        </VeitText>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <VeitText variant="label">{title}</VeitText>
+          {description ? (
+            <VeitText variant="small" tone="muted" lines={open ? undefined : 1}>
+              {description}
+            </VeitText>
+          ) : null}
+        </View>
         <VeitIcon icon={open ? ChevronUp : ChevronDown} size={18} />
       </VeitPressable>
       {open ? children : null}

@@ -32,6 +32,20 @@ function Beside({ photo, photoFirst = false, children }: { photo?: VeitLandingPh
   );
 }
 
+function Points({ points }: { points: readonly VeitLandingPoint[] }) {
+  const { colors } = useVeitTheme();
+  return (
+    <View style={{ gap: SPACE[3] }}>
+      {points.map(({ icon, text }) => (
+        <View key={text} style={{ flexDirection: 'row', gap: SPACE[3] }}>
+          <VeitIcon icon={icon} color={colors.primary} />
+          <VeitText style={{ flex: 1 }}>{text}</VeitText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Anfang der Seite: Rubrik, großer Titel, Text, Stichpunkte, Knöpfe und Foto. */
 export function VeitLandingHero({ eyebrow, title, titleAccent, description, points, actions, photo }: { eyebrow: string; title: string; titleAccent: string; description: string; points: readonly VeitLandingPoint[]; actions: ReactNode; photo: VeitLandingPhoto }) {
   const { colors } = useVeitTheme();
@@ -51,22 +65,18 @@ export function VeitLandingHero({ eyebrow, title, titleAccent, description, poin
         <VeitText tone="muted" style={{ fontSize: 17, lineHeight: 26 }}>
           {description}
         </VeitText>
-        <View style={{ gap: SPACE[3] }}>
-          {points.map(({ icon, text }) => (
-            <View key={text} style={{ flexDirection: 'row', gap: SPACE[3] }}>
-              <VeitIcon icon={icon} color={colors.primary} />
-              <VeitText style={{ flex: 1 }}>{text}</VeitText>
-            </View>
-          ))}
-        </View>
+        <Points points={points} />
         {actions}
       </View>
     </Beside>
   );
 }
 
-/** Abschnitt mit Rubrik, Titel, Text, Foto auf Wunsch und Funktionen als Karten; `numbered` für Schritte. */
-export function VeitLandingSection({ kicker, title, lead, photo, photoFirst, features, numbered = false }: { kicker?: string; title: string; lead: string; photo?: VeitLandingPhoto; photoFirst?: boolean; features: readonly VeitLandingFeature[]; numbered?: boolean }) {
+/**
+ * Abschnitt mit Rubrik, Titel, Text, Foto und Stichpunkten auf Wunsch. Darunter Funktionen als Karten (`numbered` für
+ * Schritte) oder Eigenes, z. B. Preise.
+ */
+export function VeitLandingSection({ kicker, title, lead, photo, photoFirst, points, features, numbered = false, children }: { kicker?: string; title: string; lead?: string; photo?: VeitLandingPhoto; photoFirst?: boolean; points?: readonly VeitLandingPoint[]; features?: readonly VeitLandingFeature[]; numbered?: boolean; children?: ReactNode }) {
   const { colors } = useVeitTheme();
   return (
     <View style={{ gap: SPACE[6], paddingTop: SPACE[8] }}>
@@ -78,10 +88,15 @@ export function VeitLandingSection({ kicker, title, lead, photo, photoFirst, fea
             </VeitText>
           ) : null}
           <VeitText variant="heading">{title}</VeitText>
-          <VeitText tone="muted">{lead}</VeitText>
+          {lead ? <VeitText tone="muted">{lead}</VeitText> : null}
+          {points ? (
+            <View style={{ paddingTop: SPACE[3] }}>
+              <Points points={points} />
+            </View>
+          ) : null}
         </View>
       </Beside>
-      <VeitGrid min={300}>
+      {features ? (<VeitGrid min={300}>
         {features.map((feature, index) => (
           <VeitPanel key={feature.title} style={{ flexGrow: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE[3] }}>
@@ -95,7 +110,8 @@ export function VeitLandingSection({ kicker, title, lead, photo, photoFirst, fea
             <VeitText tone="muted">{feature.text}</VeitText>
           </VeitPanel>
         ))}
-      </VeitGrid>
+      </VeitGrid>) : null}
+      {children}
     </View>
   );
 }

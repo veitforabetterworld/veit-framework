@@ -31,6 +31,22 @@ export type VeitUiTexts = {
   system: string;
   light: string;
   dark: string;
+  ascending: string;
+  descending: string;
+  sort: string;
+  filter: string;
+  resetFilters: string;
+  removeFilter: string;
+  showMore: string;
+  selectAll: string;
+  endSelection: string;
+  previous: string;
+  next: string;
+  today: string;
+  add: string;
+  moveLeft: string;
+  moveRight: string;
+  done: string;
 };
 
 export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
@@ -66,6 +82,22 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     system: 'System',
     light: 'Hell',
     dark: 'Dunkel',
+    ascending: 'Aufsteigend',
+    descending: 'Absteigend',
+    sort: 'Sortieren',
+    filter: 'Filter',
+    resetFilters: 'Filter zurücksetzen',
+    removeFilter: 'Filter entfernen',
+    showMore: 'Mehr anzeigen',
+    selectAll: 'Alle auswählen',
+    endSelection: 'Auswahl beenden',
+    previous: 'Zurückblättern',
+    next: 'Weiterblättern',
+    today: 'Heute',
+    add: 'Hinzufügen',
+    moveLeft: 'Nach links',
+    moveRight: 'Nach rechts',
+    done: 'Fertig',
   },
   en: {
     close: 'Close',
@@ -99,5 +131,21 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     system: 'System',
     light: 'Light',
     dark: 'Dark',
+    ascending: 'Ascending',
+    descending: 'Descending',
+    sort: 'Sort',
+    filter: 'Filters',
+    resetFilters: 'Reset filters',
+    removeFilter: 'Remove filter',
+    showMore: 'Show more',
+    selectAll: 'Select all',
+    endSelection: 'End selection',
+    previous: 'Previous',
+    next: 'Next',
+    today: 'Today',
+    add: 'Add',
+    moveLeft: 'Move left',
+    moveRight: 'Move right',
+    done: 'Done',
   },
 };

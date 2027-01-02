@@ -1,0 +1,38 @@
+{
+  "name": "@veit/react-charts",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Diagramme: Verlauf als Linien oder Balken, Flüsse als Sankey.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import ./test/resolve-ts.mjs --test src/*.test.ts"
+  },
+  "dependencies": {
+    "d3-sankey": "^0.12.3"
+  },
+  "peerDependencies": {
+    "@veit/ui": "workspace:*",
+    "react": ">=19",
+    "react-native": ">=0.88",
+    "react-native-svg": ">=15"
+  },
+  "devDependencies": {
+    "@types/d3-sankey": "^0.12.4",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.2",
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-svg": "15.16.0",
+    "typescript": "^5.7.2"
+  }
+}

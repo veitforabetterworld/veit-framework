@@ -70,6 +70,13 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - `@veit/react-web-push`: ein Weg für Browser und App. `VeitWebPushSection` → `VeitPushPanel`, `ensureVeitWebPush` →
   `ensureVeitPush` (liefert den Hinderungsgrund oder `null`), `useVeitWebPushOpen` → `useVeitPushOpen`,
   `createRestWebPushClient` → `createRestPushClient(baseUrl)`, neu `stopVeitPush` fürs Abmelden.
+- `@veit/ui`: für Listen, Tafeln und Einstellungen kommen `VeitFilterBar`, `VeitFilterChips`, `VeitPeriodBar`,
+  `VeitSwipePager`, `VeitSelectionBar`, `VeitSplitView`, `VeitSections`, `VeitBoard`, `VeitTable`, `VeitSortableGrid`,
+  `VeitEditList`, `VeitFullscreen`, `VeitDetails`, `VeitStat`, `VeitSteps`, `VeitCode`, `VeitSpinner`, `VeitDateField` und
+  `VeitTimeField` dazu; `VeitPage` mit `subheader` und `fill`, `VeitListItem` mit `checked` und Inhalt darunter, `VeitList`
+  mit Überschrift, `VeitLandingSection` mit Stichpunkten und eigenem Inhalt.
+- `@veit/react-charts` ist neu: `VeitTimeChart` (Linien, Stufen, Balken) und `VeitSankey`.
+- `@veit/react-field-tags`: `VeitFieldTagFilterBar` → `VeitTagFilter`, `VeitFieldTagFieldsEditor` → `VeitFieldsEditor`.
 - `@veit/web-push`: Mitteilungen mit Knöpfen (`category`, `actions: [{ id, label, post }]`) und Wegräumen auf allen Geräten
   (`{ tag, close: true }`). `vapid` und `fcm` dürfen Funktionen mit Promise sein, wenn die Zugangsdaten in den Einstellungen
   liegen; `configured()` liefert ein Promise, `publicKey()` ist weg (steht in `status()`).

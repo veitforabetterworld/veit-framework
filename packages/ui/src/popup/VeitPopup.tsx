@@ -114,7 +114,6 @@ export function VeitPopup({ error, dirty, save, remove, actions, busy = false, s
       )}
     >
       <PopupDirty dirty={dirty === true} />
-      {error ? <VeitAlert>{error}</VeitAlert> : null}
       {children}
     </PopupShell>
   );

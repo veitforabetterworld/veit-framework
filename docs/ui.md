@@ -29,12 +29,14 @@ Bausteine nehmen `tone` oder lesen `useVeitTheme().colors`. Abstände kommen aus
 
 | | |
 |---|---|
-| Seite | `VeitPage`, `VeitHeader`, `VeitPanel`, `VeitGrid` mit `VeitCard` und `VeitAddCard`, `VeitTabs`, `VeitWorkspace` (Karte oder Bühne mit einem Panel: Blatt von unten auf dem Handy, sonst Seitenleiste), `VeitToolbar` |
+| Seite | `VeitPage` (`subheader` bleibt stehen, `fill`: der Inhalt scrollt selbst), `VeitHeader`, `VeitPanel`, `VeitGrid` mit `VeitCard` und `VeitAddCard`, `VeitTabs`, `VeitWorkspace` (Karte oder Bühne mit einem Panel: Blatt von unten auf dem Handy, sonst Seitenleiste), `VeitToolbar` |
+| Große Flächen | in `VeitPage fill`: `VeitSplitView` (Liste und Einzelheiten), `VeitSections` (Einstellungen in Abschnitten), `VeitBoard` (Tafel zum Ziehen), `VeitSwipePager` |
+| Liste und Suche | `VeitFilterBar` mit `VeitFilterChips`, `VeitPeriodBar` (Monat, Woche, Jahr), `VeitSelectionBar`, `VeitTable` (auf dem Handy eine Liste) |
 | Startseite für Gäste | `VeitLandingHero`, `VeitLandingSection`, `VeitLandingCallToAction` |
-| Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitMenu`, `VeitPicker`, `useVeitToast` |
-| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField` |
-| Inhalt | `VeitText`, `VeitLink`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitProgress`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
-| Bewegen | `VeitSortableList`, `VeitCanvas` |
+| Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitMenu`, `VeitPicker`, `VeitFullscreen` (ansehen), `useVeitToast` |
+| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateField`, `VeitTimeField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField`, `VeitEditList` (kurze Texte, Checkliste) |
+| Inhalt | `VeitText`, `VeitLink`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitSpinner`, `VeitProgress`, `VeitDetails` (Angaben zum Lesen), `VeitStat`, `VeitSteps`, `VeitCode`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
+| Bewegen | `VeitSortableList`, `VeitSortableGrid`, `VeitCanvas` |
 
 In einem Popup gehört ein Fehler in `error`, nicht in einen Toast: Der läge in der App darunter.
 
@@ -51,6 +53,12 @@ In einem Popup gehört ein Fehler in `error`, nicht in einen Toast: Der läge in
 Mit Finger, Maus, Pfeiltasten und Screenreader. `depth` rückt ein: Überschriften mit 0 und Einträge mit 1 ergeben
 Gruppen, zwischen denen man verschieben kann; `range: [0, Infinity]` erlaubt einen freien Baum. `onSort` nennt auch das
 verschobene Element, die neue Eltern-Zeile (`parent`) und deren Einträge (`siblings`).
+
+`VeitSortableGrid` sortiert Kacheln, `VeitBoard` zieht Karten zwischen Spalten: mit der Maus sofort, mit dem Finger nach
+kurzem Halten, mit Alt und Pfeiltasten, mit dem Screenreader über Aktionen. Der Strich zeigt, wo es landet.
+
+Diagramme: `VeitTimeChart` und `VeitSankey` aus `@veit/react-charts`. Personen: `VeitAudience`, `VeitPersonPicker`,
+`VeitPersonList` aus `@veit/react-groups`.
 
 ## Zeichenfläche
 

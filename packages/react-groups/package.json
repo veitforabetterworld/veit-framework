@@ -4,7 +4,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
-  "description": "Gruppen des zentralen Kontos auswählen und mit ihnen teilen.",
+  "description": "Gruppen des zentralen Kontos und einzelne Personen auswählen.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -12,6 +12,8 @@
     }
   },
   "peerDependencies": {
+    "@veit/react-account": "workspace:*",
+    "@veit/react-auth": "workspace:*",
     "@veit/ui": "workspace:*",
     "lucide-react-native": ">=1",
     "react": ">=19",
@@ -19,6 +21,8 @@
   },
   "devDependencies": {
     "@types/react": "^19.0.2",
+    "@veit/react-account": "workspace:*",
+    "@veit/react-auth": "workspace:*",
     "@veit/ui": "workspace:*",
     "lucide-react-native": "^1.94.0",
     "react": "19.3.0",

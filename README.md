@@ -17,6 +17,7 @@ Fertige Module für Node- und React-Projekte: Anmeldung, API-Keys, Dialoge, Form
 | `@veit/react-api-keys` | `VeitApiKeysPanel` für die Kontoseite: Keys mit Berechtigungen und Geltungsbereich anlegen, anzeigen, bearbeiten, sperren; auch ein Key pro Ressource und feste Rechte |
 | `@veit/react-web-push` | Mitteilungen in Browser und App (`VeitPushPanel`, `ensureVeitPush`), Service Worker für den Start ohne Netz (Vite-Plugin `veitServiceWorker`), Installation der Webseite (`VeitInstallHint`, `VeitInstallGuide`) |
 | `@veit/offline-store` | Gelesene oRPC-Antworten auf dem Gerät: `createOfflineLink` (erst Netz, sonst die Kopie), Speicher für Browser (IndexedDB) und App (SQLite), `createOfflineStatus` |
+| `@veit/offline-sync` | Offline bearbeiten: Warteschlange auf dem Gerät, reservierte IDs, Zusammenführen Feld für Feld, Konflikte; `./server` mit `saveChanges`, `savePatch`, `reserveIds` ([docs/offline.md](docs/offline.md)) |
 | `@veit/react-field-tags` | Tags anzeigen (`VeitTagBadges`), auswählen (`VeitTagPicker`) und als Baum bearbeiten (`VeitTagsEditor`) |
 | `@veit/react-photo` | `VeitPhoto`: Foto aufnehmen, auswählen, ansehen, ersetzen; `useVeitPhotoPick` ohne Vorschaubild; `uploadVeitPhoto` |
 | `@veit/react-live-sync` | `useVeitLiveSync`: neuere Revisionen von `@veit/live-sync` in Browser und App |

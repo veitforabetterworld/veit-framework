@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'de.veit'
+version = '0.1.0'
+
+android {
+  namespace "de.veit.brouter"
+  defaultConfig {
+    consumerProguardFiles "consumer-rules.pro"
+  }
+  // Profile und `lookups.dat` liegen damit in den Assets der App.
+  sourceSets.main.assets.srcDir "../assets/profiles"
+}
+
+dependencies {
+  implementation files("../assets/brouter-core.jar")
+}

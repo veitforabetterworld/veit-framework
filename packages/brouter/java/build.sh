@@ -21,6 +21,8 @@ JAR=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}" -name 'teavm-core-0.14.1.jar' | 
 unzip -p "$JAR" org/teavm/backend/wasm/wasm-gc-module-runtime.js > build/runtime.js
 cp "$SRC/LICENSE" "$OUT/LICENSE-brouter"
 for f in lookups.dat car-vario.brf trekking.brf hiking-mountain.brf; do cp "$SRC/misc/profiles2/$f" "$OUT/profiles/"; done
+# Zielgeschwindigkeit: mit den 90 km/h von BRouter dauern Autofahrten viel zu lange (README).
+sed -i 's/^\(assign vmax  *= \)90 /\1120/' "$OUT/profiles/car-vario.brf"
 # --liftoff-only: siehe src/node.ts
 node --liftoff-only without-eval.mjs build/runtime.js "$OUT/router.wasm" ../test-data "$OUT/profiles" "$OUT/wasm-runtime.js"
 ls -la "$OUT"

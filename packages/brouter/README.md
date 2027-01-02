@@ -4,7 +4,9 @@ Routing ohne Internet mit [BRouter](https://github.com/abrensch/brouter) (MIT). 
 
 - **Browser und Node:** `assets/router.wasm`, mit TeaVM aus dem Java-Quelltext übersetzt. Braucht WebAssembly GC
   (Chrome 119, Firefox 120, Safari 18.2) und in der Content-Security-Policy `'wasm-unsafe-eval'`, kein `'unsafe-eval'`.
-- **Android:** `assets/brouter-core.jar` mit demselben Einstieg (`de.veit.brouter.RouterCore`).
+- **Android:** `assets/brouter-core.jar` mit demselben Einstieg (`de.veit.brouter.RouterCore`), eingebunden als Expo-Modul
+  (`android/`). Die App ruft `createNativeRouter()` aus `@veit/brouter/native` auf; Expo findet das Modul, sobald `@veit/brouter`
+  in ihrer `package.json` steht.
 
 Die Kacheln (`E5_N45.rd5`, 5° × 5°) liest der Router stückweise über `open`, sie müssen nicht in den Speicher passen.
 Er rechnet synchron: im Browser und auf dem Server in einem Worker verwenden.

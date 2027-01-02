@@ -76,3 +76,13 @@ export function uiLanguageDisplayName(languageCode: string, displayLocale: strin
   }
   return languageCode;
 }
+
+/** Name eines Landes oder einer Währung („Deutschland“, „Euro“); wo `Intl` das nicht kann (Hermes), der Code. */
+export function intlDisplayName(type: 'region' | 'currency', code: string, uiLocale: string): string {
+  const key = code.trim().toUpperCase();
+  try {
+    return new Intl.DisplayNames([resolveIntlLocale(uiLocale)], { type }).of(key) ?? key;
+  } catch {
+    return key;
+  }
+}

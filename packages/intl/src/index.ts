@@ -5,6 +5,7 @@ export {
   intlLanguageKeyForDisplay,
   uiLanguageAutonym,
   foldLanguageSearchText,
+  intlDisplayName,
   uiLanguageDisplayName,
 } from './VeitLanguageDisplayName.js';
 export {

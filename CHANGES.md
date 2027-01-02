@@ -78,6 +78,7 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   Eingaben), `VeitRemoveButton` (Papierkorb mit Rückfrage), `useVeitPopupForm` (Entwurf mit „ungespeichert“),
   `VeitHandwritingField` (mehrzeiliges Feld, in das sich auch mit Stift schreiben lässt). `veitFiles.save` nimmt auch fertige
   Dateien (`Blob`).
+- `@veit/intl`: `intlDisplayName(art, code, sprache)` nennt Länder und Währungen beim Namen.
 - `@veit/app`: `MainHeader.useTools` stellt Symbole neben das Konto, z. B. eine Glocke mit der Zahl der ungelesenen
   Mitteilungen.
 - `@veit/react-charts` ist neu: `VeitTimeChart` (Linien, Stufen, Balken) und `VeitSankey`.

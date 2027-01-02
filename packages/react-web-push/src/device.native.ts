@@ -28,6 +28,8 @@ export const device: PushDevice = {
   },
   onOpen: (open) => {
     const handle = (response: Notifications.NotificationResponse | null) => {
+      // Knöpfe erledigt `background`.
+      if (response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       const url = response?.notification.request.content.data?.url;
       if (typeof url === 'string' && /^\/(?!\/)/.test(url)) open(url);
     };
@@ -38,6 +40,11 @@ export const device: PushDevice = {
     });
     const subscription = Notifications.addNotificationResponseReceivedListener(handle);
     return () => subscription.remove();
+  },
+  setActions: (actions) => {
+    for (const [category, buttons] of Object.entries(actions)) {
+      void Notifications.setNotificationCategoryAsync(category, buttons.map(({ id, label }) => ({ identifier: id, buttonTitle: label, options: { opensAppToForeground: false } })));
+    }
   },
   openSettings: () => void Linking.openSettings(),
 };

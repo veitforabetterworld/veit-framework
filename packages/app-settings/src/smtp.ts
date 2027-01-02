@@ -8,46 +8,21 @@ export type AppSmtpSettings = {
   user: string;
   password: string;
   from: string;
-  url?: string;
   tlsRejectUnauthorized?: boolean;
 };
 
-/** Setting keys of the SMTP fields. url and tlsRejectUnauthorized are read only when named. */
-export type SmtpSettingKeys = {
-  host: string;
-  port: string;
-  secure: string;
-  user: string;
-  password: string;
-  from: string;
-  url?: string;
-  tlsRejectUnauthorized?: string;
-};
-
-export const DEFAULT_SMTP_SETTING_KEYS: SmtpSettingKeys = {
+/** Setting keys of the SMTP fields. */
+export const SMTP_SETTING_KEYS = {
   host: 'smtp_host',
   port: 'smtp_port',
   secure: 'smtp_secure',
   user: 'smtp_user',
   password: 'smtp_password',
   from: 'smtp_from',
-};
-
-/** Plenivo's keys. */
-export const PLENIVO_SMTP_SETTING_KEYS: SmtpSettingKeys = {
-  host: 'smtp_host',
-  port: 'smtp_port',
-  secure: 'smtp_secure',
-  user: 'smtp_user',
-  password: 'smtp_pass',
-  from: 'mail_from',
-  url: 'smtp_url',
   tlsRejectUnauthorized: 'smtp_tls_reject_unauthorized',
-};
+} as const;
 
 export type SmtpFromSettingsOptions = {
-  /** Default DEFAULT_SMTP_SETTING_KEYS; partial keys are merged into it. */
-  keys?: Partial<SmtpSettingKeys>;
   /** Sender when none is stored, e.g. 'Plenivo <noreply@localhost>'. */
   defaultFrom?: string;
   /** Default 587. */
@@ -57,16 +32,15 @@ export type SmtpFromSettingsOptions = {
 const TRUE = new Set(['1', 'true', 'yes', 'on']);
 const FALSE = new Set(['0', 'false', 'no', 'off']);
 
-/** The SMTP settings from stored values, or null when neither host nor url is set. */
+/** The SMTP settings from stored values, or null when no host is set. */
 export function smtpSettingsFromValues(
   values: Readonly<Record<string, string | null | undefined>>,
   options: SmtpFromSettingsOptions = {},
 ): AppSmtpSettings | null {
-  const keys = { ...DEFAULT_SMTP_SETTING_KEYS, ...options.keys };
-  const read = (key: string | undefined) => (key ? (values[key] ?? '').trim() : '');
+  const keys = SMTP_SETTING_KEYS;
+  const read = (key: string) => (values[key] ?? '').trim();
   const host = read(keys.host);
-  const url = read(keys.url);
-  if (!host && !url) return null;
+  if (!host) return null;
   const port = Number(read(keys.port));
   const tls = read(keys.tlsRejectUnauthorized).toLowerCase();
   const settings: AppSmtpSettings = {
@@ -75,10 +49,9 @@ export function smtpSettingsFromValues(
     secure: TRUE.has(read(keys.secure).toLowerCase()),
     user: read(keys.user),
     // Passwords keep their spaces.
-    password: keys.password ? (values[keys.password] ?? '') : '',
+    password: values[keys.password] ?? '',
     from: read(keys.from) || (options.defaultFrom ?? ''),
   };
-  if (url) settings.url = url;
   if (FALSE.has(tls)) settings.tlsRejectUnauthorized = false;
   return settings;
 }
@@ -91,7 +64,5 @@ export function smtpSettingsFromAppSettings(
   settings: AppSettings,
   options: SmtpFromSettingsOptions = {},
 ): () => Promise<AppSmtpSettings | null> {
-  const keys = { ...DEFAULT_SMTP_SETTING_KEYS, ...options.keys };
-  const names = Object.values(keys).filter((k): k is string => typeof k === 'string' && k !== '');
-  return async () => smtpSettingsFromValues(await settings.getMany(names), options);
+  return async () => smtpSettingsFromValues(await settings.getMany(Object.values(SMTP_SETTING_KEYS)), options);
 }

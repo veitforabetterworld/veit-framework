@@ -54,6 +54,14 @@ describe('FCM', () => {
     assert.equal(msg.message.android.collapse_key, 'map-1');
   });
 
+  it('schickt Knöpfe und das Wegräumen nur als Daten, damit die App sie verarbeitet', () => {
+    const actions = [{ id: 'yes', label: 'Ja', post: '/api/a' }];
+    const { message } = fcmMessage('tok', { title: 'T', body: 'B', tag: 'n-1', category: 'rsvp', actions });
+    assert.equal('notification' in message, false);
+    assert.deepEqual(message.data, { tag: 'n-1', title: 'T', message: 'B', categoryId: 'rsvp', actions: JSON.stringify(actions) });
+    assert.deepEqual(fcmMessage('tok', { title: '', tag: 'n-1', close: true }).message.data, { tag: 'n-1', close: '1' });
+  });
+
   it('sendet an alle Tokens, nutzt das Zugriffstoken weiter und meldet ungültige Tokens', async () => {
     const google = fakeGoogle((token) =>
       token === 'gone'

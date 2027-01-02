@@ -28,7 +28,10 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   zentralen Konto; diese Abschnitte ziehen mit seiner Umstellung nach veit-konto.
 - `@veit/react-app-settings`: `createRestAppSettingsClient(baseUrl)`, `VeitSettingsGroups({ client, groups, values,
   onSaved })`, `VeitSmtpSettingsSection`/`veitSmtpSettingsGroup` → `veitMailSettingsGroup(locale, client)`. Weg sind
-  eigene Schlüssel für den Mailversand (Plenivo benennt seine per Migration auf `smtp_*` um) und Text-Objekte.
+  eigene Schlüssel für den Mailversand (Plenivo benennt seine per Migration auf `smtp_*` um) und Text-Objekte. Die Gruppe
+  E-Mail-Versand hat neu den Schalter „Zertifikat prüfen“.
+- `@veit/app-settings/smtp`: `DEFAULT_SMTP_SETTING_KEYS` → `SMTP_SETTING_KEYS`, jetzt mit `smtp_tls_reject_unauthorized`.
+  `PLENIVO_SMTP_SETTING_KEYS`, die Option `keys` und die Verbindungs-URL (`smtp_url`, auch in `@veit/auth-server/smtp`) sind weg.
 - `@veit/react-admin`: `VeitAdminLayout` → `VeitAdminArea({ tabs, value, onChange, onHome })` ohne Router,
   `VeitAdminUsersPage` → `VeitAdminUsers({ client, details })` (Liste mit Suche statt Tabelle), `VeitAdminSettingsPage` →
   `VeitAdminSettings`. Fehlertexte kommen aus `@veit/react-auth`.
@@ -67,6 +70,12 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
 - `@veit/react-web-push`: ein Weg für Browser und App. `VeitWebPushSection` → `VeitPushPanel`, `ensureVeitWebPush` →
   `ensureVeitPush` (liefert den Hinderungsgrund oder `null`), `useVeitWebPushOpen` → `useVeitPushOpen`,
   `createRestWebPushClient` → `createRestPushClient(baseUrl)`, neu `stopVeitPush` fürs Abmelden.
+- `@veit/web-push`: Mitteilungen mit Knöpfen (`category`, `actions: [{ id, label, post }]`) und Wegräumen auf allen Geräten
+  (`{ tag, close: true }`). `vapid` und `fcm` dürfen Funktionen mit Promise sein, wenn die Zugangsdaten in den Einstellungen
+  liegen; `configured()` liefert ein Promise, `publicKey()` ist weg (steht in `status()`).
+- `@veit/react-web-push`: `renewVeitPush(client)` erneuert die Anmeldung beim Start, auch nach einem neuen Serverschlüssel.
+  Knöpfe in der App: `useVeitPushOpen(open, { rsvp: [{ id, label }] })` und `import '@veit/react-web-push/background'`
+  (braucht `expo-task-manager`).
 - `@veit/react-controls`, `@veit/react-dialog`, `@veit/react-dnd` entfallen. Sortierlisten und Boards → `VeitSortableList`
   (Gruppen über `depth`), `useVeitCanvasGestures` → `VeitCanvas`. Wischen und langes Drücken als eigene Hooks sind weg.
 - `@veit/react-chat`: Texte und Sprache kommen aus der Umgebung. `VeitChatComposer` immer mit `value` und `onChangeText`,
@@ -87,7 +96,10 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   `useMapLayer`, `useMapEvent` und `VeitDrawPreview` → `content`.
 - Skripte für CSS, TWA und die alten Popups sind weg: `no-custom-css`, `check-theme-colors`, `check-theme-logic`,
   `check-popups`, `check-react-singleton`, `sync-twa-theme`, `sync-android-web-manifest`.
-- `@veit/react-auth-group`, `@veit/react-address` entfallen; nur Plenivo nutzt sie und übernimmt sie bei der Umstellung.
+- `@veit/react-auth-group` geht in `@veit/react-groups` auf: `VeitAuthGroupEditor` → `VeitAudience` (alle, Admins oder
+  ausgewählte Personen), `VeitPersonPickerDialog` → `VeitPersonPicker`, `VeitPersonRefRowList` → `VeitPersonList`.
+- `@veit/react-address`: nur noch `VeitAddressFields({ value, onChange, disabled, withExtra })`; Typen und Umrechnung kommen
+  aus `@veit/address`.
 - Der Einstieg einer App importiert als Erstes `@veit/app`.
 - `./express` von `@veit/api-keys`, `@veit/app-settings` und `@veit/web-push` ist weg. Nachher: `./fastify`.
 - `registerFastifyAppSettings`: nur noch `{prefix}`, nicht mehr zusätzlich `{prefix}/`.

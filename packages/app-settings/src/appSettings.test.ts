@@ -5,7 +5,7 @@ import type { SmtpSettings } from '@veit/auth-server/smtp';
 import { createSecretBox } from '@veit/secret-box';
 import { registerFastifyAppSettings } from './fastify.js';
 import { createAppSettings, type SqlQuery } from './index.js';
-import { PLENIVO_SMTP_SETTING_KEYS, smtpSettingsFromAppSettings, smtpSettingsFromValues } from './smtp.js';
+import { smtpSettingsFromAppSettings, smtpSettingsFromValues } from './smtp.js';
 
 /** A key/value table behind the SQL that createAppSettings sends. */
 function fakeTable(initial: Record<string, string> = {}) {
@@ -95,7 +95,7 @@ describe('createAppSettings', () => {
 });
 
 describe('smtp mapping', () => {
-  it('maps the default keys', async () => {
+  it('reads the stored values', async () => {
     const db = fakeTable({ smtp_host: ' mail.example.org ', smtp_port: '465', smtp_secure: '1', smtp_user: 'u', smtp_from: 'App <a@b>' });
     const settings = createAppSettings({ query: db.query, secretBox: box, secretKeys: ['smtp_password'] });
     await settings.set('smtp_password', 'pw');
@@ -104,16 +104,15 @@ describe('smtp mapping', () => {
     assert.equal(await smtpSettingsFromAppSettings(createAppSettings({ query: fakeTable().query }))(), null);
   });
 
-  it("maps Plenivo's keys with url, TLS flag and default sender", () => {
-    const values = { smtp_url: 'smtp://u:p@host:587', smtp_tls_reject_unauthorized: '0', smtp_pass: 'p', smtp_port: 'x' };
-    assert.deepEqual(smtpSettingsFromValues(values, { keys: PLENIVO_SMTP_SETTING_KEYS, defaultFrom: 'Plenivo <noreply@localhost>' }), {
-      host: '',
+  it('reads the certificate switch and fills in the default sender', () => {
+    const values = { smtp_host: 'host', smtp_tls_reject_unauthorized: '0', smtp_password: 'p', smtp_port: 'x' };
+    assert.deepEqual(smtpSettingsFromValues(values, { defaultFrom: 'Plenivo <noreply@localhost>' }), {
+      host: 'host',
       port: 587,
       secure: false,
       user: '',
       password: 'p',
       from: 'Plenivo <noreply@localhost>',
-      url: 'smtp://u:p@host:587',
       tlsRejectUnauthorized: false,
     });
   });

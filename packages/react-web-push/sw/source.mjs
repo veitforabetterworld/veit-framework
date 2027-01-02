@@ -125,6 +125,13 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { title: event.data ? event.data.text() : '' };
   }
+  if (data.close) {
+    event.waitUntil(
+      self.registration.getNotifications({ tag: data.tag }).then((shown) => shown.forEach((notification) => notification.close())),
+    );
+    return;
+  }
+  const actions = Array.isArray(data.actions) ? data.actions : [];
   const title = data.title || self.location.hostname;
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -135,13 +142,20 @@ self.addEventListener('push', (event) => {
       renotify: Boolean(data.tag),
       requireInteraction: Boolean(data.requireInteraction),
       timestamp: typeof data.timestamp === 'number' ? data.timestamp : Date.now(),
-      data: { ...(data.data || {}), url: data.url || '/' },
+      actions: actions.map(({ id, label }) => ({ action: id, title: label })),
+      data: { ...(data.data || {}), url: data.url || '/', actions },
     }),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const chosen = event.action && (event.notification.data.actions || []).find((action) => action.id === event.action);
+  if (chosen) {
+    const path = new URL(chosen.post, self.location.origin);
+    if (path.origin === self.location.origin) event.waitUntil(fetch(path.href, { method: 'POST' }));
+    return;
+  }
   const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil(
     (async () => {

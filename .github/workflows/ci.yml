@@ -85,6 +85,7 @@ jobs:
         run: |
           cat > pnpm-workspace.yaml <<'EOF'
           packages:
+            - packages/address
             - packages/app
             - packages/app-icons
             - packages/field-tags
@@ -96,6 +97,7 @@ jobs:
             - packages/region-data
             - packages/ui
             - packages/react-account
+            - packages/react-address
             - packages/react-admin
             - packages/react-api-keys
             - packages/react-app-settings
@@ -113,7 +115,7 @@ jobs:
           EOF
           echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags --filter @veit/brouter --filter @veit/region-data run build
+          pnpm --filter @veit/address --filter @veit/intl --filter @veit/groups --filter @veit/field-tags --filter @veit/brouter --filter @veit/region-data run build
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
       - name: Tests

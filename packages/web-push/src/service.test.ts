@@ -81,7 +81,7 @@ describe('web push', () => {
     const store = createMemoryWebPushStore();
     const service = new WebPushService({ store, vapid: () => null });
     await store.upsert('1', sub(1), null);
-    assert.equal(service.configured(), false);
+    assert.equal(await service.configured(), false);
     assert.deepEqual(await service.sendToUser('1', { title: 'x' }), { sent: 0, failed: 0, removed: 0 });
   });
 });

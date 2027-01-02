@@ -16,7 +16,7 @@ export type FastifyWebPushOptions = {
   /** Signed-in user of the request (e.g. getAuthUser from '@veit/auth-server/fastify'), or null. */
   userId: (req: FastifyRequest) => UserId | null;
   /** The test notification (texts in the user's language are the host's job). */
-  testPayload: (req: FastifyRequest) => WebPushPayload;
+  testPayload: (req: FastifyRequest) => WebPushPayload | Promise<WebPushPayload>;
 };
 
 export function registerFastifyWebPush(app: FastifyInstance, options: FastifyWebPushOptions): void {
@@ -67,9 +67,9 @@ export function registerFastifyWebPush(app: FastifyInstance, options: FastifyWeb
   }));
 
   app.post(`${prefix}/me/push/test`, withUser(async (userId, req) => {
-    if (!service.configured()) throw new WebPushError('web_push.not_configured', 503);
+    if (!(await service.configured())) throw new WebPushError('web_push.not_configured', 503);
     const endpoint = field(req, 'endpoint');
-    const result = await service.sendToUser(userId, options.testPayload(req), {
+    const result = await service.sendToUser(userId, await options.testPayload(req), {
       endpoint: typeof endpoint === 'string' ? endpoint : undefined,
       ignoreDisabled: true,
       urgency: 'high',

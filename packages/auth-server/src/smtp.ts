@@ -9,20 +9,17 @@ export type SmtpSettings = {
   password: string;
   /** Sender, e.g. 'Hochwasserdienst <noreply@example.org>'. */
   from: string;
-  /** Connection URL (smtp://user:pass@host:587); replaces host, port, secure, user and password when set. */
-  url?: string;
   /** false accepts self-signed server certificates. Default true. */
   tlsRejectUnauthorized?: boolean;
 };
 
-/** Whether the settings are enough to send: a server (host or url) and a sender. */
+/** Whether the settings are enough to send: a server and a sender. */
 export function smtpConfigured(s: SmtpSettings | null | undefined): s is SmtpSettings {
-  return Boolean(s && (s.url || s.host) && s.from);
+  return Boolean(s && s.host && s.from);
 }
 
 /** A nodemailer transport for the settings. */
 export function createSmtpTransport(s: SmtpSettings): Transporter {
-  if (s.url) return nodemailer.createTransport(s.url);
   return nodemailer.createTransport({
     host: s.host,
     port: s.port,

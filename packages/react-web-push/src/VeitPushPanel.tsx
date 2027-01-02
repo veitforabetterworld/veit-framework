@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import type { VeitPushClient, VeitPushStatus } from './client.js';
 import { device } from './device';
 import type { VeitPushObstacle } from './device.types.js';
-import { ensureVeitPush, stopVeitPush } from './push.js';
+import { ensureVeitPush, renewVeitPush, stopVeitPush } from './push.js';
 import { pushTexts, veitPushObstacleText } from './texts.js';
 
 type State = { status: VeitPushStatus; endpoint: string | null; obstacle: VeitPushObstacle | null };
@@ -20,10 +20,8 @@ export function VeitPushPanel({ client }: { client: VeitPushClient }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const subscription = await device.current().catch(() => null);
-    // Der Server kann die Anmeldung verloren haben (anderes Konto, neues Token): still erneuern.
-    if (subscription) await client.subscribe(subscription).catch(() => undefined);
-    const status = await client.status();
+    await renewVeitPush(client);
+    const [status, subscription] = await Promise.all([client.status(), device.current().catch(() => null)]);
     setState({ status, endpoint: subscription?.endpoint ?? null, obstacle: await device.obstacle(status) });
   }, [client]);
   const run = useCallback(

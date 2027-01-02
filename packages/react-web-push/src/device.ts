@@ -4,6 +4,15 @@ import { isIos, isStandalone, registerVeitServiceWorker, VEIT_WEB_PUSH_OPEN_MESS
 
 const toWire = (subscription: PushSubscription): VeitPushSubscription => ({ endpoint: subscription.endpoint, keys: subscription.toJSON().keys });
 
+async function renewed(registration: ServiceWorkerRegistration, publicKey: string): Promise<PushSubscription> {
+  const key = serverKey(publicKey);
+  const existing = await registration.pushManager.getSubscription();
+  if (existing && sameKey(existing.options.applicationServerKey, key)) return existing;
+  // Eine Anmeldung mit anderem Serverschlüssel bekommt unsere Mitteilungen nicht.
+  await existing?.unsubscribe();
+  return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+}
+
 async function current(): Promise<PushSubscription | null> {
   const registration = await registerVeitServiceWorker();
   return registration && 'pushManager' in registration ? registration.pushManager.getSubscription() : null;
@@ -27,9 +36,11 @@ export const device: PushDevice = {
     if (!status.public_key) return 'not-configured';
     return Notification.permission === 'denied' ? 'denied' : null;
   },
-  current: async () => {
+  current: async (status) => {
     const subscription = await current();
-    return subscription && toWire(subscription);
+    if (!subscription) return null;
+    const registration = status?.public_key && Notification.permission === 'granted' ? await registerVeitServiceWorker() : null;
+    return toWire(registration ? await renewed(registration, status!.public_key!) : subscription);
   },
   subscribe: async (status) => {
     // Zuerst die Erlaubnis, solange das Tippen noch als Aktion der Person gilt.
@@ -37,12 +48,7 @@ export const device: PushDevice = {
     const registration = await registerVeitServiceWorker();
     if (!registration || !status.public_key) throw new Error('no service worker');
     await navigator.serviceWorker.ready;
-    const key = serverKey(status.public_key);
-    const existing = await registration.pushManager.getSubscription();
-    if (existing && sameKey(existing.options.applicationServerKey, key)) return toWire(existing);
-    // Eine Anmeldung mit anderem Serverschlüssel bekommt unsere Mitteilungen nicht.
-    await existing?.unsubscribe();
-    return toWire(await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+    return toWire(await renewed(registration, status.public_key));
   },
   unsubscribe: async () => {
     await (await current())?.unsubscribe();

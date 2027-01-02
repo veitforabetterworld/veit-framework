@@ -66,8 +66,17 @@ export function fcmAssertion(account: FcmServiceAccount, nowSec: number): string
   return `${header}.${claims}.${b64url(signature)}`;
 }
 
+type FcmMessage = {
+  message: {
+    token: string;
+    notification?: { title: string; body?: string };
+    data?: Record<string, string>;
+    android: { priority: string; ttl: string; collapse_key?: string; notification?: { tag?: string } };
+  };
+};
+
 /** FCM-Nachricht aus der Web-Push-Nutzlast. `data` nimmt nur Strings, darum werden Werte umgewandelt. */
-export function fcmMessage(token: string, payload: WebPushPayload, options: Pick<WebPushSendOptions, 'ttl' | 'urgency'> = {}) {
+export function fcmMessage(token: string, payload: WebPushPayload, options: Pick<WebPushSendOptions, 'ttl' | 'urgency'> = {}): FcmMessage {
   const data: Record<string, string> = {};
   for (const [key, value] of Object.entries(payload.data ?? {})) {
     if (value != null) data[key] = typeof value === 'string' ? value : JSON.stringify(value);
@@ -75,17 +84,24 @@ export function fcmMessage(token: string, payload: WebPushPayload, options: Pick
   if (payload.url) data.url = payload.url;
   if (payload.tag) data.tag = payload.tag;
   if (payload.timestamp != null) data.timestamp = String(payload.timestamp);
+  const android = { priority: options.urgency === 'high' ? 'HIGH' : 'NORMAL', ttl: `${options.ttl ?? 24 * 3600}s`, ...(payload.tag ? { collapse_key: payload.tag } : {}) };
+  // Mit Knöpfen oder zum Wegräumen nur Daten: Sonst zeigt Android die Mitteilung selbst an, ohne die App zu fragen.
+  if (payload.close) return { message: { token, data: { ...data, close: '1' }, android } };
+  if (payload.actions?.length) {
+    return {
+      message: {
+        token,
+        data: { ...data, title: payload.title, message: payload.body ?? '', actions: JSON.stringify(payload.actions), ...(payload.category ? { categoryId: payload.category } : {}) },
+        android,
+      },
+    };
+  }
   return {
     message: {
       token,
       notification: { title: payload.title, ...(payload.body ? { body: payload.body } : {}) },
       ...(Object.keys(data).length ? { data } : {}),
-      android: {
-        priority: options.urgency === 'high' ? 'HIGH' : 'NORMAL',
-        ttl: `${options.ttl ?? 24 * 3600}s`,
-        ...(payload.tag ? { collapse_key: payload.tag } : {}),
-        notification: { ...(payload.tag ? { tag: payload.tag } : {}) },
-      },
+      android: { ...android, notification: payload.tag ? { tag: payload.tag } : {} },
     },
   };
 }

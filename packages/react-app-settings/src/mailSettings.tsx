@@ -20,6 +20,7 @@ export function veitMailSettingsGroup(locale: string, client: Pick<VeitAppSettin
       { key: 'smtp_user', label: texts.user, kind: 'text' },
       { key: 'smtp_password', label: texts.password, kind: 'secret' },
       { key: 'smtp_from', label: texts.from, hint: texts.fromHint, kind: 'text' },
+      { key: 'smtp_tls_reject_unauthorized', label: texts.verifyCertificate, hint: texts.verifyCertificateHint, kind: 'toggle', defaultOn: true },
     ],
     summary: (values) => {
       const host = veitSettingText(values, 'smtp_host');

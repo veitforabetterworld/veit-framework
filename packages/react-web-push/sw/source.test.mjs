@@ -127,3 +127,44 @@ describe('service worker with app shell', () => {
     assert.equal(await sw.get('/api/files/3?embed=x'), null);
   });
 });
+
+describe('push', () => {
+  const load = () => {
+    const handlers = {};
+    const shown = [];
+    const closed = [];
+    const posts = [];
+    const self = {
+      addEventListener: (type, handler) => (handlers[type] = handler),
+      location: { origin: ORIGIN, hostname: 'app.example' },
+      registration: {
+        showNotification: async (title, options) => void shown.push({ title, ...options }),
+        getNotifications: async ({ tag }) => [{ close: () => closed.push(tag) }],
+      },
+    };
+    vm.runInNewContext(serviceWorkerSource({ api: '/api', icon: '/i.png', badge: '/i.png' }), { self, URL, Promise, fetch: async (url, init) => void posts.push([init.method, url]) });
+    const run = async (type, event) => {
+      let work;
+      handlers[type]({ ...event, waitUntil: (promise) => (work = promise) });
+      await work;
+    };
+    return { shown, closed, posts, push: (data) => run('push', { data: { json: () => data } }), click: (event) => run('notificationclick', event) };
+  };
+
+  it('zeigt Knöpfe und ruft beim Drücken ihre Adresse auf, nie eine fremde', async () => {
+    const sw = load();
+    await sw.push({ title: 'T', actions: [{ id: 'yes', label: 'Ja', post: '/api/a' }, { id: 'evil', label: 'X', post: 'https://evil.example/a' }] });
+    assert.deepEqual({ ...sw.shown[0].actions[0] }, { action: 'yes', title: 'Ja' });
+    const notification = { close: () => undefined, data: sw.shown[0].data };
+    await sw.click({ action: 'yes', notification });
+    await sw.click({ action: 'evil', notification });
+    assert.deepEqual(sw.posts, [['POST', `${ORIGIN}/api/a`]]);
+  });
+
+  it('räumt eine Mitteilung weg', async () => {
+    const sw = load();
+    await sw.push({ tag: 'n-1', close: true });
+    assert.deepEqual(sw.closed, ['n-1']);
+    assert.equal(sw.shown.length, 0);
+  });
+});

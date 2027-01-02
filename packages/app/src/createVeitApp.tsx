@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { VeitSignedIn, VeitSignInScreen } from '@veit/react-auth';
-import { useVeitTheme, VeitLoading, VeitPageActive, VeitUiProvider, type VeitBrand } from '@veit/ui';
+import { useVeitTheme, VeitLoading, VeitPageActive, VeitUiProvider, type VeitBrand, type VeitErrorText } from '@veit/ui';
 import { Suspense, useEffect, useMemo, type ComponentType, type ReactNode } from 'react';
 import { veitEnv } from './env';
 import { container, linkingFor, navigationReady, NOT_FOUND, veitNavigate } from './navigation.js';
@@ -23,6 +23,8 @@ export type VeitAppOptions = {
   /** Von `createVeitI18n`. */
   i18n: { I18nProvider: Provider; useI18n: () => { locale: string } };
   pages: VeitPages;
+  /** Lesbarer Satz zu einem Fehler: Popups zeigen Fehler ihrer Aktionen damit selbst. */
+  errorText?: VeitErrorText;
   /** Inhalt der Anmeldeseite `/anmelden` (`deniedPath` von `@veit/oidc-client`). */
   SignIn?: { logo?: ReactNode; useDescription?: () => string; footer?: ReactNode };
   /** Inhalt von `VeitMainHeader`. */
@@ -35,7 +37,7 @@ const SIGN_IN = '/anmelden';
 const Stack = createNativeStackNavigator<Record<string, Record<string, string | undefined> | undefined>>();
 
 /** Die ganze App aus ihren Seiten. Browser und Android nehmen dieselbe. */
-export function createVeitApp({ name, brand, loading, AuthProvider, i18n, pages, SignIn = {}, MainHeader = {}, Background }: VeitAppOptions): ComponentType {
+export function createVeitApp({ name, brand, loading, AuthProvider, i18n, pages, errorText, SignIn = {}, MainHeader = {}, Background }: VeitAppOptions): ComponentType {
   const { I18nProvider, useI18n } = i18n;
   const mainHeader = { ...MainHeader, name };
 
@@ -90,7 +92,7 @@ export function createVeitApp({ name, brand, loading, AuthProvider, i18n, pages,
   function Ui() {
     const { locale } = useI18n();
     return (
-      <VeitUiProvider brand={brand} locale={locale} loading={loading}>
+      <VeitUiProvider brand={brand} locale={locale} loading={loading} errorText={errorText}>
         <OfflineNotice>
           <MainHeaderContext.Provider value={mainHeader}>
             <Pages />

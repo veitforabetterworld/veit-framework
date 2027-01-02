@@ -1,4 +1,4 @@
-export { VeitUiProvider, useVeitSchemeChoice, useVeitTexts, useVeitTheme, useVeitUiLocale, type VeitTheme, type VeitUiProviderProps } from './core/VeitUiProvider.js';
+export { VeitUiProvider, useVeitSchemeChoice, useVeitTexts, useVeitTheme, useVeitUiLocale, type VeitErrorText, type VeitTheme, type VeitUiProviderProps } from './core/VeitUiProvider.js';
 export { SPACE, TARGET, withAlpha, type VeitBrand, type VeitColors, type VeitScheme, type VeitSchemeChoice } from './core/theme.js';
 export type { VeitUiTexts } from './core/texts.js';
 export { VeitLink, VeitText, type VeitTextProps, type VeitTextTone } from './core/VeitText.js';

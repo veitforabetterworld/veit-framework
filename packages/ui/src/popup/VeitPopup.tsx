@@ -5,7 +5,7 @@ import { VeitAlert } from '../controls/VeitContent.js';
 import { VeitButton, VeitIconButton } from '../controls/VeitButton.js';
 import { VeitField } from '../controls/VeitField.js';
 import { VeitText } from '../core/VeitText.js';
-import { useVeitTexts } from '../core/VeitUiProvider.js';
+import { useErrorText, useVeitTexts } from '../core/VeitUiProvider.js';
 import { confirmInputMatches, type VeitConfirmInput } from './confirmInput.js';
 import { PopupShell, useVeitPopup, useVeitPopupDirty, type PopupShellProps } from './PopupShell.js';
 
@@ -24,17 +24,33 @@ export type VeitConfirmProps = {
   input?: VeitConfirmInput;
 };
 
+type SetFailure = (failure: { cause: unknown } | null) => void;
+
+/** Was eine Aktion des Popups geworfen hat, als Satz; beim nächsten Öffnen weg. */
+function useFailure(open: boolean): [string | null, SetFailure] {
+  const errorText = useErrorText();
+  const [failure, setFailure] = useState<{ cause: unknown } | null>(null);
+  const [shown, setShown] = useState(open);
+  if (shown !== open) {
+    setShown(open);
+    setFailure(null);
+  }
+  return [failure && errorText ? errorText(failure.cause) : null, setFailure];
+}
+
 /** Rückfrage mit „Abbrechen“ und einer Aktion, auf Wunsch mit Eingabe. */
 export function VeitConfirm({ open, onClose, title, message, ...rest }: VeitConfirmProps) {
   const [busy, setBusy] = useState(false);
   const [value, setValue] = useState(rest.input?.initialValue ?? '');
+  const [failure, setFailure] = useFailure(open);
   const [shown, setShown] = useState(open);
   if (shown !== open) {
     setShown(open);
     setValue(rest.input?.initialValue ?? '');
   }
   return (
-    <PopupShell open={open} onClose={onClose} title={title} busy={busy} footer={<ConfirmActions {...rest} value={value} busy={busy} setBusy={setBusy} />}>
+    <PopupShell open={open} onClose={onClose} title={title} busy={busy} footer={<ConfirmActions {...rest} value={value} busy={busy} setBusy={setBusy} setFailure={setFailure} />}>
+      {failure ? <VeitAlert>{failure}</VeitAlert> : null}
       {message ? <VeitText tone="muted">{message}</VeitText> : null}
       {rest.input ? (
         <VeitField label={rest.input.label ?? title} labelHidden={!rest.input.label} placeholder={rest.input.placeholder} value={value} onChangeText={setValue} autoFocus autoCapitalize={rest.input.expected != null ? 'none' : undefined} autoCorrect={rest.input.expected == null} />
@@ -43,16 +59,17 @@ export function VeitConfirm({ open, onClose, title, message, ...rest }: VeitConf
   );
 }
 
-function ConfirmActions({ confirmLabel, cancelLabel, onConfirm, destructive, input, value, busy, setBusy }: Omit<VeitConfirmProps, 'open' | 'onClose' | 'title' | 'message'> & { value: string; busy: boolean; setBusy: (busy: boolean) => void }) {
+function ConfirmActions({ confirmLabel, cancelLabel, onConfirm, destructive, input, value, busy, setBusy, setFailure }: Omit<VeitConfirmProps, 'open' | 'onClose' | 'title' | 'message'> & { value: string; busy: boolean; setBusy: (busy: boolean) => void; setFailure: SetFailure }) {
   const texts = useVeitTexts();
   const { dismiss, finish } = useVeitPopup();
   const run = async () => {
     setBusy(true);
+    setFailure(null);
     try {
       await onConfirm(value.trim());
       finish();
-    } catch {
-      // Den Fehler zeigt die App; die Frage bleibt offen.
+    } catch (cause) {
+      setFailure({ cause });
     } finally {
       setBusy(false);
     }
@@ -70,7 +87,7 @@ export type VeitPopupSave = {
   /** Standard „Speichern“. */
   label?: string;
   disabled?: boolean;
-  /** Das Popup schließt nach Erfolg selbst; ein Fehler (`throw`) hält es offen. */
+  /** Das Popup schließt nach Erfolg selbst; ein Fehler (`throw`) hält es offen und steht mit `errorText` der App unter dem Titel. */
   onSave: () => unknown;
 };
 export type VeitPopupRemove = {
@@ -95,20 +112,22 @@ export type VeitPopupProps = Omit<PopupShellProps, 'footer' | 'askUnsaved'> & {
 export function VeitPopup({ error, dirty, save, remove, actions, busy = false, subheader, children, ...shell }: VeitPopupProps) {
   const texts = useVeitTexts();
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useFailure(shell.open);
   const locked = busy || saving;
+  const message = failure ?? error;
   return (
     <PopupShell
       {...shell}
       busy={locked}
       subheader={
-        error || subheader ? (
+        message || subheader ? (
           <>
-            {error ? <VeitAlert>{error}</VeitAlert> : null}
+            {message ? <VeitAlert>{message}</VeitAlert> : null}
             {subheader}
           </>
         ) : undefined
       }
-      footer={save || remove || actions ? <PopupActions {...{ dirty, save, remove, actions }} busy={locked} saving={saving} setSaving={setSaving} /> : undefined}
+      footer={save || remove || actions ? <PopupActions {...{ dirty, save, remove, actions }} busy={locked} saving={saving} setSaving={setSaving} setFailure={setFailure} /> : undefined}
       askUnsaved={({ open, keep, discard }) => (
         <VeitConfirm open={open} onClose={keep} title={texts.unsavedTitle} message={texts.unsavedMessage} cancelLabel={texts.unsavedKeep} confirmLabel={texts.unsavedDiscard} destructive onConfirm={discard} />
       )}
@@ -124,17 +143,18 @@ function PopupDirty({ dirty }: { dirty: boolean }) {
   return null;
 }
 
-function PopupActions({ dirty, save, remove, actions, busy, saving, setSaving }: Pick<VeitPopupProps, 'dirty' | 'save' | 'remove' | 'actions'> & { busy: boolean; saving: boolean; setSaving: (saving: boolean) => void }) {
+function PopupActions({ dirty, save, remove, actions, busy, saving, setSaving, setFailure }: Pick<VeitPopupProps, 'dirty' | 'save' | 'remove' | 'actions'> & { busy: boolean; saving: boolean; setSaving: (saving: boolean) => void; setFailure: SetFailure }) {
   const texts = useVeitTexts();
   const { dismiss, finish } = useVeitPopup();
   const [asking, setAsking] = useState(false);
   const run = async (action: () => unknown) => {
     setSaving(true);
+    setFailure(null);
     try {
       await action();
       finish();
-    } catch {
-      // Den Fehler zeigt die App; das Popup bleibt offen.
+    } catch (cause) {
+      setFailure({ cause });
     } finally {
       setSaving(false);
     }

@@ -92,6 +92,7 @@ jobs:
             - packages/intl
             - packages/map
             - packages/offline-store
+            - packages/offline-sync
             - packages/brouter
             - packages/region-data
             - packages/ui
@@ -113,7 +114,7 @@ jobs:
           EOF
           echo '{ "name": "veit-framework-ci", "private": true }' > package.json
           pnpm install --no-frozen-lockfile
-          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags --filter @veit/brouter --filter @veit/region-data run build
+          pnpm --filter @veit/intl --filter @veit/groups --filter @veit/field-tags --filter @veit/offline-sync --filter @veit/brouter --filter @veit/region-data run build
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
       - name: Tests

@@ -24,9 +24,32 @@ export async function keepVeitFile(url: string): Promise<void> {
   if (response.status === 200) await cache.put(url, response);
 }
 
-/** Removes the files kept by the service worker (`keep` of the Vite plugin), on sign-out. */
+const UNSENT = 'veit-unsent';
+
+/**
+ * Keeps a file made on this device under the address it will have on the server: to show it right away and, until
+ * `dropVeitUnsentFile`, to send it. The copy to send is not subject to the limit of the service worker.
+ */
+export async function keepVeitUnsentFile(url: string, blob: Blob): Promise<void> {
+  const put = async (name: string) => (await caches.open(name)).put(url, new Response(blob, { headers: { 'content-type': blob.type } }));
+  await put(UNSENT);
+  await put('veit-files');
+}
+
+/** A file kept with `keepVeitUnsentFile`; null if the device has none. */
+export async function readVeitUnsentFile(url: string): Promise<Blob | null> {
+  const kept = await (await caches.open(UNSENT)).match(url);
+  return kept ? kept.blob() : null;
+}
+
+/** The server has it. */
+export async function dropVeitUnsentFile(url: string): Promise<void> {
+  await (await caches.open(UNSENT)).delete(url);
+}
+
+/** Removes the files kept on this device, unsent ones too, on sign-out. */
 export async function clearVeitKeptFiles(): Promise<void> {
-  if (typeof caches !== 'undefined') await caches.delete('veit-files').catch(() => false);
+  if (typeof caches !== 'undefined') await Promise.all(['veit-files', UNSENT].map((name) => caches.delete(name).catch(() => false)));
 }
 
 /**

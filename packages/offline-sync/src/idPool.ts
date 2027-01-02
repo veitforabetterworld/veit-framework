@@ -12,6 +12,9 @@ export type IdPool<Kind extends string> = {
   refill(): Promise<void>;
 };
 
+/** What a server hands out at once at most. */
+const PER_REQUEST = 1000;
+
 export function createIdPool<Kind extends string>({ store, lock, name, sizes, reserve }: {
   store: () => SyncStore;
   lock: SyncLock;
@@ -26,9 +29,17 @@ export function createIdPool<Kind extends string>({ store, lock, name, sizes, re
   const read = async () => JSON.parse((await store().get(KEY)) ?? '{}') as Pool;
   const locked = <T>(action: () => Promise<T>) => lock(`${name()}/${KEY}`, action);
   const fill = async (pool: Pool, counts: Partial<Record<Kind, number>>) => {
-    const fresh = await reserve(counts);
-    for (const kind of Object.keys(fresh) as Kind[]) pool[kind] = [...(pool[kind] ?? []), ...fresh[kind]!];
-    await store().set(KEY, JSON.stringify(pool));
+    const kinds = Object.keys(counts) as Kind[];
+    // A big import needs more than one request may ask for.
+    for (let open = { ...counts }; kinds.some((kind) => open[kind]! > 0); ) {
+      const part = Object.fromEntries(kinds.filter((kind) => open[kind]! > 0).map((kind) => [kind, Math.min(open[kind]!, PER_REQUEST)])) as Partial<Record<Kind, number>>;
+      const fresh = await reserve(part);
+      for (const kind of Object.keys(part) as Kind[]) {
+        pool[kind] = [...(pool[kind] ?? []), ...(fresh[kind] ?? [])];
+        open = { ...open, [kind]: open[kind]! - part[kind]! };
+      }
+      await store().set(KEY, JSON.stringify(pool));
+    }
   };
   return {
     take: (kind, count = 1) =>

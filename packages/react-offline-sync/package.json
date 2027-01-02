@@ -1,0 +1,34 @@
+{
+  "name": "@veit/react-offline-sync",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offene Änderungen anzeigen, Konflikte entscheiden, im Hintergrund senden.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "peerDependencies": {
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": ">=1",
+    "react": ">=19",
+    "react-native": ">=0.88"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.2",
+    "@veit/ui": "workspace:*",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "typescript": "^5.7.2"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@veit/offline-sync": "workspace:*"
+  }
+}

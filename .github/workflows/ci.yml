@@ -103,6 +103,7 @@ jobs:
             - packages/react-auth
             - packages/react-chat
             - packages/react-field-tags
+            - packages/react-offline-sync
             - packages/react-groups
             - packages/react-i18n
             - packages/react-live-sync

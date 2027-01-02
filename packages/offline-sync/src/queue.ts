@@ -73,6 +73,8 @@ export type SyncQueue<Kind extends string> = {
   /** Entries of a scope as last read, for rendering (`useSyncExternalStore`). */
   peek(scope: string): readonly SyncEntry<Kind>[];
   load(scope: string): Promise<readonly SyncEntry<Kind>[]>;
+  /** What was read so far, by scope. */
+  all(): ReadonlyMap<string, readonly SyncEntry<Kind>[]>;
   /** Scopes with waiting changes or open questions. */
   scopes(): Promise<string[]>;
   add(scope: string, changes: readonly NewChange<Kind>[]): Promise<void>;
@@ -93,7 +95,7 @@ type Channel = { postMessage(data: unknown): void; onmessage: ((event: { data: {
 const PREFIX = 'pending/';
 const EMPTY: readonly never[] = [];
 
-export function createSyncQueue<Kind extends string>({ store, name, lock, send, chunk = 100 }: {
+export function createSyncQueue<Kind extends string>({ store, name, lock, send, chunk = 200 }: {
   store: () => SyncStore;
   /** Distinguishes people on the same device. */
   name: () => string;
@@ -125,7 +127,7 @@ export function createSyncQueue<Kind extends string>({ store, name, lock, send, 
   };
   if (channel) {
     channel.onmessage = ({ data }) => {
-      if (data.name === name() && known.has(data.scope)) void load(data.scope).catch(() => undefined);
+      if (data.name === name()) void load(data.scope).catch(() => undefined);
     };
   }
   const change = (scope: string, edit: (entries: Entries) => Entries) =>
@@ -142,6 +144,7 @@ export function createSyncQueue<Kind extends string>({ store, name, lock, send, 
   return {
     peek: (scope) => known.get(scope) ?? EMPTY,
     load,
+    all: () => known,
     scopes: async () => (await store().keys(PREFIX)).map((key) => key.slice(PREFIX.length)),
     add: (scope, changes) => (changes.length === 0 ? Promise.resolve() : change(scope, (entries) => addChanges(entries, changes))),
     flush: (scope) =>

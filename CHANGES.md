@@ -155,6 +155,8 @@ CLI bleibt für Apps ohne Start ohne Netz.
 - `createAuthProvider(client, normalize, { offline: { storageKey, onUser } })`: ein Netzfehler meldet nicht mehr ab,
   `useAuth().offline` sagt es. Ohne die Option ändert sich nichts.
 - `@veit/offline-store` ist neu.
+- `@veit/react-offline-sync` ist neu: sendet im Hintergrund, zeigt offene Änderungen und Konflikte.
+- `createVeitAuth({ unsent })` warnt vor dem Abmelden mit ungesendeten Änderungen.
 - `@veit/offline-sync` ist neu: Änderungen warten auf dem Gerät, der Server führt sie Feld für Feld zusammen und meldet
   Konflikte; IDs neuer Objekte sind vorab reserviert.
 - `@veit/map`: Lädt der Stil eines Hintergrunds nicht, zeigt die Karte eine leere Fläche mit den eigenen Ebenen statt

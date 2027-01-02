@@ -12,12 +12,17 @@ mit und ohne Netz: eine Änderung kommt in die Warteschlange, wird sofort angeze
   `unchangedSince` vor dem Löschen. Ablehnen mit `SyncRefused(code)`. Die Rechte prüft weiter die App, je Änderung.
 - `finish` zählt die Revision hoch und meldet sie über den Live-Sync.
 
-**Gerät** (`@veit/offline-sync`)
+**Gerät** (`@veit/offline-sync`, Oberfläche `@veit/react-offline-sync`)
 
-- `createSyncLock`, `createIdPool` (`refill`, solange Netz da ist), `createSyncQueue({ store, name, lock, send })`.
-- Anzeige = Kopie vom Server + `applyChanges(objekte, art, wartende)`. Nach dem Laden einer Revision `settle`.
-- `flush` beim Start, bei neuer Änderung, wenn Live-Sync verbindet und nach einer Pause; `peek(scope)` mit `problem` ist
-  die Konfliktliste, `insist` sendet die eigene Fassung noch einmal, `replace` verwirft sie.
+- `createSyncClient({ store, name, sizes, reserve, send, beforeSend, failure })` einmal je App. `save(scope, changes)` legt ab
+  und sendet; `ids.take(art)` gibt reservierte IDs. `beforeSend` lädt z. B. Fotos hoch, `failure` sagt, ob der Zugriff weg
+  ist (`lost`) oder es später wieder versucht wird.
+- Anzeige = Kopie vom Server + `applyChanges(objekte, art, wartende)`, ohne Einträge mit `problem` und ohne solche, deren
+  `revision` die Kopie schon hat. Nach dem Laden einer Revision `queue.settle`.
+- `useVeitSync(client, …)` im Hintergrund der App: sendet beim Start, wenn die Verbindung zurück ist und in Abständen.
+- `VeitSyncButton`: offene Änderungen und Konflikte. Die App beschreibt nur, was geändert wurde (`describe`).
+- `createVeitAuth({ unsent })`: warnt vor dem Abmelden, solange etwas offen ist.
+- Fotos im Browser bis zum Senden: `keepVeitUnsentFile`, `readVeitUnsentFile`, `dropVeitUnsentFile` (`@veit/react-web-push`).
 
 **Regeln:** Verschiedene Felder: beides gilt. Gleiches Feld, anderer Wert: der Stand auf dem Server bleibt, die Person
 wird gefragt. Gelöscht, aber inzwischen geändert: bleibt, Nachfrage. Geändert, aber inzwischen gelöscht: bleibt gelöscht,

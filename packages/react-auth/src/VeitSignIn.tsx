@@ -130,10 +130,18 @@ export function VeitSignedIn({ fallback, children }: { fallback: ReactNode; chil
   return loading || leave ? <VeitLoading /> : <>{fallback}</>;
 }
 
-/** Abmelden für Knöpfe und Menüs; was nicht klappt (ohne Verbindung), steht im Toast. */
+/**
+ * Abmelden für Knöpfe und Menüs; was nicht klappt (ohne Verbindung), steht im Toast. Liegen noch Änderungen auf dem
+ * Gerät, fragt er vorher nach.
+ */
 export function useVeitSignOut(): (done?: () => void) => void {
-  const { signOut } = useVeitAuth();
+  const { signOut, unsent } = useVeitAuth();
   const toast = useVeitToast();
   const locale = useVeitUiLocale();
-  return (done) => void signOut().then(done, (error: unknown) => toast({ message: veitAuthErrorText(locale, error), tone: 'error' }));
+  const leave = (done?: () => void) => void signOut().then(done, (error: unknown) => toast({ message: veitAuthErrorText(locale, error), tone: 'error' }));
+  return (done) =>
+    void unsent().then((count) => {
+      if (count === 0) return leave(done);
+      toast({ message: veitAuthText(locale, 'auth.unsent'), tone: 'error', action: { label: veitAuthText(locale, 'auth.sign_out_anyway'), onPress: () => leave(done) } });
+    });
 }

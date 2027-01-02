@@ -28,6 +28,8 @@ export type VeitAuth<User extends VeitUser = VeitUser> = {
   signIn: (options?: { register?: boolean; next?: string }) => Promise<VeitSignInResult>;
   signInLocally: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Änderungen auf dem Gerät, die der Server noch nicht hat; beim Abmelden gingen sie verloren. */
+  unsent: () => Promise<number>;
   refresh: () => Promise<User | null>;
   /** Anmeldung am Konto eingerichtet (in der App: Client vorhanden). */
   ready: boolean;
@@ -41,6 +43,8 @@ export type VeitAuthOptions<User extends VeitUser> = {
   onUser?: (user: User | null, reason: { signedOut: boolean }) => void;
   /** Vor dem Abmelden, solange die Sitzung noch gilt: Gerät bei Push abmelden. */
   beforeSignOut?: () => Promise<void>;
+  /** Zahl der Änderungen, die noch nicht beim Server sind (`@veit/offline-sync`); vorher noch einmal senden. */
+  unsent?: () => Promise<number>;
 };
 
 const USER_KEY = 'veit-user';
@@ -73,7 +77,7 @@ const AuthContext = createContext<VeitAuth | null>(null);
  * Anmeldung am zentralen Konto für eine App, einmal je App aufrufen. Browser: Cookie; App: Token im Keystore. Ohne
  * Netz bleibt die letzte Person angemeldet, nur eine Absage des Servers meldet ab.
  */
-export function createVeitAuth<User extends VeitUser = VeitUser>({ apiBase: base, native, onUser, beforeSignOut }: VeitAuthOptions<User>) {
+export function createVeitAuth<User extends VeitUser = VeitUser>({ apiBase: base, native, onUser, beforeSignOut, unsent = async () => 0 }: VeitAuthOptions<User>) {
   const apiBase = base.replace(/\/$/, '');
   setApiBase(apiBase);
   const session = createSession(apiBase, native);
@@ -133,6 +137,7 @@ export function createVeitAuth<User extends VeitUser = VeitUser>({ apiBase: base
     const value = useMemo<VeitAuth<User>>(
       () => ({
         ...state,
+        unsent,
         ready: native === undefined || typeof document !== 'undefined' || native.clientId !== '',
         refresh,
         signIn: async (options = {}) => {

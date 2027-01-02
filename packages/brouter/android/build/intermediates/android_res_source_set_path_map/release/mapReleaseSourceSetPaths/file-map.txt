@@ -1,9 +1,0 @@
-de.veit.brouter.veit-brouter-pngs-0 /home/user/mapvesa/veit-framework/packages/brouter/android/build/generated/res/pngs/release
-de.veit.brouter.veit-brouter-updated_navigation_xml-1 /home/user/mapvesa/veit-framework/packages/brouter/android/build/generated/updated_navigation_xml/release
-de.veit.brouter.veit-brouter-mergeReleaseResources-2 /home/user/mapvesa/veit-framework/packages/brouter/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
-de.veit.brouter.veit-brouter-mergeReleaseResources-3 /home/user/mapvesa/veit-framework/packages/brouter/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
-de.veit.brouter.veit-brouter-release-4 /home/user/mapvesa/veit-framework/packages/brouter/android/build/intermediates/merged_res/release/mergeReleaseResources
-de.veit.brouter.veit-brouter-release-5 /home/user/mapvesa/veit-framework/packages/brouter/android/build/intermediates/packaged_res/release/packageReleaseResources
-de.veit.brouter.veit-brouter-main-6 /home/user/mapvesa/veit-framework/packages/brouter/android/src/main/res
-de.veit.brouter.veit-brouter-release-7 /home/user/mapvesa/veit-framework/packages/brouter/android/src/release/res
-gradleHome-0 /root/.gradle

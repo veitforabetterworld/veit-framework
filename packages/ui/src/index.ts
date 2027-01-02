@@ -27,6 +27,9 @@ export { VeitChoice, VeitSwitch, VeitTabs, type VeitOption } from './controls/Ve
 export { VeitAlert, VeitBadge, VeitDisclosure, VeitEmptyState, VeitList, VeitListItem, VeitLoading, VeitPanel, VeitProgress, VeitSpinner, type VeitAlertTone, type VeitListItemProps } from './controls/VeitContent.js';
 export { VeitAddCard, VeitCard } from './controls/VeitCard.js';
 export { VeitConfirm, VeitPopup, type VeitConfirmProps, type VeitPopupProps, type VeitPopupRemove, type VeitPopupSave } from './popup/VeitPopup.js';
+export { VeitHandwritingField } from './popup/VeitHandwritingField.js';
+export { VeitRemoveButton } from './popup/VeitRemoveButton.js';
+export { useVeitPopupForm } from './popup/useVeitPopupForm.js';
 export { useVeitPopup, useVeitPopupDirty, type VeitAnchor } from './popup/PopupShell.js';
 export type { VeitConfirmInput } from './popup/confirmInput.js';
 export { useVeitMenuAnchor, VeitMenu, VeitPicker, VeitSelect, type VeitMenuItem, type VeitPickerItem } from './popup/VeitMenu.js';
@@ -38,6 +41,7 @@ export { useVeitSchemeTool } from './layout/useVeitSchemeTool.js';
 export { VeitToolbar, type VeitTool } from './layout/VeitToolbar.js';
 export { useVeitDockInset, VeitWorkspace, type VeitWorkspacePanel, type VeitWorkspaceProps } from './layout/VeitWorkspace.js';
 export { VeitCanvas, type VeitCanvasDrag, type VeitCanvasPoint } from './controls/VeitCanvas.js';
+export { VeitGroup } from './controls/VeitGroup.js';
 export { veitToScreen, veitToWorld, veitZoomViewAt, type VeitCanvasView, type VeitPoint, type VeitPointerKind } from './logic/canvasGestures.js';
 export { VeitDetails } from './controls/VeitDetails.js';
 export { VeitStat } from './controls/VeitStat.js';

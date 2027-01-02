@@ -74,7 +74,12 @@ binden das Vite-Plugin `veitUi()` aus `@veit/ui/vite` ein (`react-native` ist do
   `VeitSwipePager`, `VeitSelectionBar`, `VeitSplitView`, `VeitSections`, `VeitBoard`, `VeitTable`, `VeitSortableGrid`,
   `VeitEditList`, `VeitFullscreen`, `VeitDetails`, `VeitStat`, `VeitSteps`, `VeitCode`, `VeitSpinner`, `VeitDateField` und
   `VeitTimeField` dazu; `VeitPage` mit `subheader` und `fill`, `VeitListItem` mit `checked` und Inhalt darunter, `VeitList`
-  mit Überschrift, `VeitLandingSection` mit Stichpunkten und eigenem Inhalt.
+  mit Überschrift, `VeitLandingSection` mit Stichpunkten und eigenem Inhalt. Außerdem `VeitGroup` (Beschriftung um mehrere
+  Eingaben), `VeitRemoveButton` (Papierkorb mit Rückfrage), `useVeitPopupForm` (Entwurf mit „ungespeichert“),
+  `VeitHandwritingField` (mehrzeiliges Feld, in das sich auch mit Stift schreiben lässt). `veitFiles.save` nimmt auch fertige
+  Dateien (`Blob`).
+- `@veit/app`: `MainHeader.useTools` stellt Symbole neben das Konto, z. B. eine Glocke mit der Zahl der ungelesenen
+  Mitteilungen.
 - `@veit/react-charts` ist neu: `VeitTimeChart` (Linien, Stufen, Balken) und `VeitSankey`.
 - `@veit/react-field-tags`: `VeitFieldTagFilterBar` → `VeitTagFilter`, `VeitFieldTagFieldsEditor` → `VeitFieldsEditor`.
 - `@veit/web-push`: Mitteilungen mit Knöpfen (`category`, `actions: [{ id, label, post }]`) und Wegräumen auf allen Geräten

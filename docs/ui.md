@@ -33,8 +33,8 @@ Bausteine nehmen `tone` oder lesen `useVeitTheme().colors`. Abstände kommen aus
 | Große Flächen | in `VeitPage fill`: `VeitSplitView` (Liste und Einzelheiten), `VeitSections` (Einstellungen in Abschnitten), `VeitBoard` (Tafel zum Ziehen), `VeitSwipePager` |
 | Liste und Suche | `VeitFilterBar` mit `VeitFilterChips`, `VeitPeriodBar` (Monat, Woche, Jahr), `VeitSelectionBar`, `VeitTable` (auf dem Handy eine Liste) |
 | Startseite für Gäste | `VeitLandingHero`, `VeitLandingSection`, `VeitLandingCallToAction` |
-| Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitMenu`, `VeitPicker`, `VeitFullscreen` (ansehen), `useVeitToast` |
-| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateField`, `VeitTimeField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField`, `VeitEditList` (kurze Texte, Checkliste) |
+| Popup | `VeitPopup` (mit `save`, `remove`, Nachfrage bei ungespeicherten Änderungen über `dirty`), `VeitConfirm`, `VeitRemoveButton` (Papierkorb mit Rückfrage), `useVeitPopupForm` (Entwurf, `dirty`), `VeitMenu`, `VeitPicker`, `VeitFullscreen` (ansehen), `useVeitToast` |
+| Eingabe | `VeitButton`, `VeitIconButton`, `VeitField`, `VeitSearchField`, `VeitNumberField`, `VeitDateField`, `VeitTimeField`, `VeitDateTimeField`, `VeitSelect`, `VeitChoice`, `VeitSwitch`, `VeitCheckbox`, `VeitColorField`, `VeitCopyField`, `VeitEditList` (kurze Texte, Checkliste), `VeitHandwritingField` (mehrzeilig, auch mit Stift), `VeitGroup` (Beschriftung um mehrere Eingaben) |
 | Inhalt | `VeitText`, `VeitLink`, `VeitList`, `VeitListItem`, `VeitAlert`, `VeitBadge`, `VeitDisclosure`, `VeitEmptyState`, `VeitLoading`, `VeitSpinner`, `VeitProgress`, `VeitDetails` (Angaben zum Lesen), `VeitStat`, `VeitSteps`, `VeitCode`, `VeitImage` (Quelle von `veitAsset` für eigene Dateien oder `veitImageSource` für die API) |
 | Bewegen | `VeitSortableList`, `VeitSortableGrid`, `VeitCanvas` |
 

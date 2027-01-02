@@ -47,6 +47,9 @@ export type VeitUiTexts = {
   moveLeft: string;
   moveRight: string;
   done: string;
+  apply: string;
+  handwriting: string;
+  undoStroke: string;
 };
 
 export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
@@ -98,6 +101,9 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     moveLeft: 'Nach links',
     moveRight: 'Nach rechts',
     done: 'Fertig',
+    apply: 'Übernehmen',
+    handwriting: 'Mit Stift schreiben',
+    undoStroke: 'Letzten Strich zurücknehmen',
   },
   en: {
     close: 'Close',
@@ -147,5 +153,8 @@ export const veitUiTexts: Record<'de' | 'en', VeitUiTexts> = {
     moveLeft: 'Move left',
     moveRight: 'Move right',
     done: 'Done',
+    apply: 'Apply',
+    handwriting: 'Write with a pen',
+    undoStroke: 'Undo last stroke',
   },
 };

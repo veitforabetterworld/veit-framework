@@ -38,7 +38,7 @@ export const auth = createVeitAuth({ apiBase: `${veitEnv.origin}/api/v1`, native
   es immer. Unbekannte Adressen führen zu `/`.
 - `veitNavigate('/maps/3?element=5')` öffnet eine Seite, von überall. Liegt sie schon darunter, geht es zu ihr zurück.
   `useVeitPage()` liefert `params` (Teile der Adresse und alles hinter `?`), `setParams` und `back`.
-- `VeitMainHeader` ist die Kopfzeile der Hauptseiten: Marke, `useNav` (`{ to, label, icon }`, auf dem Handy im Konto-Menü),
+- `VeitMainHeader` ist die Kopfzeile der Hauptseiten: Marke, `useNav` (`{ to, label, icon }`, auf dem Handy im Konto-Menü), `useTools` (Symbole neben dem Konto),
   Darstellung, Sprache und Konto mit `useAccountItems` und Abmelden. Unterseiten nehmen `VeitPageHeader`.
 - `loading` ersetzt den Kreis in jedem `VeitLoading` durch die Animation der App.
 - `VeitPageHeader` statt `VeitHeader`: mit Zurück und dem Titel im Reiter des Browsers.

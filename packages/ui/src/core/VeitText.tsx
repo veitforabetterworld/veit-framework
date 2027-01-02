@@ -36,7 +36,7 @@ export function VeitText({ variant = 'body', tone = 'default', color, lines, cen
       role={variant === 'display' || variant === 'heading' ? 'heading' : undefined}
       numberOfLines={lines}
       selectable={selectable}
-      style={[VARIANTS[variant], { color: color ?? toneColor, fontFamily }, center ? { textAlign: 'center' } : null, style]}
+      style={[VARIANTS[variant], { color: color ?? toneColor, fontFamily, flexShrink: 1 }, center ? { textAlign: 'center' } : null, style]}
     >
       {children}
     </Text>

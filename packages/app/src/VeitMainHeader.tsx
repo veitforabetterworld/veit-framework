@@ -2,7 +2,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { VeitAvatar, veitAccountTextsFor } from '@veit/react-account';
 import { useVeitAuth, useVeitSignOut, veitAuthErrorText, veitAuthText } from '@veit/react-auth';
 import { VeitLocaleSwitch } from '@veit/react-i18n';
-import { SPACE, TARGET, useVeitMenuAnchor, useVeitSchemeTool, useVeitStage, useVeitTheme, useVeitToast, useVeitUiLocale, VeitButton, VeitIconButton, VeitMenu, VeitPressable, VeitText, type VeitIconType, type VeitMenuItem } from '@veit/ui';
+import { SPACE, TARGET, useVeitMenuAnchor, useVeitSchemeTool, useVeitStage, useVeitTheme, useVeitToast, useVeitUiLocale, VeitButton, VeitIconButton, VeitMenu, VeitPressable, VeitText, type VeitIconType, type VeitMenuItem, type VeitTool } from '@veit/ui';
 import { LogOut, UserRound } from 'lucide-react-native';
 import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -17,6 +17,8 @@ export type VeitMainHeaderOptions = {
   logo?: ReactNode;
   /** Hauptseiten: in der Leiste, auf dem Handy im Konto-Menü. */
   useNav?: () => readonly VeitNavItem[];
+  /** Symbole neben dem Konto, z. B. eine Glocke mit der Zahl der ungelesenen Mitteilungen. */
+  useTools?: () => readonly VeitTool[];
   /** Weitere Einträge im Konto-Menü zwischen Konto und Abmelden. */
   useAccountItems?: () => readonly VeitMenuItem[];
   /** Kontoseite, Standard `/account`. */
@@ -28,7 +30,7 @@ const none = () => [];
 
 /** Kopfzeile der Hauptseiten: Marke, Navigation, Darstellung, Sprache und Konto. Unterseiten nehmen `VeitPageHeader`. */
 export function VeitMainHeader({ title }: { title?: string }) {
-  const { name, logo, useNav = none, useAccountItems = none, accountPath = '/account' } = useContext(MainHeaderContext);
+  const { name, logo, useNav = none, useTools = none, useAccountItems = none, accountPath = '/account' } = useContext(MainHeaderContext);
   const { colors } = useVeitTheme();
   const insets = useSafeAreaInsets();
   const locale = useVeitUiLocale();
@@ -37,6 +39,7 @@ export function VeitMainHeader({ title }: { title?: string }) {
   const navigation = useNavigation();
   const here = useRoute().name;
   const nav = useNav();
+  const tools = useTools();
   const accountItems = useAccountItems();
   useLayoutEffect(() => navigation.setOptions({ title }), [navigation, title]);
   const isHere = (to: string) => here === to || here.startsWith(`${to}/`);
@@ -55,6 +58,9 @@ export function VeitMainHeader({ title }: { title?: string }) {
         <View role={compact ? undefined : 'navigation'} aria-label={compact ? undefined : appTexts(locale).nav} style={{ flex: 1, flexDirection: 'row', gap: SPACE[1], marginLeft: SPACE[3] }}>
           {compact ? null : nav.map(({ to, label }) => <VeitButton key={to} variant="ghost" title={label} href={to} pressed={isHere(to)} onPress={go(to)} />)}
         </View>
+        {tools.map(({ id, priority: _priority, group: _group, ...tool }) => (
+          <VeitIconButton key={id} {...tool} />
+        ))}
         <VeitIconButton {...scheme} />
         <View>
           <VeitLocaleSwitch />
